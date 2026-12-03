@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c14">
+<title>Field Triage Lapangan v3 — Mobile START & JumpSTART</title>
+<style>
+  :root {
+    --bg: #0a0c14;
+    --panel: #111524;
+    --card: #181e33;
+    --border: #2a3352;
+    --text: #eef2ff;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --green: #22c55e;
+    --black: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100dvh;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    border-left: 1px solid #1b2238;
+    border-right: 1px solid #1b2238;
+  }
+
+  #hud {
+    flex: 0 0 auto;
+    background: #0d101d;
+    border-bottom: 1px solid var(--border);
+    padding: 5px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    z-index: 15;
+  }
+  .hud-left, .hud-right {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .hud-pill {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 4px 7px; border-radius: 5px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .hud-pill span { color: #facc15; }
+  .hud-pill.danger span { color: #f87171; }
+  .hud-pill.ok span { color: #4ade80; }
+
+  .btn-hud {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+    padding: 4px 8px; border-radius: 5px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    min-height: 30px; white-space: nowrap;
+  }
+  .btn-hud:active { transform: scale(0.96); }
+  .btn-hud.wait { background: #0f2942; border-color: #0284c7; color: #7dd3fc; }
+
+  #map-area {
+    flex: 0 0 50dvh;
+    height: 50dvh;
+    position: relative;
+    background: #1d170f;
+    overflow: hidden;
+    transition: height 0.2s ease, flex-basis 0.2s ease;
+  }
+  #map-area.expanded {
+    flex: 0 0 64dvh;
+    height: 64dvh;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  #btn-map-zoom {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 12;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(2px);
+  }
+  #btn-map-zoom:active { transform: scale(0.96); }
+
+  #toast-container {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    display: flex; flex-direction: column; gap: 4px;
+    pointer-events: none; z-index: 20;
+  }
+  .toast {
+    background: rgba(15, 20, 36, 0.94);
+    border-left: 4px solid var(--accent);
+    padding: 6px 10px; font-size: 11px; border-radius: 4px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.55);
+    animation: slideIn 0.2s ease-out;
+  }
+  .toast.danger { border-left-color: var(--red); color: #fecaca; }
+  .toast.warn { border-left-color: var(--yellow); color: #fef08a; }
+  .toast.info { border-left-color: var(--green); color: #bbf7d0; }
+  @keyframes slideIn { from { transform: translateY(-6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  #victim-strip {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 5px;
+    padding: 5px 8px;
+    background: #0d101d;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #victim-strip::-webkit-scrollbar { display: none; }
+
+  .v-chip {
+    flex: 1 0 40px;
+    min-width: 40px;
+    height: 36px;
+    border-radius: 6px;
+    border: 2px solid #334155;
+    background: var(--card);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .v-chip.selected {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 1px #38bdf8;
+    background: rgba(56, 189, 248, 0.2);
+  }
+  .v-chip.tag-red { border-color: var(--red); color: #fca5a5; }
+  .v-chip.tag-yellow { border-color: var(--yellow); color: #fde047; }
+  .v-chip.tag-green { border-color: var(--green); color: #86efac; }
+  .v-chip.tag-black { border-color: var(--black); color: #cbd5e1; }
+  .v-chip.done { opacity: 0.4; }
+  .v-chip small { font-size: 8px; line-height: 1; opacity: 0.88; }
+
+  #panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+  }
+  #panel-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 8px 10px 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    transition: transform 0.08s, background 0.1s;
+  }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.32; cursor: not-allowed; }
+
+  .patient-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .patient-title { font-size: 13.5px; font-weight: 800; color: #fff; }
+  .patient-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .badge-tag {
+    padding: 3px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 800;
+    background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+    white-space: nowrap;
+  }
+  .badge-tag.red { background: rgba(239,68,68,0.22); color: #fca5a5; border-color: var(--red); }
+  .badge-tag.yellow { background: rgba(234,179,8,0.22); color: #fde047; border-color: var(--yellow); }
+  .badge-tag.green { background: rgba(34,197,94,0.22); color: #86efac; border-color: var(--green); }
+  .badge-tag.black { background: rgba(148,163,184,0.22); color: #cbd5e1; border-color: var(--black); }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .status-item {
+    background: #0c0f1a;
+    border: 1px solid #222b45;
+    border-radius: 5px;
+    padding: 5px 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+  .status-item span:first-child { color: var(--muted); }
+  .status-item span:last-child { font-weight: 800; }
+  .val-ok { color: #4ade80; }
+  .val-bad { color: #f87171; }
+  .val-unk { color: #64748b; }
+
+  /* Mengubah gaya box hint agar tidak seperti "contekan", melainkan observasi objektif */
+  .clinical-hint {
+    background: #1e293b;
+    border-left: 3px solid #64748b;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    margin-bottom: 8px;
+    line-height: 1.4;
+    font-style: italic;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  .action-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+    text-align: left;
+    min-height: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .action-btn.full { grid-column: 1 / -1; }
+  .action-btn .cost { color: #facc15; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .action-btn.airway { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #fde68a; }
+  .action-btn.bleed { border-color: #ef4444; background: rgba(239, 68, 68, 0.16); color: #fecaca; }
+
+  .tag-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+  .tag-btn {
+    min-height: 40px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .tag-btn.tag-red { border-color: var(--red); color: #fca5a5; }
+  .tag-btn.tag-yellow { border-color: var(--yellow); color: #fde047; }
+  .tag-btn.tag-green { border-color: var(--green); color: #86efac; }
+  .tag-btn.tag-black { border-color: var(--black); color: #cbd5e1; }
+
+  .tag-btn.active.tag-red { background: var(--red); color: #fff; }
+  .tag-btn.active.tag-yellow { background: var(--yellow); color: #000; }
+  .tag-btn.active.tag-green { background: var(--green); color: #000; }
+  .tag-btn.active.tag-black { background: #64748b; color: #fff; }
+
+  .btn-evac {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    background: #14532d;
+    border-color: #22c55e;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-evac.morgue {
+    background: #1e293b;
+    border-color: #64748b;
+    color: #94a3b8;
+  }
+
+  #modal {
+    position: fixed; inset: 0;
+    background: rgba(5, 7, 14, 0.88);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 14px; backdrop-filter: blur(2px);
+  }
+  #modal.show { display: flex; }
+  #modal-content {
+    position: relative;
+    background: #13182b; border: 2px solid #3b486b;
+    padding: 18px; max-width: 520px; width: 100%;
+    max-height: 88dvh; overflow-y: auto; border-radius: 8px;
+  }
+  .btn-x {
+    position: absolute; top: 10px; right: 10px;
+    width: 32px; height: 32px; border-radius: 5px;
+    background: #1e293b; border: 1px solid #475569; color: #cbd5e1;
+    font-size: 15px; display: flex; align-items: center; justify-content: center;
+  }
+  #modal h2 { margin: 0 34px 10px 0; color: #facc15; font-size: 15px; }
+  #modal p, #modal li { font-size: 12px; line-height: 1.5; margin-bottom: 6px; color: #cbd5e1; }
+  #modal ul { padding-left: 18px; margin: 0 0 10px 0; }
+  .btn-modal {
+    width: 100%; min-height: 44px; font-size: 13px;
+    background: #16a34a; color: #fff; border: none; margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header id="hud">
+    <div class="hud-left">
+      <div class="hud-pill">Waktu: <span id="hud-time">00</span>/25m</div>
+      <div class="hud-pill" id="hud-amb-box">Amb: <span id="hud-amb">2</span>/2</div>
+      <div class="hud-pill" id="hud-evac-box">Evak: <span id="hud-evac">0</span>/8</div>
+    </div>
+    <div class="hud-right">
+      <button class="btn-hud wait" id="btn-wait" onclick="game.waitMinute()">⏭ +1m</button>
+      <button class="btn-hud" onclick="showIntro()">ℹ️ Panduan</button>
+      <button class="btn-hud" title="Skenario & Posisi Acak Baru" onclick="restartRandomized()">🎲 Acak</button>
+    </div>
+  </header>
+
+  <section id="map-area">
+    <canvas id="game-canvas"></canvas>
+    <button id="btn-map-zoom" onclick="toggleMapSize()">⤢ Perbesar Peta</button>
+    <div id="toast-container"></div>
+  </section>
+
+  <nav id="victim-strip" aria-label="Pilih Korban"></nav>
+
+  <main id="panel">
+    <div id="panel-scroll">
+      <div id="panel-content"></div>
+    </div>
+  </main>
+</div>
+
+<div id="modal" onclick="if(event.target===this) hideModal()">
+  <div id="modal-content"></div>
+</div>
+
+<script>
+const PATIENT_TEMPLATES = [
+  { id: 0, label: 'Tn. Budi (35th)', isChild: false, gender: 'm',
+    shirt: '#38bdf8', shirtDark: '#0284c7', pants: '#1e293b', hair: '#1e293b', hairStyle: 'short',
+    canWalk: true, breathing: true, rr: 20, pulse: true, crt: 1.2, obeysCommands: true,
+    bleeding: false, injury: 'Luka lecet lengan kiri, mampu berjalan mandiri' },
+
+  { id: 1, label: 'Ny. Sari (28th)', isChild: false, gender: 'f',
+    shirt: '#a855f7', shirtDark: '#7e22ce', pants: '#334155', hair: '#0f172a', hairStyle: 'bun',
+    canWalk: true, breathing: true, rr: 22, pulse: true, crt: 1.5, obeysCommands: true,
+    bleeding: false, injury: 'Memar bahu kanan, mampu berjalan mandiri' },
+
+  { id: 2, label: 'Tn. Wahyu (41th)', isChild: false, gender: 'm',
+    shirt: '#f97316', shirtDark: '#c2410c', pants: '#1e293b', hair: '#334155', hairStyle: 'short',
+    canWalk: false, breathing: true, rr: 36, pulse: true, crt: 1.9, obeysCommands: true,
+    bleeding: false, injury: 'Trauma tumpul dada kanan, takipnea berat (RR 36/mnt)' },
+
+  { id: 3, label: 'Tn. Rizal (33th)', isChild: false, gender: 'm',
+    shirt: '#e2e8f0', shirtDark: '#94a3b8', pants: '#1e3a5f', hair: '#1e293b', hairStyle: 'short',
+    canWalk: false, breathing: true, rr: 24, pulse: false, crt: 3.2, obeysCommands: true,
+    bleeding: true, injury: 'Laserasi dalam paha kanan dengan perdarahan aktif & syok' },
+
+  { id: 4, label: 'Tn. Hendra (46th)', isChild: false, gender: 'm',
+    shirt: '#14b8a6', shirtDark: '#0f766e', pants: '#27272a', hair: '#475569', hairStyle: 'short',
+    canWalk: false, breathing: true, rr: 20, pulse: true, crt: 1.5, obeysCommands: true,
+    bleeding: false, injury: 'Fraktur tertutup tungkai bawah kanan, tanda vital stabil' },
+
+  { id: 5, label: 'Ny. Lina (30th)', isChild: false, gender: 'f',
+    shirt: '#ec4899', shirtDark: '#be185d', pants: '#1e293b', hair: '#1e1b4b', hairStyle: 'ponytail',
+    canWalk: false, breathing: true, rr: 22, pulse: true, crt: 1.6, obeysCommands: false,
+    bleeding: false, injury: 'Cedera kepala sedang, tidak mampu mengikuti perintah sederhana' },
+
+  { id: 6, label: 'An. Raka (6th)', isChild: true, gender: 'm',
+    shirt: '#facc15', shirtDark: '#ca8a04', pants: '#1d4ed8', hair: '#1e293b', hairStyle: 'messy',
+    canWalk: false, breathing: false, rr: 0, pulse: true, crt: 2.2, obeysCommands: false,
+    obstructed: true, rescueBreathsWork: true, bleeding: false,
+    injury: 'Anak tertimbun debu: apnea dengan nadi teraba' },
+
+  { id: 7, label: 'Tn. Karto (62th)', isChild: false, gender: 'm',
+    shirt: '#64748b', shirtDark: '#475569', pants: '#18181b', hair: '#cbd5e1', hairStyle: 'short',
+    canWalk: false, breathing: false, rr: 0, pulse: false, crt: 0, obeysCommands: false,
+    obstructed: false, rescueBreathsWork: false, bleeding: false,
+    injury: 'Tertimbun balok beton berat, apnea' }
+];
+
+const MAX_TURNS = 25;
+const RED_DEATH_TURN = 11;
+const YELLOW_ESCALATE_TURN = 13;
+const AMB_CYCLE = 2;
+
+let tapRipple = null;
+let sceneDebris = { portrait: [], landscape: [] };
+
+function generateScatteredSpots(count, width, height, minDist, evacRect, topMargin) {
+  const spots = [];
+  const padX = 48;
+  const padBottom = 42;
+  let attempts = 0;
+
+  while (spots.length < count && attempts < 4000) {
+    attempts++;
+    const x = padX + Math.random() * (width - padX * 2);
+    const y = topMargin + Math.random() * (height - topMargin - padBottom);
+
+    if (x > evacRect.x - 36 && x < evacRect.x + evacRect.w + 24 && y > evacRect.y - 36 && y < evacRect.y + evacRect.h + 24) {
+      continue;
+    }
+
+    let tooClose = false;
+    for (const s of spots) {
+      if (Math.hypot(x - s.x, y - s.y) < minDist) { tooClose = true; break; }
+    }
+    if (!tooClose) spots.push({ x: Math.round(x), y: Math.round(y) });
+  }
+
+  while (spots.length < count) {
+    const idx = spots.length;
+    spots.push({
+      x: 65 + (idx % 3) * 115 + Math.round((Math.random() - 0.5) * 24),
+      y: topMargin + 30 + Math.floor(idx / 3) * 110 + Math.round((Math.random() - 0.5) * 24)
+    });
+  }
+
+  for (let i = spots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [spots[i], spots[j]] = [spots[j], spots[i]];
+  }
+  return spots;
+}
+
+function generateSceneDebris(w, h) {
+  const list = [];
+  for (let i = 0; i < 24; i++) {
+    list.push({
+      x: 20 + Math.random() * (w - 40), y: 55 + Math.random() * (h - 80),
+      w: 8 + Math.random() * 18, h: 6 + Math.random() * 12,
+      rot: (Math.random() - 0.5) * 1.4, color: Math.random() > 0.5 ? '#4a4640' : '#3a342c'
+    });
+  }
+  return list;
+}
+
+function toggleMapSize() {
+  const mapArea = document.getElementById('map-area');
+  const btn = document.getElementById('btn-map-zoom');
+  const expanded = mapArea.classList.toggle('expanded');
+  btn.textContent = expanded ? '⤡ Kecilkan Peta' : '⤢ Perbesar Peta';
+}
+
+function restartRandomized() {
+  window.game = new Game();
+  game.refresh();
+  showToast('🎲 Posisi korban di lapangan telah diacak ulang!', 'info');
+}
+
+class Game {
+  constructor() {
+    this.turn = 0;
+    this.patients = this._createPatients();
+    this.selectedId = 0;
+    this.ambulances = [
+      { id: 1, available: true, returnIn: 0 },
+      { id: 2, available: true, returnIn: 0 }
+    ];
+    this.phase = 'playing';
+  }
+
+  _createPatients() {
+    const pSpots = generateScatteredSpots(PATIENT_TEMPLATES.length, 420, 455, 76, { x: 262, y: 315, w: 146, h: 128 }, 74);
+    const lSpots = generateScatteredSpots(PATIENT_TEMPLATES.length, 720, 430, 92, { x: 520, y: 265, w: 186, h: 150 }, 74);
+    sceneDebris.portrait = generateSceneDebris(420, 455);
+    sceneDebris.landscape = generateSceneDebris(720, 430);
+
+    return PATIENT_TEMPLATES.map((t, idx) => {
+      const truthTag = this._computeTruthTag(t);
+      return {
+        ...t, px: pSpots[idx].x, py: pSpots[idx].y, lx: lSpots[idx].x, ly: lSpots[idx].y,
+        facing: Math.random() > 0.5 ? 1 : -1, tilt: (Math.random() - 0.5) * 0.52, breathPhase: Math.random() * Math.PI * 2,
+        truth: { ...t }, initialTruthTag: truthTag, truthTag: truthTag,
+        revealed: { canWalk: false, breathing: false, rr: false, perfusion: false, mental: false },
+        airwayOpened: false, bleedingControlled: false, currentBreathing: t.breathing,
+        tag: null, evacuated: false, dead: false, turnsAsRed: 0, turnsAsYellow: 0
+      };
+    });
+  }
+
+  _computeTruthTag(t) {
+    if (t.canWalk) return 'green';
+    if (t.isChild) {
+      if (!t.breathing) return t.rescueBreathsWork ? 'red' : 'black';
+      if (t.rr < 15 || t.rr > 45) return 'red';
+      if (!t.pulse) return 'red';
+      if (!t.obeysCommands) return 'red';
+      return 'yellow';
+    } else {
+      if (!t.breathing) return t.obstructed ? 'red' : 'black';
+      if (t.rr > 30) return 'red';
+      if (!t.pulse || t.crt > 2.0) return 'red';
+      if (!t.obeysCommands) return 'red';
+      return 'yellow';
+    }
+  }
+
+  get selected() { return this.patients.find(p => p.id === this.selectedId); }
+  get evacCount() { return this.patients.filter(p => p.evacuated).length; }
+  get availableAmbulances() { return this.ambulances.filter(a => a.available).length; }
+  isBreathing(p) { return p.currentBreathing; }
+
+  tick(cost = 1) {
+    for (let i = 0; i < cost; i++) {
+      if (this.phase !== 'playing') return;
+      this.turn++;
+      this._updateAmbulances();
+      this._deteriorate();
+      if (this.turn >= MAX_TURNS) {
+        this._endGame('Waktu 25 menit habis.');
+        return;
+      }
+    }
+    this._checkEnd();
+  }
+
+  waitMinute() {
+    if (this.phase !== 'playing') return;
+    this.tick(1);
+    showToast(`⏱ Waktu maju +1 menit (Menit ke-${this.turn}).`, 'info');
+    this.refresh();
+  }
+
+  _updateAmbulances() {
+    this.ambulances.forEach(a => {
+      if (!a.available) {
+        a.returnIn--;
+        if (a.returnIn <= 0) {
+          a.available = true;
+          showToast(`🚑 Ambulans ${a.id} telah kembali dan siap bertugas!`, 'info');
+        }
+      }
+    });
+  }
+
+  _deteriorate() {
+    this.patients.forEach(p => {
+      if (p.evacuated || p.dead) return;
+      if (p.truthTag === 'red') {
+        p.turnsAsRed++;
+        if (p.turnsAsRed >= RED_DEATH_TURN) {
+          p.dead = true; p.tag = 'black';
+          showToast(`☠ #${p.id + 1} (${p.label}) meninggal sebelum sempat dievakuasi!`, 'danger');
+        }
+      } else if (p.truthTag === 'yellow') {
+        p.turnsAsYellow++;
+        if (p.turnsAsYellow >= YELLOW_ESCALATE_TURN) {
+          p.truthTag = 'red'; p.turnsAsRed = 0; p.truth.rr = 32; p.truth.crt = 2.6;
+          showToast(`🚨 RE-TRIASE: #${p.id + 1} (${p.label}) memburuk (RR 32, CRT 2.6s)!`, 'warn');
+        }
+      }
+    });
+  }
+
+  actObserveWalk() { this.selected.revealed.canWalk = true; this.tick(0); this.refresh(); }
+
+  actCheckBreathing() {
+    const p = this.selected;
+    p.revealed.breathing = true;
+    if (p.currentBreathing) p.revealed.rr = true;
+    this.tick(1); this.refresh();
+  }
+
+  actOpenAirway() {
+    const p = this.selected;
+    p.airwayOpened = true; p.revealed.breathing = true;
+    this.tick(1);
+    if (p.obstructed || (p.isChild && p.rescueBreathsWork)) {
+      p.currentBreathing = true; p.truth.rr = p.isChild ? 26 : 22; p.revealed.rr = true;
+      // Menghapus kata (MERAH) dari notifikasi
+      showToast(p.isChild ? `✅ #${p.id + 1}: Jalan napas dibuka + 5 napas buatan → KEMBALI BERNAPAS!` : `✅ #${p.id + 1}: Jalan napas dibuka → KEMBALI BERNAPAS!`, 'info');
+    } else {
+      // Menghapus kata (HITAM) dari notifikasi
+      showToast(`✗ #${p.id + 1}: Tetap apnea setelah buka jalan napas.`, 'danger');
+    }
+    this.refresh();
+  }
+
+  actCheckPerfusion() { this.selected.revealed.perfusion = true; this.tick(1); this.refresh(); }
+
+  actControlBleeding() {
+    const p = this.selected;
+    p.bleedingControlled = true;
+    p.turnsAsRed = Math.max(0, p.turnsAsRed - 4);
+    this.tick(1);
+    showToast(`🩹 #${p.id + 1}: Perdarahan dikontrol (+4 menit waktu bertahan).`, 'info');
+    this.refresh();
+  }
+
+  actCheckMental() { this.selected.revealed.mental = true; this.tick(0); this.refresh(); }
+
+  tagPatient(color) {
+    const p = this.selected;
+    if (!p || this.phase !== 'playing' || p.evacuated || p.dead) return;
+    p.tag = color;
+    
+    // Evaluasi tetap ada setelah klik
+    const order = { green: 0, yellow: 1, red: 2, black: 3 };
+    if (color === p.truthTag) showToast(`✅ Tag ${color.toUpperCase()} pada #${p.id + 1}: Tepat.`, 'info');
+    else if (order[color] > order[p.truthTag]) showToast(`⚠ Tag ${color.toUpperCase()} pada #${p.id + 1}: OVER-TRIAGE.`, 'warn');
+    else showToast(`🚨 Tag ${color.toUpperCase()} pada #${p.id + 1}: UNDER-TRIAGE!`, 'danger');
+    
+    this.refresh();
+  }
+
+  evacuate() {
+    const p = this.selected;
+    if (!p || this.phase !== 'playing' || p.evacuated || p.dead || !p.tag) return;
+
+    if (p.tag === 'black') {
+      showToast(`⛔ Korban HITAM tidak dievakuasi menggunakan ambulans gawat darurat!`, 'danger');
+      return;
+    }
+
+    if (p.tag === 'green') {
+      if (!p.truth.canWalk) {
+        showToast(`⚠ #${p.id + 1} tidak mampu berjalan mandiri (bukan HIJAU)! Periksa ulang.`, 'danger');
+        return;
+      }
+      p.evacuated = true;
+      showToast(`🚶 #${p.id + 1} self-evacuate ke titik kumpul (0 ambulans).`, 'info');
+      this._selectNextActive(); this.refresh(); this._checkEnd();
+      return;
+    }
+
+    const amb = this.ambulances.find(a => a.available);
+    if (!amb) {
+      showToast(`⏳ Semua ambulans sedang bertugas! Tekan "⏭ +1m" untuk menunggu.`, 'warn');
+      return;
+    }
+
+    p.evacuated = true;
+    amb.available = false; amb.returnIn = AMB_CYCLE;
+    showToast(`🚑 #${p.id + 1} dievakuasi dengan Ambulans ${amb.id} (kembali ${AMB_CYCLE}m).`, 'info');
+    this._selectNextActive(); this.refresh(); this._checkEnd();
+  }
+
+  _selectNextActive() {
+    const next = this.patients.find(p => !p.evacuated && !p.dead && p.truthTag !== 'black');
+    if (next) this.selectedId = next.id;
+  }
+
+  getScore() {
+    const order = { green: 0, yellow: 1, red: 2, black: 3 };
+    let correct = 0, over = 0, under = 0, untagged = 0, evac = 0, preventableDead = 0;
+
+    this.patients.forEach(p => {
+      if (p.evacuated) evac++;
+      if (p.dead && p.initialTruthTag !== 'black') preventableDead++;
+      if (!p.tag) { untagged++; return; }
+      if (p.tag === p.truthTag) correct++;
+      else if (order[p.tag] > order[p.truthTag]) over++;
+      else under++;
+    });
+
+    return { correct, over, under, untagged, evac, preventableDead, total: this.patients.length };
+  }
+
+  _checkEnd() {
+    if (this.phase === 'ended') return;
+    const activeLiving = this.patients.filter(p => !p.evacuated && !p.dead && p.truthTag !== 'black');
+    if (activeLiving.length === 0) this._endGame('Seluruh korban hidup berhasil ditriase dan dievakuasi!');
+  }
+
+  _endGame(reason) {
+    if (this.phase === 'ended') return;
+    this.phase = 'ended';
+    this.refresh();
+    showResults(this.getScore(), this.turn, reason);
+  }
+
+  refresh() { renderVictimStrip(); renderUI(); }
+}
+
+function renderVictimStrip() {
+  const strip = document.getElementById('victim-strip');
+  strip.innerHTML = game.patients.map(p => {
+    const isSel = p.id === game.selectedId;
+    const isDone = p.evacuated || p.dead;
+    const tagCls = p.tag ? `tag-${p.tag}` : '';
+    const statusSub = p.evacuated ? 'EVAK' : (p.dead ? 'MATI' : (p.tag ? p.tag.slice(0,3).toUpperCase() : (p.isChild ? 'ANAK' : '—')));
+    return `
+      <div class="v-chip ${isSel ? 'selected' : ''} ${tagCls} ${isDone ? 'done' : ''}" onclick="selectVictim(${p.id})">
+        <span>#${p.id + 1}</span>
+        <small>${statusSub}</small>
+      </div>`;
+  }).join('');
+}
+
+function selectVictim(id) {
+  game.selectedId = id;
+  const p = game.selected;
+  if (p) {
+    const { isPortrait } = getCanvasMetrics();
+    tapRipple = { x: isPortrait ? p.px : p.lx, y: isPortrait ? p.py : p.ly, start: performance.now() };
+  }
+  game.refresh();
+}
+
+function renderUI() {
+  document.getElementById('hud-time').textContent = String(game.turn).padStart(2, '0');
+  document.getElementById('hud-amb').textContent = game.availableAmbulances;
+  document.getElementById('hud-amb-box').className = `hud-pill ${game.availableAmbulances === 0 ? 'danger' : ''}`;
+  document.getElementById('hud-evac').textContent = game.evacCount;
+  document.getElementById('hud-evac-box').className = `hud-pill ${game.evacCount >= 7 ? 'ok' : ''}`;
+
+  const content = document.getElementById('panel-content');
+  const p = game.selected;
+
+  if (!p) {
+    content.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:16px">Ketuk korban di peta atau nomor korban di atas.</div>`;
+    return;
+  }
+
+  const tagLabel = p.tag ? p.tag.toUpperCase() : 'BELUM DITAG';
+  const tagClass = p.tag || '';
+
+  let html = `
+    <div class="patient-head">
+      <div>
+        <div class="patient-title">#${p.id + 1} ${p.label} ${p.isChild ? '<span style="color:#38bdf8;font-size:11px">[JumpSTART]</span>' : ''}</div>
+        <div class="patient-sub">${p.injury}</div>
+      </div>
+      <span class="badge-tag ${tagClass}">${tagLabel}</span>
+    </div>`;
+
+  if (p.evacuated || p.dead) {
+    content.innerHTML = html + `
+      <div style="text-align:center;padding:14px;font-size:13px;font-weight:700;color:${p.dead ? '#f87171' : '#4ade80'}">
+        ${p.dead ? '☠ Korban meninggal di lapangan.' : '✓ Korban berhasil dievakuasi dari lokasi bencana.'}
+      </div>`;
+    return;
+  }
+
+  const rrCrit = p.isChild ? (p.truth.rr < 15 || p.truth.rr > 45) : (p.truth.rr > 30);
+  const perfCrit = !p.truth.pulse || p.truth.crt > 2.0;
+
+  html += `
+    <div class="status-grid">
+      <div class="status-item">
+        <span>1. Jalan</span>
+        <span class="${p.revealed.canWalk ? (p.truth.canWalk ? 'val-ok' : 'val-bad') : 'val-unk'}">
+          ${p.revealed.canWalk ? (p.truth.canWalk ? 'Bisa Jalan' : 'Tidak Bisa') : '?'}
+        </span>
+      </div>
+      <div class="status-item">
+        <span>2. Napas/RR</span>
+        <span class="${p.revealed.breathing ? (!game.isBreathing(p) || rrCrit ? 'val-bad' : 'val-ok') : 'val-unk'}">
+          ${p.revealed.breathing ? (game.isBreathing(p) ? `Ya (${p.truth.rr}/m)` : 'APNEA') : '?'}
+        </span>
+      </div>
+      <div class="status-item">
+        <span>3. Perfusi</span>
+        <span class="${p.revealed.perfusion ? (perfCrit ? 'val-bad' : 'val-ok') : 'val-unk'}">
+          ${p.revealed.perfusion ? `${p.truth.pulse ? 'Nadi +' : 'NADI -'} · CRT ${p.truth.crt}s` : '?'}
+        </span>
+      </div>
+      <div class="status-item">
+        <span>4. Perintah</span>
+        <span class="${p.revealed.mental ? (!p.truth.obeysCommands ? 'val-bad' : 'val-ok') : 'val-unk'}">
+          ${p.revealed.mental ? (p.truth.obeysCommands ? 'Ikut Perintah' : 'TIDAK IKUT') : '?'}
+        </span>
+      </div>
+    </div>`;
+
+  // Mengganti hint menjadi observasi netral
+  html += `<div class="clinical-hint">${getObjectiveStatus(p)}</div>`;
+
+  html += `<div class="action-grid">`;
+  if (!p.revealed.canWalk) {
+    html += `<button class="action-btn full" onclick="game.actObserveWalk()"><span>1. Cek Kemampuan Berjalan</span><span class="cost">0 menit</span></button>`;
+  } else if (!p.truth.canWalk) {
+    if (!p.revealed.breathing) {
+      html += `<button class="action-btn full" onclick="game.actCheckBreathing()"><span>2. Cek Napas & Hitung RR</span><span class="cost">1 menit</span></button>`;
+    } else if (!game.isBreathing(p) && !p.airwayOpened) {
+      const airwayTxt = p.isChild ? 'Buka Jalan Napas + 5 Napas Buatan' : 'Buka Jalan Napas (Head-Tilt/Jaw Thrust)';
+      html += `<button class="action-btn full airway" onclick="game.actOpenAirway()"><span>${airwayTxt}</span><span class="cost">1 menit</span></button>`;
+    } else if (game.isBreathing(p) && !p.airwayOpened && !rrCrit) {
+      if (!p.revealed.perfusion) {
+        html += `<button class="action-btn full" onclick="game.actCheckPerfusion()"><span>3. Cek Perfusi (Nadi & CRT)</span><span class="cost">1 menit</span></button>`;
+      } else if (!perfCrit && !p.revealed.mental) {
+        html += `<button class="action-btn full" onclick="game.actCheckMental()"><span>4. Cek Mental (Ikut Perintah)</span><span class="cost">0 menit</span></button>`;
+      }
+    }
+    if (p.bleeding && !p.bleedingControlled && p.revealed.perfusion) {
+      html += `<button class="action-btn full bleed" onclick="game.actControlBleeding()"><span>Kontrol Perdarahan Aktif (Turniket)</span><span class="cost">1m (+4m tahan)</span></button>`;
+    }
+  }
+  html += `</div>`;
+
+  html += `
+    <div class="tag-grid">
+      <button class="tag-btn tag-red ${p.tag === 'red' ? 'active' : ''}" onclick="game.tagPatient('red')">MERAH</button>
+      <button class="tag-btn tag-yellow ${p.tag === 'yellow' ? 'active' : ''}" onclick="game.tagPatient('yellow')">KUNING</button>
+      <button class="tag-btn tag-green ${p.tag === 'green' ? 'active' : ''}" onclick="game.tagPatient('green')">HIJAU</button>
+      <button class="tag-btn tag-black ${p.tag === 'black' ? 'active' : ''}" onclick="game.tagPatient('black')">HITAM</button>
+    </div>`;
+
+  if (p.tag) {
+    if (p.tag === 'black') {
+      html += `<button class="btn-evac morgue" disabled>⬛ Area Jenazah — Jangan Gunakan Ambulans</button>`;
+    } else if (p.tag === 'green') {
+      html += `<button class="btn-evac" onclick="game.evacuate()">🚶 Self-Evacuate ke Titik Kumpul (0 Ambulans)</button>`;
+    } else {
+      const canEvac = game.availableAmbulances > 0;
+      html += `<button class="btn-evac" onclick="game.evacuate()" ${canEvac ? '' : 'disabled'}>
+        🚑 Evakuasi Lapangan (${game.availableAmbulances}/2 Ambulans Siap)
+      </button>`;
+    }
+  }
+
+  content.innerHTML = html;
+}
+
+// Fungsi baru: Hanya melaporkan status objektif tanpa menyimpulkan tag
+function getObjectiveStatus(p) {
+  if (!p.revealed.canWalk) return `Silakan lakukan pemeriksaan awal pada korban.`;
+  if (p.truth.canWalk) return `Korban dapat berjalan mandiri.`;
+  if (!p.revealed.breathing) return `Korban tidak dapat berjalan. Evaluasi pernapasan diperlukan.`;
+  if (!game.isBreathing(p)) return `Korban tidak bernapas (apnea).`;
+  if (p.airwayOpened) return `Korban mulai bernapas setelah pembukaan jalan napas.`;
+  
+  const rrCrit = p.isChild ? (p.truth.rr < 15 || p.truth.rr > 45) : (p.truth.rr > 30);
+  if (rrCrit) return `Laju napas: ${p.truth.rr}/mnt.`;
+  
+  if (!p.revealed.perfusion) return `Laju napas normal (${p.truth.rr}/mnt). Lanjutkan ke pemeriksaan perfusi.`;
+  if (!p.truth.pulse || p.truth.crt > 2.0) return `Perfusi: Nadi ${p.truth.pulse ? 'teraba' : 'tidak teraba'}, CRT ${p.truth.crt} dtk.`;
+  
+  if (!p.revealed.mental) return `Perfusi adekuat. Lanjutkan ke pemeriksaan status mental.`;
+  if (!p.truth.obeysCommands) return `Korban tidak mampu mengikuti perintah sederhana.`;
+  
+  return `Semua tanda vital stabil dalam batas normal.`;
+}
+
+function showToast(text, type) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = text;
+  container.appendChild(el);
+  while (container.children.length > 3) container.firstChild.remove();
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.25s';
+    setTimeout(() => el.remove(), 250);
+  }, 3000);
+}
+
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const mapArea = document.getElementById('map-area');
+
+function getCanvasMetrics() {
+  const rect = canvas.getBoundingClientRect();
+  const isPortrait = rect.height >= rect.width * 0.85;
+  const logicalW = isPortrait ? 420 : 720;
+  const logicalH = isPortrait ? 455 : 430;
+  const scale = Math.min(rect.width / logicalW, rect.height / logicalH);
+  const offsetX = (rect.width - logicalW * scale) / 2;
+  const offsetY = (rect.height - logicalH * scale) / 2;
+  return { rect, isPortrait, logicalW, logicalH, scale, offsetX, offsetY };
+}
+
+const ro = new ResizeObserver(() => {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = mapArea.clientWidth * dpr;
+  canvas.height = mapArea.clientHeight * dpr;
+});
+ro.observe(mapArea);
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (game.phase === 'ended') return;
+  const { rect, isPortrait, scale, offsetX, offsetY } = getCanvasMetrics();
+  const lx = (e.clientX - rect.left - offsetX) / scale;
+  const ly = (e.clientY - rect.top - offsetY) / scale;
+
+  let nearest = null;
+  let minDist = 56;
+  for (const p of game.patients) {
+    const px = isPortrait ? p.px : p.lx;
+    const py = isPortrait ? p.py : p.ly;
+    const d = Math.hypot(lx - px, ly - py);
+    if (d < minDist) { minDist = d; nearest = p; }
+  }
+
+  if (nearest) {
+    game.selectedId = nearest.id;
+    tapRipple = { x: isPortrait ? nearest.px : nearest.lx, y: isPortrait ? nearest.py : nearest.ly, start: performance.now() };
+    game.refresh();
+  }
+});
+
+function drawHumanVictim(ctx, p, x, y, isSelected, nowSec) {
+  const tagColors = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', black: '#94a3b8' };
+  const tColor = tagColors[p.tag] || null;
+  const scaleChar = p.isChild ? 0.82 : 1.0;
+  const breathingNow = !p.dead && game.isBreathing(p);
+  const breathFreq = p.truth.rr > 30 ? 6.5 : 2.6;
+  const breathAmt = breathingNow ? Math.sin(nowSec * breathFreq + p.breathPhase) * 1.3 : 0;
+  const skinColor = p.dead ? '#94a3b8' : (!p.truth.pulse || !breathingNow ? '#e2c4a8' : '#fed7aa');
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (p.evacuated || p.dead) ctx.globalAlpha = 0.4;
+
+  ctx.beginPath();
+  ctx.arc(0, 4, 33, 0, Math.PI * 2);
+  if (isSelected) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+    ctx.fill();
+    if (tColor) { ctx.strokeStyle = tColor; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+
+  ctx.save();
+  ctx.scale(scaleChar, scaleChar);
+
+  if (p.truth.canWalk) {
+    ctx.save();
+    ctx.scale(p.facing, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 25, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = p.pants;
+    ctx.beginPath(); ctx.roundRect(-8, 6, 6.5, 17, 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(1.5, 6, 6.5, 17, 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.roundRect(-10, 21, 9, 4.5, 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(1.5, 21, 9, 4.5, 2); ctx.fill();
+
+    ctx.strokeStyle = skinColor; ctx.lineWidth = 4.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(9, -9); ctx.quadraticCurveTo(17, -14, 19, -22 + Math.sin(nowSec * 4 + p.id) * 2); ctx.stroke();
+
+    ctx.fillStyle = p.shirt;
+    ctx.beginPath(); ctx.roundRect(-11, -13, 22, 21, 5); ctx.fill();
+    ctx.fillStyle = p.shirtDark;
+    ctx.beginPath(); ctx.roundRect(2, -13, 9, 21, [0, 5, 5, 0]); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(-11, -13, 22, 21, 5); ctx.stroke();
+
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-10.5, 4, 21, 3);
+    ctx.fillStyle = skinColor;
+    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(0, -8); ctx.lineTo(4, -13); ctx.fill();
+
+    ctx.strokeStyle = skinColor; ctx.lineWidth = 4.8;
+    ctx.beginPath();
+    if (p.id === 1) { ctx.moveTo(-10, -9); ctx.lineTo(-14, -2); ctx.lineTo(-4, -10); }
+    else { ctx.moveTo(-10, -9); ctx.lineTo(-15, 4); }
+    ctx.stroke();
+
+    if (p.id === 0) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(-16, -2, 5, 4); }
+
+    ctx.fillStyle = skinColor;
+    ctx.beginPath(); ctx.arc(0, -22, 9.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(-3.2, -22, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(3.2, -22, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2.5, -17.5); ctx.lineTo(2.5, -18.2); ctx.stroke();
+
+    ctx.fillStyle = p.hair;
+    ctx.beginPath(); ctx.arc(0, -24, 9.4, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    if (p.hairStyle === 'bun') { ctx.beginPath(); ctx.arc(-7, -29, 4.2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.rotate(p.tilt);
+    ctx.scale(p.facing, 1);
+
+    if (p.bleeding && !p.bleedingControlled) {
+      const pulseR = 17 + Math.sin(nowSec * 5) * 1.8;
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.82)';
+      ctx.beginPath(); ctx.ellipse(9, 11, pulseR, 8.5, 0.15, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath(); ctx.ellipse(0, 12, 28, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = p.pants;
+    if (p.id === 4) {
+      ctx.beginPath(); ctx.roundRect(4, -3, 14, 10, 3); ctx.fill();
+      ctx.save();
+      ctx.translate(16, 2);
+      ctx.rotate(0.28);
+      ctx.beginPath(); ctx.roundRect(0, -4, 13, 9, 3); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-3, -6, 15, 3);
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.roundRect(4, -3, 22, 11, 3); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(6, 2.5); ctx.lineTo(25, 2.5); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.roundRect(24, -4, 4.5, 12, 2); ctx.fill();
+
+    if (p.id === 7) {
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.roundRect(11, -12, 17, 25, 2); ctx.fill();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14, -10); ctx.lineTo(20, 0); ctx.lineTo(17, 11); ctx.stroke();
+    }
+
+    const chestH = 15 + breathAmt;
+    const chestY = -6 - breathAmt * 0.6;
+    ctx.fillStyle = p.shirt;
+    ctx.beginPath(); ctx.roundRect(-14, chestY, 21, chestH, 4.5); ctx.fill();
+    ctx.fillStyle = p.shirtDark;
+    ctx.beginPath(); ctx.roundRect(-14, chestY + chestH * 0.58, 21, chestH * 0.42, [0, 0, 4.5, 4.5]); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(-14, chestY, 21, chestH, 4.5); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(120, 100, 80, 0.35)';
+    ctx.beginPath(); ctx.arc(-5, -1, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = skinColor; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (p.id === 2) { ctx.moveTo(-10, -2); ctx.lineTo(-3, -6); }
+    else { ctx.moveTo(-10, 4); ctx.lineTo(3, 6); }
+    ctx.stroke();
+
+    if (p.bleedingControlled) {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(6, -4, 6.5, 13);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(8, -4, 2.5, 13);
+    }
+
+    ctx.fillStyle = skinColor;
+    ctx.beginPath(); ctx.arc(-21.5, 0, 8.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    if (p.id === 5) {
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(-23, -4.5, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.3;
+    if (p.truth.obeysCommands && !p.dead && breathingNow) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(-20, -2, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-20, 2.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-21, -3.2); ctx.lineTo(-18.5, -1.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-21, 1.5); ctx.lineTo(-18.5, 3.2); ctx.stroke();
+    }
+
+    ctx.fillStyle = p.hair;
+    ctx.beginPath(); ctx.arc(-23.5, 0, 8.8, Math.PI * 0.55, Math.PI * 1.45); ctx.fill();
+    if (p.hairStyle === 'ponytail') { ctx.beginPath(); ctx.ellipse(-32, -2, 4.5, 2.5, -0.3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  const badgeY = p.truth.canWalk ? -44 : -24;
+  const badgeW = p.isChild ? 56 : 44;
+  const badgeBg = tColor || '#0f172a';
+  const badgeFg = (p.tag === 'yellow' || p.tag === 'green') ? '#000000' : '#ffffff';
+
+  ctx.fillStyle = badgeBg;
+  ctx.beginPath(); ctx.roundRect(-badgeW / 2, badgeY - 12, badgeW, 18, 5); ctx.fill();
+  ctx.strokeStyle = isSelected ? '#38bdf8' : '#ffffff'; ctx.lineWidth = isSelected ? 2 : 1; ctx.stroke();
+
+  ctx.fillStyle = badgeFg; ctx.font = 'bold 11.5px -apple-system, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(p.isChild ? `#${p.id + 1} ANAK` : `#${p.id + 1}`, 0, badgeY - 3);
+
+  if (p.dead) {
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-16, -14); ctx.lineTo(16, 14); ctx.moveTo(16, -14); ctx.lineTo(-16, 14); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function renderCanvas(nowMs = performance.now()) {
+  if (!canvas.width || !canvas.height) return;
+  const nowSec = nowMs * 0.001;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const { isPortrait, logicalW, logicalH, scale, offsetX, offsetY } = getCanvasMetrics();
+
+  ctx.save();
+  ctx.fillStyle = '#14110b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(offsetX * dpr, offsetY * dpr); ctx.scale(scale * dpr, scale * dpr);
+
+  ctx.fillStyle = '#261e14'; ctx.fillRect(0, 0, logicalW, logicalH);
+
+  ctx.strokeStyle = 'rgba(15, 11, 6, 0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(30, 140); ctx.lineTo(110, 165); ctx.lineTo(185, 150); ctx.lineTo(260, 190);
+  ctx.moveTo(140, 290); ctx.lineTo(220, 315); ctx.lineTo(255, 360); ctx.stroke();
+
+  ctx.fillStyle = '#4b4844';
+  if (isPortrait) {
+    ctx.fillRect(22, 16, 98, 34); ctx.fillRect(156, 12, 112, 38); ctx.fillRect(302, 20, 94, 32);
+  } else {
+    ctx.fillRect(45, 20, 118, 38); ctx.fillRect(225, 16, 128, 42); ctx.fillRect(425, 22, 115, 36);
+  }
+
+  const debrisList = isPortrait ? sceneDebris.portrait : sceneDebris.landscape;
+  for (const d of debrisList) {
+    ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot);
+    ctx.fillStyle = d.color; ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); ctx.restore();
+  }
+
+  const evacBox = isPortrait ? { x: 262, y: 315, w: 146, h: 128 } : { x: 520, y: 265, w: 186, h: 150 };
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.14)'; ctx.fillRect(evacBox.x, evacBox.y, evacBox.w, evacBox.h);
+  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+  ctx.strokeRect(evacBox.x, evacBox.y, evacBox.w, evacBox.h); ctx.setLineDash([]);
+
+  ctx.fillStyle = '#86efac'; ctx.font = 'bold 11px -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('TITIK EVAKUASI', evacBox.x + evacBox.w / 2, evacBox.y + 16);
+
+  game.ambulances.forEach((a, i) => {
+    const bx = evacBox.x + 12 + i * (isPortrait ? 64 : 84);
+    const by = evacBox.y + 34;
+    ctx.globalAlpha = a.available ? 1 : 0.35;
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(bx, by, 54, 26, 4); ctx.fill();
+    ctx.fillStyle = '#0284c7'; ctx.fillRect(bx + 36, by + 4, 14, 11);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(bx + 11, by + 8, 12, 4); ctx.fillRect(bx + 15, by + 4, 4, 12);
+    if (a.available && Math.sin(nowSec * 6 + i) > 0) { ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx + 26, by - 3, 6, 3); }
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(bx + 12, by + 26, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + 42, by + 26, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = a.available ? '#4ade80' : '#facc15'; ctx.font = 'bold 10px -apple-system, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(a.available ? `Amb ${a.id}: SIAP` : `Amb ${a.id}: ${a.returnIn}m`, bx + 27, by + 44);
+  });
+
+  const sortedPatients = [...game.patients].sort((a, b) => {
+    const ay = isPortrait ? a.py : a.ly; const by = isPortrait ? b.py : b.ly; return ay - by;
+  });
+
+  for (const p of sortedPatients) {
+    const x = isPortrait ? p.px : p.lx; const y = isPortrait ? p.py : p.ly;
+    drawHumanVictim(ctx, p, x, y, game.selectedId === p.id, nowSec);
+  }
+
+  if (tapRipple) {
+    const elapsed = nowMs - tapRipple.start;
+    if (elapsed < 380) {
+      const progress = elapsed / 380;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${1 - progress})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(tapRipple.x, tapRipple.y, 18 + progress * 34, 0, Math.PI * 2); ctx.stroke();
+    } else tapRipple = null;
+  }
+
+  ctx.restore();
+  requestAnimationFrame(renderCanvas);
+}
+
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+function hideModal() { document.getElementById('modal').classList.remove('show'); }
+
+function showIntro() {
+  showModal(`
+    <button class="btn-x" onclick="hideModal()">✕</button>
+    <h2>Panduan Triase Lapangan (START & JumpSTART)</h2>
+    <p>Ketuk langsung <strong>orang-orangan korban</strong> atau tombol <strong>#1–#8</strong>. Lakukan pemeriksaan, lalu tentukan tag secara mandiri berdasarkan data klinis.</p>
+    <ul>
+      <li><strong>1. Jalan (0m):</strong> Bisa berjalan → <span style="color:#4ade80">HIJAU</span>.</li>
+      <li><strong>2. Napas & RR (1m):</strong> Apnea → Buka Jalan Napas. Tetap apnea = <span style="color:#94a3b8">HITAM</span>. Bernapas kembali atau RR &gt; 30/mnt (Anak &lt;15 / &gt;45) = <span style="color:#f87171">MERAH</span>.</li>
+      <li><strong>3. Perfusi (1m):</strong> Nadi radialis tidak teraba atau CRT &gt; 2 dtk = <span style="color:#f87171">MERAH</span>.</li>
+      <li><strong>4. Mental (0m):</strong> Tidak mampu mengikuti perintah = <span style="color:#f87171">MERAH</span>. Jika mampu = <span style="color:#facc15">KUNING</span>.</li>
+    </ul>
+    <p style="color:#fca5a5;font-size:11px">Tidak ada petunjuk arah tag. Anda harus menganalisis sendiri data vital signs di panel bawah!</p>
+    <button class="btn-modal" onclick="hideModal()">Mulai Triase Lapangan</button>
+  `);
+}
+
+function showResults(s, turn, reason) {
+  let verdict = '';
+  if (s.under > 0) verdict += `<p style="color:#f87171">🚨 <strong>${s.under}</strong> under-triage (dinilai terlalu ringan).</p>`;
+  if (s.over > 0) verdict += `<p style="color:#facc15">⚠ <strong>${s.over}</strong> over-triage (dinilai terlalu berat).</p>`;
+  if (s.preventableDead > 0) verdict += `<p style="color:#f87171">☠ <strong>${s.preventableDead}</strong> kematian yang seharusnya dapat dicegah.</p>`;
+  if (s.correct === s.total && s.preventableDead === 0 && s.over === 0 && s.under === 0) {
+    verdict = `<p style="color:#4ade80"><strong>Triase Lapangan Sempurna!</strong></p>`;
+  }
+
+  showModal(`
+    <button class="btn-x" onclick="hideModal()">✕</button>
+    <h2>Hasil Triase Lapangan</h2>
+    <p style="font-size:11px;color:#94a3b8">${reason} (${turn}/${MAX_TURNS} menit)</p>
+    <div style="background:#181e33;padding:12px;border-radius:6px;margin:10px 0;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>✓ Tag Akurat</span><strong>${s.correct}/${s.total}</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>🚨 Under-triage</span><strong style="color:#f87171">${s.under}</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>⚠ Over-triage</span><strong style="color:#facc15">${s.over}</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>🚑 Dievakuasi</span><strong style="color:#4ade80">${s.evac}/7</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>☠ Kematian Dapat Dicegah</span><strong style="color:#f87171">${s.preventableDead}</strong></div>
+    </div>
+    ${verdict}
+    <button class="btn-modal" onclick="location.reload()">Mainkan Ulang (Posisi Acak Baru)</button>
+  `);
+}
+
+window.game = new Game();
+game.refresh();
+requestAnimationFrame(renderCanvas);
+showIntro();
+</script>
+</body>
+</html>
