@@ -5,11 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Disaster Medicine Game</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -20,10 +16,7 @@
       align-items: center;
       padding: 40px 20px;
     }
-    header {
-      text-align: center;
-      margin-bottom: 50px;
-    }
+    header { text-align: center; margin-bottom: 50px; }
     header h1 {
       font-size: 2.5rem;
       font-weight: 700;
@@ -32,15 +25,12 @@
       -webkit-text-fill-color: transparent;
       margin-bottom: 10px;
     }
-    header p {
-      color: #94a3b8;
-      font-size: 1.15rem;
-    }
+    header p { color: #94a3b8; font-size: 1.15rem; }
     .container {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 24px;
-      max-width: 1000px;
+      max-width: 1100px;
       width: 100%;
     }
     .card {
@@ -58,16 +48,8 @@
       box-shadow: 0 20px 40px rgba(0,0,0,0.4);
       border-color: #38bdf8;
     }
-    .card h2 {
-      font-size: 1.35rem;
-      margin-bottom: 10px;
-      color: #f1f5f9;
-    }
-    .card p {
-      color: #94a3b8;
-      font-size: 0.95rem;
-      line-height: 1.5;
-    }
+    .card h2 { font-size: 1.4rem; margin-bottom: 10px; color: #f1f5f9; }
+    .card p { color: #94a3b8; font-size: 0.95rem; line-height: 1.5; }
     .badge {
       display: inline-block;
       background: #0ea5e9;
@@ -78,9 +60,8 @@
       border-radius: 999px;
       margin-bottom: 14px;
     }
-    .badge-new {
-      background: #10b981;
-    }
+    .badge-complex { background: #f59e0b; }
+    .badge-simple { background: #10b981; }
     .warning {
       display: block;
       margin-top: 12px;
@@ -92,12 +73,7 @@
       border-radius: 8px;
       border: 1px solid #f87171;
     }
-    footer {
-      margin-top: 60px;
-      color: #64748b;
-      font-size: 0.85rem;
-      text-align: center;
-    }
+    footer { margin-top: 60px; color: #64748b; font-size: 0.85rem; text-align: center; }
   </style>
 </head>
 <body>
@@ -107,24 +83,30 @@
   </header>
 
   <div class="container">
+    <a href="Gemini emt_post_triage_v12_true_16_bit_tactic.html" class="card">
+      <span class="badge badge-complex">Complex</span>
+      <h2>EMT Post Triage with Scenario</h2>
+      <p>Versi lebih kompleks dengan skenario lengkap, 16-bit sprite, dan alur EMT post-triage yang lebih detail.</p>
+      <span class="warning">⚠️ Sebaiknya dibuka di desktop / laptop</span>
+    </a>
+
+    <a href="Claude Field Triage Game.html" class="card">
+      <span class="badge badge-simple">Simplified</span>
+      <h2>Field Triage Game</h2>
+      <p>Alternative art sprite — game field on-scene triage yang lebih simplified dan ringan.</p>
+    </a>
+
+    <a href="EMT_Post_Triage_v8_16BitSpriteEdition.html" class="card">
+      <span class="badge">Sprite</span>
+      <h2>EMT Post Triage v8</h2>
+      <p>16-bit sprite edition — post-triage assessment and decision-making.</p>
+      <span class="warning">⚠️ Sebaiknya dibuka di desktop / laptop</span>
+    </a>
+
     <a href="Field Quick Triage DEMO.html" class="card">
       <span class="badge">Field</span>
       <h2>Field Quick Triage</h2>
       <p>Rapid on-scene triage simulation for disaster response training.</p>
-    </a>
-
-    <a href="EMT_Post_Triage_v8_16BitSpriteEdition.html" class="card">
-      <span class="badge badge-new">New</span>
-      <h2>EMT Post Triage v8</h2>
-      <p>16-bit sprite edition — post-triage assessment and decision-making in mass casualty setting.</p>
-      <span class="warning">⚠️ Sebaiknya dibuka di desktop / laptop</span>
-    </a>
-
-    <a href="EMT_Post_Triage_v5.html" class="card">
-      <span class="badge">Classic</span>
-      <h2>EMT Post Triage v5</h2>
-      <p>Versi sebelumnya — post-triage assessment and documentation tool.</p>
-      <span class="warning">⚠️ Sebaiknya dibuka di desktop / laptop</span>
     </a>
   </div>
 
