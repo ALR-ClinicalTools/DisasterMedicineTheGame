@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>EMT Post Triage V12 — True 16-Bit Tactical Pixel-Art Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #070a10;
+      --bg-panel: #0e1422;
+      --bg-card: #151e30;
+      --bg-inset: #090d16;
+      --border-dim: #26344f;
+      --border-hi: #4b6799;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --green: #22c55e;
+      --font-px: 'Press Start 2P', monospace;
+      --font-ui: 'JetBrains Mono', monospace;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      touch-action: manipulation;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+      overflow: hidden;
+    }
+
+    /* ================= TOP COMMAND BAR ================= */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 42px;
+      padding: 4px 8px;
+      background: #111827;
+      border-bottom: 2px solid var(--border-dim);
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .topbar::-webkit-scrollbar { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #080c14;
+      border: 2px solid #2b3c5c;
+      border-radius: 5px;
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #ef4444;
+      animation: blinkDot 0.9s steps(2, end) infinite;
+    }
+    @keyframes blinkDot { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+
+    .brand-txt {
+      font-family: var(--font-px);
+      font-size: 7.5px;
+      color: #fbbf24;
+      letter-spacing: 0.3px;
+    }
+
+    .seg-bar {
+      display: inline-flex;
+      background: #080c14;
+      border: 2px solid var(--border-dim);
+      border-radius: 5px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      min-height: 28px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .seg-btn.scen-active {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .t-btn {
+      min-width: 32px;
+      min-height: 32px;
+      padding: 0 8px;
+      background: #1b263b;
+      border: 2px solid var(--border-dim);
+      border-radius: 5px;
+      color: #f8fafc;
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .t-btn:active { transform: translateY(1px); }
+    .t-btn.gal-btn {
+      background: #0f766e;
+      border-color: #2dd4bf;
+    }
+
+    /* ================= WORKSPACE LAYOUT MODES ================= */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* PORTRAIT MODE */
+    #app.mode-portrait .workspace {
+      flex-direction: column;
+    }
+
+    #app.mode-portrait .viewport-col {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #06090f;
+      border-bottom: 3px solid var(--border-dim);
+      flex-shrink: 0;
+    }
+
+    #app.mode-portrait .canvas-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 43dvh;
+      margin: 0 auto;
+      position: relative;
+      background: #06090f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app.mode-portrait .deck-col {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+
+    /* LANDSCAPE MODE */
+    #app.mode-landscape .workspace {
+      display: grid;
+      grid-template-columns: 58fr 42fr;
+      grid-template-rows: 1fr;
+      height: 100%;
+    }
+
+    #app.mode-landscape .viewport-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #06090f;
+      border-right: 3px solid var(--border-dim);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #app.mode-landscape .canvas-frame {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #06090f;
+      overflow: hidden;
+    }
+
+    #app.mode-landscape .deck-col {
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* ================= TRUE 16-BIT PIXELATED CANVAS ================= */
+    canvas#sceneCanvas {
+      display: block;
+      aspect-ratio: 16 / 9;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: 100%;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    /* Stage Progress Strip */
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      padding: 4px 6px;
+      background: #0b111d;
+      border-bottom: 2px solid #1e293b;
+      flex-shrink: 0;
+    }
+
+    .st-pill {
+      min-height: 28px;
+      padding: 2px 4px;
+      background: #131d30;
+      border: 2px solid #263552;
+      border-radius: 4px;
+      color: #94a3b8;
+      font-family: var(--font-ui);
+      font-size: 9px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+    }
+
+    .st-pill.active {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .scene-hud-top {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      right: 5px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .hud-tag {
+      background: rgba(8, 11, 18, 0.9);
+      border: 2px solid #334155;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .hud-tag b { color: var(--amber); }
+
+    /* Horizontal Casualty Quick-Select Strip */
+    .roster-strip {
+      display: flex;
+      gap: 5px;
+      padding: 5px 6px;
+      background: #0b111d;
+      border-top: 2px solid #1e293b;
+      overflow-x: auto;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .roster-strip::-webkit-scrollbar { display: none; }
+
+    .pt-pill {
+      min-width: 88px;
+      min-height: 40px;
+      padding: 4px 6px;
+      background: #151f33;
+      border: 2px solid #2d3e5e;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .pt-pill.selected {
+      border-color: #38bdf8;
+      background: #1d2e4d;
+    }
+
+    .pt-pill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .tag-swatch {
+      width: 10px;
+      height: 10px;
+      border: 1px solid rgba(255,255,255,0.45);
+    }
+
+    .hp-mini {
+      width: 100%;
+      height: 4px;
+      background: #080b12;
+      overflow: hidden;
+      margin: 2px 0;
+    }
+    .hp-mini > div { height: 100%; }
+
+    .pt-pill-sub {
+      font-size: 8.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= RIGHT / BOTTOM CLINICAL DECK ================= */
+    .deck-col {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .deck-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overscroll-behavior: contain;
+    }
+
+    .monitor-card {
+      background: #070b12;
+      border: 2px solid #2a3a59;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .mon-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .pt-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .triage-badge {
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .mon-body {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+
+    canvas#ecgCanvas {
+      width: 118px;
+      height: 54px;
+      background: #03060c;
+      border: 1px solid #1e293b;
+      image-rendering: pixelated;
+    }
+
+    .vitals-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+
+    .v-cell {
+      background: #0d1422;
+      border: 1px solid #1e2c46;
+      border-radius: 3px;
+      padding: 3px 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+    }
+    .v-cell span:first-child { color: #64748b; font-weight: 700; font-size: 9px; }
+    .v-cell span:last-child { color: #38bdf8; font-weight: 800; }
+    .v-cell span.crit { color: #f87171; }
+    .v-cell span.unk { color: #64748b; }
+
+    .complaint-box {
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      background: #0d1422;
+      padding: 5px 7px;
+      border-radius: 4px;
+      border-left: 3px solid var(--cyan);
+    }
+
+    .fb-banner {
+      background: #0c1322;
+      border: 2px solid #263552;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #e2e8f0;
+    }
+    .fb-banner.good { border-color: #22c55e; background: #081c12; }
+    .fb-banner.warn { border-color: #eab308; background: #1d1708; }
+    .fb-banner.crit { border-color: #ef4444; background: #210b0b; }
+
+    .sec-hdr {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .btn-grid-1 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+
+    .act-btn {
+      min-height: 40px;
+      padding: 5px 8px;
+      background: #192438;
+      border: 2px solid #35496e;
+      border-radius: 5px;
+      color: #f8fafc;
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .act-btn:active { transform: translateY(1px); }
+    .act-btn.done {
+      background: #0e291d;
+      border-color: #16a34a;
+      color: #86efac;
+    }
+
+    .tag-pad {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .t-pad-btn {
+      min-height: 42px;
+      padding: 5px 6px;
+      border-radius: 5px;
+      border: 2px solid rgba(255,255,255,0.28);
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .t-pad-btn:active { transform: translateY(1px); }
+    .t-pad-btn.red { background: #dc2626; }
+    .t-pad-btn.yellow { background: #ca8a04; }
+    .t-pad-btn.green { background: #16a34a; }
+    .t-pad-btn.black { background: #1e293b; color: #cbd5e1; }
+    .t-pad-btn.chosen { outline: 3px solid #38bdf8; outline-offset: 1px; }
+    .t-pad-btn small { font-size: 8.5px; font-weight: 600; opacity: 0.92; }
+
+    .deck-footer {
+      padding: 6px 8px;
+      background: #0b101b;
+      border-top: 2px solid var(--border-dim);
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .next-stage-btn {
+      flex: 1;
+      min-height: 40px;
+      background: #0284c7;
+      border: 2px solid #38bdf8;
+      border-radius: 5px;
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .next-stage-btn:active { transform: translateY(1px); }
+
+    /* Modals */
+    .modal-ov {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.92);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .modal-ov.hidden { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: 92dvh;
+      background: #0f1624;
+      border: 3px solid #fbbf24;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-hd {
+      padding: 10px 14px;
+      background: #172136;
+      border-bottom: 2px solid #293854;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-px);
+      font-size: 8px;
+      color: #fbbf24;
+      line-height: 1.4;
+      gap: 8px;
+    }
+
+    .modal-bd {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .aar-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .kpi-box {
+      background: #0a0f1a;
+      border: 2px solid #263552;
+      border-radius: 5px;
+      padding: 7px;
+      text-align: center;
+    }
+    .kpi-box .v { font-size: 15px; font-weight: 800; color: #38bdf8; }
+    .kpi-box .l { font-size: 8.5px; color: #94a3b8; margin-top: 2px; }
+
+    .aar-item {
+      background: #161f30;
+      border: 1px solid #2a3a59;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 10.5px;
+    }
+
+    .sheet-sec-title {
+      font-family: var(--font-px);
+      font-size: 8px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: #0a0f19;
+      border-left: 4px solid #38bdf8;
+    }
+
+    .gal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+    }
+    .gal-card {
+      background: #090d16;
+      border: 2px solid #263552;
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .gal-card canvas {
+      width: 112px;
+      height: 112px;
+      background: #0d121d;
+      border-radius: 4px;
+      border: 1px solid #1e293b;
+      margin-bottom: 5px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .gal-title { font-size: 9.5px; font-weight: 800; color: #f8fafc; }
+    .gal-sub { font-size: 8px; color: #94a3b8; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="mode-portrait">
+    <!-- Top Bar: Scenario Switcher + Sprite Sheet + Orientation Switcher -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="live-dot"></span>
+        <span class="brand-txt">EMT V12 16-BIT</span>
+      </div>
+
+      <div class="seg-bar" role="group" aria-label="Pilih Skenario">
+        <button type="button" class="seg-btn scen-active" id="sc-btn-0" onclick="loadScenario(0)">🏚️ GEMPA</button>
+        <button type="button" class="seg-btn" id="sc-btn-1" onclick="loadScenario(1)">🚗 TOL</button>
+        <button type="button" class="seg-btn" id="sc-btn-2" onclick="loadScenario(2)">🔥 KIMIA</button>
+      </div>
+
+      <div class="tool-group">
+        <button type="button" class="t-btn gal-btn" onclick="openSpriteGallery()" title="Lihat 16-Bit Triage Sprite Sheet">🎨 SPRITE SHEET</button>
+        <div class="seg-bar" role="group" aria-label="Mode Layar">
+          <button type="button" class="seg-btn active" id="or-auto" onclick="setLayoutMode('auto')">AUTO</button>
+          <button type="button" class="seg-btn" id="or-port" onclick="setLayoutMode('portrait')">PORT</button>
+          <button type="button" class="seg-btn" id="or-land" onclick="setLayoutMode('landscape')">LAND</button>
+        </div>
+        <button type="button" class="t-btn" onclick="requestFullscreenLandscape()" title="Fullscreen Landscape">⛶</button>
+        <button type="button" class="t-btn" id="sfxBtn" onclick="toggleSfx()" title="Audio SFX">🔊</button>
+        <button type="button" class="t-btn" onclick="loadScenario(STATE.scenIdx)" title="Reset Skenario">↺</button>
+      </div>
+    </header>
+
+    <!-- Main Dual-Mode Workspace -->
+    <main class="workspace">
+      <!-- Left / Top: True 560x315 16-Bit Pixel-Art Viewport -->
+      <section class="viewport-col">
+        <div class="stage-strip">
+          <button type="button" class="st-pill active" id="st-0" onclick="setStage(0)">
+            <span>1. EKSTRIKASI</span><span>TIM SAR</span>
+          </button>
+          <button type="button" class="st-pill" id="st-1" onclick="setStage(1)">
+            <span>2. TRIAGE</span><span>START / SALT</span>
+          </button>
+          <button type="button" class="st-pill" id="st-2" onclick="setStage(2)">
+            <span>3. RESUSITASI</span><span>BAY ABCDE</span>
+          </button>
+          <button type="button" class="st-pill" id="st-3" onclick="setStage(3)">
+            <span>4. EVAKUASI</span><span>MEDEVAC</span>
+          </button>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="sceneCanvas" width="560" height="315"></canvas>
+          <div class="scene-hud-top">
+            <div class="hud-tag" id="hudStageText">STAGE 1: SEKTOR BENCANA — TAP KORBAN UNTUK EKSTRIKASI SAR</div>
+            <div class="hud-tag">WAKTU <b id="hudClock">00:00</b> | SKOR <b id="hudScore">0</b></div>
+          </div>
+        </div>
+
+        <div class="roster-strip" id="rosterStrip"></div>
+      </section>
+
+      <!-- Right / Bottom: ECG + SpO2 Monitor & Clinical Deck -->
+      <section class="deck-col">
+        <div class="deck-scroll">
+          <div class="monitor-card" id="monitorCard"></div>
+          <div class="fb-banner" id="fbBanner">
+            Tap korban langsung pada layar <b>16-Bit Pixel Art</b> atau strip roster untuk mengerahkan <b>Tim SAR & Nakes</b> mengevakuasi korban ke Pos Triage.
+          </div>
+          <div id="clinicalControls"></div>
+        </div>
+
+        <div class="deck-footer">
+          <button type="button" class="t-btn" style="padding:0 10px;" onclick="nextCasualty()">⏭ Korban</button>
+          <button type="button" class="next-stage-btn" id="nextStageBtn" onclick="advanceStage()">
+            Lanjut Stage 2: Pos Triage ➔
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 16-Bit Triage Sprite Sheet Modal -->
+  <div class="modal-ov hidden" id="galModal">
+    <div class="modal-card">
+      <div class="modal-hd">
+        <span>TRUE 16-BIT TRIAGE SPRITE SHEET (560×315 INTEGER PIXEL ENGINE)</span>
+        <button type="button" class="t-btn" onclick="closeSpriteGallery()">✕</button>
+      </div>
+      <div class="modal-bd" id="galContent"></div>
+    </div>
+  </div>
+
+  <!-- WHO EMT After-Action Report Modal -->
+  <div class="modal-ov hidden" id="aarModal">
+    <div class="modal-card">
+      <div class="modal-hd">
+        <span>WHO EMT AFTER-ACTION REPORT (V12 16-BIT EDITION)</span>
+        <button type="button" class="t-btn" onclick="document.getElementById('aarModal').classList.add('hidden')">✕</button>
+      </div>
+      <div class="modal-bd" id="aarContent"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 16-BIT NEO-GEO WEBAUDIO SYNTHESIZER
+       ========================================================================= */
+    const AUDIO = {
+      ctx: null,
+      on: true,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      tone(f, type = 'square', dur = 0.065, vol = 0.06, delay = 0) {
+        if (!this.on) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime + delay;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(t);
+          o.stop(t + dur);
+        } catch (e) {}
+      },
+      click() { this.tone(720, 'square', 0.04, 0.05); },
+      scan() { this.tone(540, 'triangle', 0.06, 0.065, 0); this.tone(860, 'triangle', 0.08, 0.065, 0.05); },
+      tag() { this.tone(260, 'square', 0.06, 0.08, 0); this.tone(520, 'square', 0.1, 0.075, 0.05); },
+      ok() { this.tone(523, 'square', 0.065, 0.065, 0); this.tone(659, 'square', 0.065, 0.065, 0.065); this.tone(784, 'square', 0.12, 0.075, 0.13); },
+      err() { this.tone(270, 'sawtooth', 0.11, 0.075, 0); this.tone(195, 'sawtooth', 0.14, 0.075, 0.11); },
+      siren() { this.tone(740, 'triangle', 0.14, 0.065, 0); this.tone(554, 'triangle', 0.16, 0.065, 0.14); }
+    };
+    document.addEventListener('pointerdown', () => AUDIO.init(), { once: true });
+
+    function toggleSfx() {
+      AUDIO.on = !AUDIO.on;
+      document.getElementById('sfxBtn').textContent = AUDIO.on ? '🔊' : '🔇';
+      if (AUDIO.on) AUDIO.click();
+    }
+
+    /* =========================================================================
+       2. ANDROID / MOBILE ORIENTATION & FULLSCREEN CONTROLLER
+       ========================================================================= */
+    let layoutMode = 'auto';
+
+    function setLayoutMode(mode) {
+      layoutMode = mode;
+      AUDIO.click();
+      document.getElementById('or-auto').classList.toggle('active', mode === 'auto');
+      document.getElementById('or-port').classList.toggle('active', mode === 'portrait');
+      document.getElementById('or-land').classList.toggle('active', mode === 'landscape');
+      syncLayout();
+    }
+
+    function syncLayout() {
+      const app = document.getElementById('app');
+      const isWide = window.innerWidth > window.innerHeight;
+      const eff = layoutMode === 'auto' ? (isWide ? 'landscape' : 'portrait') : layoutMode;
+      app.classList.remove('mode-portrait', 'mode-landscape');
+      app.classList.add(eff === 'landscape' ? 'mode-landscape' : 'mode-portrait');
+    }
+
+    async function requestFullscreenLandscape() {
+      AUDIO.click();
+      setLayoutMode('landscape');
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+      } catch (e) {
+        setFeedback('Mode split-screen <b>LANDSCAPE</b> aktif. Putar perangkat Android Anda untuk layar penuh maksimal.', 'warn');
+      }
+    }
+
+    window.addEventListener('resize', syncLayout);
+    window.addEventListener('orientationchange', () => setTimeout(syncLayout, 150));
+
+    /* =========================================================================
+       3. TRUE 16-BIT INTEGER PIXEL-ART ENGINE (560x315 — ZERO VECTOR GRADIENTS)
+          Inspired by SNK Metal Slug, Tactics Ogre & 16-Bit Isometric Triage Sheets
+       ========================================================================= */
+    const INK = '#0d0f14';
+    const PIX_SPRITES = {};
+    const BG_CACHE = {};
+
+    function makePixCanvas(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      return { c, g };
+    }
+
+    // Integer-snapped pixel primitives (ZERO smooth gradients, ZERO vector blur)
+    function px(g, x, y, col) {
+      g.fillStyle = col;
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+
+    function rectPx(g, x, y, w, h, col) {
+      g.fillStyle = col;
+      g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function hlinePx(g, x, y, len, col) {
+      rectPx(g, x, y, len, 1, col);
+    }
+
+    function vlinePx(g, x, y, len, col) {
+      rectPx(g, x, y, 1, len, col);
+    }
+
+    // Bresenham integer pixel line
+    function linePx(g, x0, y0, x1, y1, col) {
+      x0 = Math.round(x0); y0 = Math.round(y0);
+      x1 = Math.round(x1); y1 = Math.round(y1);
+      const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+      const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+      let err = dx + dy;
+      g.fillStyle = col;
+      while (true) {
+        g.fillRect(x0, y0, 1, 1);
+        if (x0 === x1 && y0 === y1) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+      }
+    }
+
+    // Scanline integer polygon filler (crisp pixel edges, no anti-aliasing)
+    function polyPx(g, pts, col) {
+      let minY = 9999, maxY = -9999;
+      for (const p of pts) {
+        if (p[1] < minY) minY = Math.floor(p[1]);
+        if (p[1] > maxY) maxY = Math.ceil(p[1]);
+      }
+      g.fillStyle = col;
+      for (let y = minY; y <= maxY; y++) {
+        const nodes = [];
+        let j = pts.length - 1;
+        for (let i = 0; i < pts.length; i++) {
+          const yi = pts[i][1], yj = pts[j][1];
+          const xi = pts[i][0], xj = pts[j][0];
+          if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+            nodes.push(xi + ((y + 0.5 - yi) / (yj - yi)) * (xj - xi));
+          }
+          j = i;
+        }
+        nodes.sort((a, b) => a - b);
+        for (let i = 0; i < nodes.length; i += 2) {
+          if (i + 1 >= nodes.length) break;
+          const xStart = Math.round(nodes[i]);
+          const xEnd = Math.round(nodes[i + 1]);
+          if (xEnd > xStart) g.fillRect(xStart, y, xEnd - xStart, 1);
+        }
+      }
+    }
+
+    // 2x2 Bayer checkerboard dither fill for authentic 16-bit shading transitions
+    function ditherPx(g, x, y, w, h, colA, colB, density = 0.5) {
+      x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          const bayer = (((dx & 1) * 2 + (dy & 1) * 3) % 4) / 4;
+          g.fillStyle = bayer < density ? colA : colB;
+          g.fillRect(x + dx, y + dy, 1, 1);
+        }
+      }
+    }
+
+    // Crisp integer ellipse pixel filler
+    function ellipsePx(g, cx, cy, rx, ry, col) {
+      cx = Math.round(cx); cy = Math.round(cy);
+      g.fillStyle = col;
+      for (let y = -Math.ceil(ry); y <= Math.ceil(ry); y++) {
+        const normY = y / ry;
+        if (Math.abs(normY) > 1) continue;
+        const span = Math.round(rx * Math.sqrt(1 - normY * normY));
+        if (span > 0) g.fillRect(cx - span, cy + y, span * 2, 1);
+      }
+    }
+
+    // Automatic 1px #0d0f14 dark ink pixel outline pass around baked sprites
+    function outlineSprite(canvas, outlineCol = INK) {
+      const w = canvas.width, h = canvas.height;
+      const g = canvas.getContext('2d');
+      const img = g.getImageData(0, 0, w, h);
+      const d = img.data;
+      const mask = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (d[i * 4 + 3] > 128) mask[i] = 1;
+      }
+      g.fillStyle = outlineCol;
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (mask[idx] === 0) {
+            for (const [dx, dy] of dirs) {
+              if (mask[(y + dy) * w + (x + dx)] === 1) {
+                g.fillRect(x, y, 1, 1);
+                break;
+              }
+            }
+          }
+        }
+      }
+      return canvas;
+    }
+
+    // Natural 3.8-Heads-Tall 16-Bit Pixel Head (Tapered chin, expressive 2px eyes, layered hair + specular pixel highlights)
+    function draw16BitHead(g, cx, cy, opts = {}) {
+      const {
+        skin = '#e5a776', skinHi = '#f7cba2', skinSh = '#b57245',
+        hair = '#1e1b18', hairHi = '#4a433d',
+        hijab = null, cap = null, helmet = false,
+        beard = false, ponytail = false, headBandage = false,
+        eyesClosed = false, distressed = false, soot = false, dir = 1
+      } = opts;
+
+      g.save();
+      g.translate(Math.round(cx), Math.round(cy));
+      if (dir === -1) g.scale(-1, 1);
+
+      // Ponytail behind head
+      if (ponytail) {
+        polyPx(g, [[-7, -5], [-12, -4], [-13, 2], [-10, 4], [-7, 0]], hair);
+        px(g, -11, -3, hairHi);
+        px(g, -11, -2, hairHi);
+        rectPx(g, -8, -4, 2, 2, '#38bdf8');
+      }
+
+      // Hijab wrap if present
+      if (hijab) {
+        polyPx(g, [[-7, -9], [5, -9], [7, -3], [6, 7], [-6, 8], [-8, 1]], hijab.base);
+        polyPx(g, [[-6, -8], [3, -8], [4, -5], [-5, -5]], hijab.hi);
+        rectPx(g, -6, 4, 11, 3, hijab.sh);
+      }
+
+      // Sculpted cranium + tapered jaw & chin (natural 3.8-heads-tall proportions, NOT boxy square!)
+      polyPx(g, [
+        [-5, -7], [4, -7], [6, -3], [6, 2], [4, 5], [1, 7], [-2, 7], [-5, 4], [-6, -2]
+      ], skin);
+      // Forehead/cheek highlight
+      rectPx(g, -2, -4, 5, 3, skinHi);
+      // Jaw & neck shadow
+      hlinePx(g, -3, 6, 5, skinSh);
+      rectPx(g, -2, 7, 4, 2, skinSh);
+
+      // Ear
+      if (!hijab) {
+        rectPx(g, -6, -1, 2, 3, skin);
+        px(g, -6, 0, skinSh);
+      }
+
+      // Soot smudge
+      if (soot) {
+        px(g, 2, 2, '#292524'); px(g, -2, 3, '#292524');
+      }
+
+      // Gray/dark beard
+      if (beard) {
+        polyPx(g, [[-4, 2], [5, 2], [4, 6], [1, 7], [-2, 7], [-4, 5]], '#94a3b8');
+        hlinePx(g, -2, 4, 4, '#cbd5e1');
+      }
+
+      // Eyes (2px expressive 16-bit eyes + brow ridge)
+      if (eyesClosed) {
+        hlinePx(g, -1, 0, 2, INK);
+        hlinePx(g, 3, 0, 2, INK);
+      } else {
+        // Left & right eyes
+        px(g, -1, -1, '#ffffff'); px(g, 0, -1, '#111827');
+        px(g, 3, -1, '#ffffff'); px(g, 4, -1, '#111827');
+        // Brow ridge
+        if (distressed) {
+          px(g, -1, -3, INK); px(g, 0, -2, INK);
+          px(g, 3, -2, INK); px(g, 4, -3, INK);
+        } else {
+          hlinePx(g, -1, -3, 2, INK);
+          hlinePx(g, 3, -3, 2, INK);
+        }
+      }
+
+      // Mouth
+      if (distressed) {
+        hlinePx(g, 1, 4, 2, '#7f1d1d');
+      } else {
+        px(g, 1, 4, skinSh); px(g, 2, 4, skinSh);
+      }
+
+      // White forehead bandage
+      if (headBandage) {
+        rectPx(g, -6, -5, 12, 2, '#f8fafc');
+        hlinePx(g, -5, -4, 10, '#cbd5e1');
+      }
+
+      // Hair / Cap / SAR Helmet
+      if (helmet) {
+        polyPx(g, [[-7, -5], [-5, -10], [4, -10], [7, -5], [8, -4], [-7, -4]], '#ea580c');
+        hlinePx(g, -4, -9, 7, '#fb923c');
+        rectPx(g, 2, -7, 4, 2, '#1e293b');
+        rectPx(g, 4, -7, 2, 2, '#fef08a'); // glowing pixel headlamp
+      } else if (cap) {
+        polyPx(g, [[-6, -5], [-4, -9], [4, -9], [6, -5], [9, -4], [-6, -4]], cap);
+        hlinePx(g, -3, -8, 6, '#60a5fa');
+      } else if (!hijab) {
+        // Layered pixel hair with jagged bangs & specular pixel highlights
+        polyPx(g, [
+          [-6, -2], [-7, -7], [-3, -10], [4, -10], [7, -7], [6, -3], [4, -5], [2, -3], [0, -5], [-3, -3], [-5, -5]
+        ], hair);
+        hlinePx(g, -3, -8, 5, hairHi);
+        px(g, -4, -7, hairHi);
+      }
+
+      g.restore();
+    }
+
+    // Bake All 16-Bit Character & Casualty Sprites (48x56 standing/sitting, 56x36 lying)
+    function bakeAllPixelSprites() {
+      // 1. NAKES PRIA (Male EMT in Royal Blue Scrubs + Medkit, 2 Walk Frames + Kneeling Frame)
+      [0, 1].forEach(frame => {
+        const { c, g } = makePixCanvas(48, 56);
+        ellipsePx(g, 24, 51, 9, 3, 'rgba(0,0,0,0.45)');
+        const step = frame === 0 ? -2 : 2;
+        // Legs (royal navy trousers with knee folds)
+        polyPx(g, [[19, 31], [23, 31], [23 + step, 47], [19 + step, 47]], '#1e3a8a');
+        polyPx(g, [[24, 31], [28, 31], [28 - step, 47], [24 - step, 47]], '#172554');
+        // Boots
+        rectPx(g, 18 + step, 47, 6, 3, '#1e293b');
+        rectPx(g, 24 - step, 47, 6, 3, '#0f172a');
+        // Back arm
+        polyPx(g, [[16, 17], [19, 17], [17 - step, 29], [14 - step, 29]], '#2563eb');
+        rectPx(g, 14 - step, 29, 3, 3, '#e5a776');
+        // Torso (tapered athletic scrub top)
+        polyPx(g, [[17, 15], [30, 15], [31, 31], [16, 31]], '#1d4ed8');
+        polyPx(g, [[18, 16], [24, 16], [23, 29], [17, 29]], '#2563eb');
+        // V-neck collar & white medical cross
+        polyPx(g, [[21, 15], [26, 15], [23, 19]], '#e5a776');
+        px(g, 20, 21, '#ffffff'); hlinePx(g, 19, 22, 3, '#ffffff'); px(g, 20, 23, '#ffffff');
+        // Front arm + Black Trauma Medkit
+        polyPx(g, [[28, 17], [31, 17], [32 + step, 28], [29 + step, 28]], '#1d4ed8');
+        rectPx(g, 29 + step, 28, 3, 3, '#e5a776');
+        // Medkit box
+        rectPx(g, 26 + step, 31, 10, 7, '#334155');
+        hlinePx(g, 26 + step, 31, 10, '#64748b');
+        px(g, 31, 33, '#ffffff'); hlinePx(g, 30, 34, 3, '#ffffff'); px(g, 31, 35, '#ffffff');
+
+        draw16BitHead(g, 23, 9, { hair: '#18181b', hairHi: '#3f3f46' });
+        PIX_SPRITES[`nakes_pria_${frame}`] = outlineSprite(c);
+      });
+
+      // Nakes Pria Kneeling Treatment Pose
+      {
+        const { c, g } = makePixCanvas(48, 56);
+        ellipsePx(g, 24, 51, 11, 3, 'rgba(0,0,0,0.45)');
+        polyPx(g, [[16, 36], [23, 36], [22, 48], [15, 48]], '#1e3a8a');
+        polyPx(g, [[24, 36], [33, 41], [31, 48], [24, 44]], '#172554');
+        rectPx(g, 14, 48, 6, 3, '#1e293b');
+        rectPx(g, 29, 48, 6, 3, '#0f172a');
+        polyPx(g, [[17, 21], [29, 21], [30, 36], [16, 36]], '#1d4ed8');
+        polyPx(g, [[18, 22], [24, 22], [23, 34], [17, 34]], '#2563eb');
+        // Reaching hands forward
+        polyPx(g, [[27, 23], [36, 30], [34, 33], [25, 26]], '#2563eb');
+        rectPx(g, 34, 31, 3, 3, '#e5a776');
+        draw16BitHead(g, 23, 15, { hair: '#18181b', hairHi: '#3f3f46' });
+        PIX_SPRITES.nakes_pria_kneel = outlineSprite(c);
+      }
+
+      // 2. NAKES WANITA (Female Nurse in Sky-Blue Scrubs + Ponytail, 2 Walk Frames)
+      [0, 1].forEach(frame => {
+        const { c, g } = makePixCanvas(48, 56);
+        ellipsePx(g, 24, 51, 9, 3, 'rgba(0,0,0,0.45)');
+        const step = frame === 0 ? -2 : 2;
+        polyPx(g, [[20, 31], [23, 31], [23 + step, 47], [20 + step, 47]], '#0284c7');
+        polyPx(g, [[24, 31], [27, 31], [27 - step, 47], [24 - step, 47]], '#0369a1');
+        rectPx(g, 19 + step, 47, 5, 3, '#1d4ed8');
+        rectPx(g, 24 - step, 47, 5, 3, '#1e40af');
+        // Back arm
+        polyPx(g, [[17, 17], [19, 17], [17 - step, 28], [15 - step, 28]], '#38bdf8');
+        rectPx(g, 15 - step, 28, 2, 3, '#f7cba2');
+        // Sky-blue scrub top
+        polyPx(g, [[18, 15], [29, 15], [30, 31], [17, 31]], '#0284c7');
+        polyPx(g, [[19, 16], [25, 16], [24, 29], [18, 29]], '#38bdf8');
+        polyPx(g, [[21, 15], [26, 15], [23, 19]], '#f7cba2');
+        px(g, 21, 21, '#ffffff'); hlinePx(g, 20, 22, 3, '#ffffff'); px(g, 21, 23, '#ffffff');
+        // Front arm
+        polyPx(g, [[28, 17], [30, 17], [31 + step, 28], [29 + step, 28]], '#38bdf8');
+        rectPx(g, 29 + step, 28, 2, 3, '#f7cba2');
+
+        draw16BitHead(g, 23, 9, { skin: '#f2ba8c', skinHi: '#fde2c4', hair: '#292524', ponytail: true });
+        PIX_SPRITES[`nakes_wanita_${frame}`] = outlineSprite(c);
+      });
+
+      // 3. TIM SAR (Orange Jumpsuit + Black Knee Pads + Helmet + Radio + Rope, 2 Frames)
+      [0, 1].forEach(frame => {
+        const { c, g } = makePixCanvas(48, 56);
+        ellipsePx(g, 24, 51, 10, 3, 'rgba(0,0,0,0.48)');
+        const step = frame === 0 ? -2 : 2;
+        polyPx(g, [[19, 31], [23, 31], [23 + step, 47], [19 + step, 47]], '#ea580c');
+        polyPx(g, [[24, 31], [28, 31], [28 - step, 47], [24 - step, 47]], '#c2410c');
+        // Black knee pads
+        rectPx(g, 19 + step, 38, 4, 3, '#1e293b');
+        rectPx(g, 24 - step, 38, 4, 3, '#0f172a');
+        rectPx(g, 18 + step, 47, 6, 3, '#1e293b');
+        rectPx(g, 24 - step, 47, 6, 3, '#0f172a');
+        // Left arm holding walkie-talkie
+        polyPx(g, [[15, 17], [18, 17], [14, 25], [12, 23]], '#f97316');
+        rectPx(g, 11, 19, 3, 5, '#334155');
+        vlinePx(g, 12, 14, 5, '#cbd5e1');
+        // Orange torso + black harness + belt
+        polyPx(g, [[16, 15], [31, 15], [32, 31], [15, 31]], '#ea580c');
+        polyPx(g, [[17, 16], [24, 16], [23, 29], [16, 29]], '#f97316');
+        vlinePx(g, 20, 15, 14, '#1e293b');
+        vlinePx(g, 27, 15, 14, '#1e293b');
+        rectPx(g, 16, 28, 15, 3, '#0f172a');
+        rectPx(g, 22, 28, 3, 3, '#cbd5e1');
+        // Coiled rope on shoulder
+        rectPx(g, 28, 17, 3, 9, '#e7d8b9');
+        vlinePx(g, 29, 17, 9, '#a89878');
+        // Right arm
+        polyPx(g, [[29, 17], [32, 17], [33 + step, 28], [30 + step, 28]], '#ea580c');
+        rectPx(g, 30 + step, 28, 3, 3, '#1e293b');
+
+        draw16BitHead(g, 23, 9, { helmet: true });
+        PIX_SPRITES[`sar_${frame}`] = outlineSprite(c);
+      });
+
+      // 4. DIVERSE CIVILIAN VICTIM ARCHETYPES (Matching Uploaded Triage Sprite Sheets!)
+      const ARCHETYPES = [
+        // 0: Young man in green hoodie & dark jeans
+        { id: 'hoodie_man', top: '#22c55e', topHi: '#4ade80', topSh: '#15803d', pants: '#1e3a8a', head: { hair: '#1c1917', hairHi: '#44403c' } },
+        // 1: Woman in purple tee & dark trousers with ponytail
+        { id: 'purple_woman', top: '#9333ea', topHi: '#c084fc', topSh: '#6b21a8', pants: '#334155', head: { skin: '#f2ba8c', skinHi: '#fde2c4', hair: '#451a03', ponytail: true } },
+        // 2: Elderly man with gray hair/beard in beige sweater & brown trousers
+        { id: 'elder_man', top: '#d6c7a9', topHi: '#efe6d5', topSh: '#a89878', pants: '#44403c', head: { hair: '#cbd5e1', hairHi: '#f8fafc', beard: true } },
+        // 3: Woman in yellow hijab & modest purple tunic
+        { id: 'hijab_woman', top: '#7e22ce', topHi: '#a855f7', topSh: '#581c87', pants: '#581c87', skirt: true, head: { skin: '#f2ba8c', skinHi: '#fde2c4', hijab: { base: '#eab308', hi: '#fde047', sh: '#a16207' } } },
+        // 4: Worker in blue cap & tan jacket
+        { id: 'cap_worker', top: '#a16207', topHi: '#ca8a04', topSh: '#713f12', pants: '#475569', head: { hair: '#1c1917', cap: '#2563eb' } },
+        // 5: Young woman in pink top & dark skirt
+        { id: 'pink_woman', top: '#ec4899', topHi: '#f472b6', topSh: '#be185d', pants: '#1e3a8a', skirt: true, head: { skin: '#f2ba8c', skinHi: '#fde2c4', hair: '#18181b', ponytail: true } }
+      ];
+
+      ARCHETYPES.forEach(arc => {
+        // POSE A: GREEN — Walking Injured (2 animated mid-stride 3/4 isometric frames + arm/head bandage)
+        [0, 1].forEach(frame => {
+          const { c, g } = makePixCanvas(48, 56);
+          ellipsePx(g, 24, 51, 9, 3, 'rgba(0,0,0,0.45)');
+          const step = frame === 0 ? -3 : 3;
+          if (arc.skirt) {
+            polyPx(g, [[18, 30], [29, 30], [31, 40], [16, 40]], arc.pants);
+            polyPx(g, [[20, 40], [23, 40], [23 + step, 48], [20 + step, 48]], arc.head.skin || '#e5a776');
+            polyPx(g, [[24, 40], [27, 40], [27 - step, 48], [24 - step, 48]], arc.head.skin || '#e5a776');
+          } else {
+            polyPx(g, [[19, 31], [23, 31], [23 + step, 48], [19 + step, 48]], arc.pants);
+            polyPx(g, [[24, 31], [28, 31], [28 - step, 48], [24 - step, 48]], arc.pants);
+          }
+          rectPx(g, 18 + step, 48, 6, 3, '#334155');
+          rectPx(g, 24 - step, 48, 6, 3, '#1e293b');
+          // Back arm
+          polyPx(g, [[16, 17], [19, 17], [16 - step, 29], [14 - step, 29]], arc.topSh);
+          // Torso
+          polyPx(g, [[17, 15], [30, 15], [31, 31], [16, 31]], arc.top);
+          polyPx(g, [[18, 16], [24, 16], [23, 29], [17, 29]], arc.topHi);
+          // Minor blood smudge on shirt
+          px(g, 26, 24, '#b91c1c'); px(g, 27, 25, '#b91c1c');
+          // Front arm with white bandage wrap
+          polyPx(g, [[28, 17], [31, 17], [32 + step, 28], [29 + step, 28]], arc.top);
+          rectPx(g, 29 + step, 24, 3, 3, '#f8fafc');
+          rectPx(g, 29 + step, 28, 3, 3, arc.head.skin || '#e5a776');
+
+          draw16BitHead(g, 23, 9, { ...arc.head, distressed: true });
+          PIX_SPRITES[`${arc.id}_walk_${frame}`] = outlineSprite(c);
+        });
+
+        // POSE B: YELLOW — Seated on Ground (3/4 isometric seated posture with bent knees & bandages)
+        {
+          const { c, g } = makePixCanvas(52, 48);
+          ellipsePx(g, 26, 42, 15, 4, 'rgba(0,0,0,0.48)');
+          // Seated bent legs extending forward-left/right
+          polyPx(g, [[20, 32], [32, 30], [38, 36], [26, 40]], arc.pants);
+          polyPx(g, [[22, 35], [34, 33], [41, 39], [28, 42]], arc.pants);
+          // White lower-leg cast / bandage wrap
+          rectPx(g, 33, 34, 6, 4, '#f8fafc');
+          rectPx(g, 39, 37, 4, 4, '#475569');
+          // Seated torso leaning slightly back
+          polyPx(g, [[15, 19], [26, 19], [28, 34], [16, 34]], arc.top);
+          polyPx(g, [[16, 20], [22, 20], [23, 32], [17, 32]], arc.topHi);
+          // Bracing arm on ground + bandaged forearm
+          polyPx(g, [[14, 21], [17, 21], [13, 36], [10, 36]], arc.topSh);
+          rectPx(g, 10, 36, 4, 3, arc.head.skin || '#e5a776');
+          polyPx(g, [[25, 21], [28, 21], [31, 31], [28, 31]], arc.top);
+          rectPx(g, 28, 27, 3, 3, '#f8fafc');
+
+          draw16BitHead(g, 21, 13, { ...arc.head, headBandage: true, distressed: true });
+          PIX_SPRITES[`${arc.id}_sit`] = outlineSprite(c);
+        }
+
+        // POSE C: RED — Supine / Propped Lying on Back with Crimson Blood Stains (56x36)
+        {
+          const { c, g } = makePixCanvas(56, 36);
+          // Crimson blood stain pool beneath torso/legs
+          ellipsePx(g, 28, 28, 16, 4, '#7f1d1d');
+          ellipsePx(g, 27, 27, 11, 3, '#dc2626');
+          // Outstretched legs in 3/4 perspective
+          polyPx(g, [[28, 20], [47, 22], [47, 26], [28, 25]], arc.pants);
+          polyPx(g, [[28, 24], [46, 27], [46, 31], [28, 29]], arc.pants);
+          rectPx(g, 47, 22, 4, 4, '#334155');
+          rectPx(g, 46, 27, 4, 4, '#1e293b');
+          // Lying torso
+          polyPx(g, [[14, 17], [30, 19], [29, 28], [13, 26]], arc.top);
+          polyPx(g, [[15, 18], [28, 20], [27, 23], [14, 21]], arc.topHi);
+          // Crimson blood soak on abdomen/thigh
+          ellipsePx(g, 25, 23, 5, 3, '#b91c1c');
+          // Arm resting on ground
+          polyPx(g, [[17, 22], [25, 25], [24, 28], [16, 25]], arc.head.skin || '#e5a776');
+
+          draw16BitHead(g, 10, 17, { ...arc.head, distressed: true });
+          PIX_SPRITES[`${arc.id}_red`] = outlineSprite(c);
+        }
+
+        // POSE D: BLACK — Unmoving Prone/Collapsed Posture on Dark Blood Pool (56x36)
+        {
+          const { c, g } = makePixCanvas(56, 36);
+          ellipsePx(g, 27, 28, 17, 4, '#450a0a');
+          ellipsePx(g, 26, 28, 12, 2.5, '#7f1d1d');
+          // Motionless legs
+          polyPx(g, [[28, 22], [48, 24], [48, 28], [28, 27]], arc.pants);
+          polyPx(g, [[27, 25], [46, 28], [46, 31], [27, 29]], arc.pants);
+          rectPx(g, 48, 24, 4, 4, '#1e293b');
+          // Slumped torso
+          polyPx(g, [[14, 19], [29, 21], [28, 29], [13, 27]], arc.topSh);
+          // Slumped arm forward
+          polyPx(g, [[16, 24], [23, 29], [21, 31], [14, 26]], arc.head.skin || '#e5a776');
+
+          draw16BitHead(g, 10, 20, { ...arc.head, eyesClosed: true });
+          PIX_SPRITES[`${arc.id}_black`] = outlineSprite(c);
+        }
+      });
+
+      // 5. FOUR 16-BIT ISOMETRIC WRECKED VEHICLES FOR SCENARIO 2 (TOLL ROAD PILEUP)
+      // Red Crumpled Sedan (82x44)
+      {
+        const { c, g } = makePixCanvas(82, 44);
+        ellipsePx(g, 41, 38, 36, 5, 'rgba(0,0,0,0.5)');
+        polyPx(g, [[6, 21], [18, 10], [46, 9], [60, 17], [75, 21], [74, 33], [6, 33]], '#dc2626');
+        polyPx(g, [[18, 10], [46, 9], [44, 13], [16, 14]], '#f87171');
+        // Buckled hood dent
+        polyPx(g, [[58, 18], [74, 21], [71, 25], [59, 23]], '#7f1d1d');
+        // Windows
+        polyPx(g, [[19, 12], [31, 12], [31, 19], [13, 19]], '#38bdf8');
+        polyPx(g, [[34, 12], [45, 12], [55, 18], [34, 19]], '#1e293b');
+        // Pixel wheels
+        [[19, 33], [61, 33]].forEach(([wx, wy]) => {
+          ellipsePx(g, wx, wy, 7, 7, '#0f172a');
+          ellipsePx(g, wx, wy, 3, 3, '#94a3b8');
+        });
+        PIX_SPRITES.car_red = outlineSprite(c);
+      }
+
+      // Blue Crushed SUV with Spiderweb Windshield (86x46)
+      {
+        const { c, g } = makePixCanvas(86, 46);
+        ellipsePx(g, 43, 40, 38, 5, 'rgba(0,0,0,0.5)');
+        polyPx(g, [[6, 22], [18, 9], [48, 9], [64, 18], [79, 22], [77, 35], [6, 35]], '#2563eb');
+        polyPx(g, [[18, 9], [48, 9], [46, 13], [16, 13]], '#60a5fa');
+        // Spiderweb cracked windshield
+        polyPx(g, [[46, 11], [62, 18], [42, 19], [42, 11]], '#93c5fd');
+        linePx(g, 52, 15, 45, 12, '#ffffff');
+        linePx(g, 52, 15, 59, 18, '#ffffff');
+        linePx(g, 52, 15, 46, 18, '#ffffff');
+        // Crushed front bumper
+        polyPx(g, [[64, 19], [80, 23], [77, 34], [65, 33]], '#1e3a8a');
+        [[21, 35], [63, 35]].forEach(([wx, wy]) => {
+          ellipsePx(g, wx, wy, 7, 7, '#0f172a');
+          ellipsePx(g, wx, wy, 3, 3, '#cbd5e1');
+        });
+        PIX_SPRITES.car_blue = outlineSprite(c);
+      }
+
+      // Upside-Down Overturned Yellow 4x4 SUV (78x50)
+      {
+        const { c, g } = makePixCanvas(78, 50);
+        ellipsePx(g, 39, 44, 34, 5, 'rgba(0,0,0,0.55)');
+        // Exposed black off-road tires pointing upward
+        [[20, 10], [58, 10]].forEach(([wx, wy]) => {
+          rectPx(g, wx - 8, wy - 6, 16, 12, '#1e293b');
+          hlinePx(g, wx - 6, wy - 2, 12, '#64748b');
+          hlinePx(g, wx - 6, wy + 2, 12, '#64748b');
+        });
+        // Yellow overturned body
+        polyPx(g, [[9, 14], [69, 14], [72, 35], [60, 42], [18, 42], [7, 34]], '#eab308');
+        hlinePx(g, 11, 16, 56, '#fde047');
+        rectPx(g, 17, 26, 15, 10, '#1e293b');
+        rectPx(g, 36, 26, 22, 10, '#38bdf8');
+        PIX_SPRITES.suv_yellow = outlineSprite(c);
+      }
+
+      // Silver Dented Sedan (82x44)
+      {
+        const { c, g } = makePixCanvas(82, 44);
+        ellipsePx(g, 41, 38, 36, 5, 'rgba(0,0,0,0.5)');
+        polyPx(g, [[6, 22], [20, 17], [36, 9], [64, 9], [75, 21], [74, 33], [6, 33]], '#94a3b8');
+        polyPx(g, [[36, 9], [64, 9], [62, 13], [34, 13]], '#e2e8f0');
+        polyPx(g, [[23, 18], [37, 12], [48, 12], [48, 19]], '#38bdf8');
+        polyPx(g, [[51, 12], [63, 12], [68, 19], [51, 19]], '#1e293b');
+        [[20, 33], [62, 33]].forEach(([wx, wy]) => {
+          ellipsePx(g, wx, wy, 7, 7, '#0f172a');
+          ellipsePx(g, wx, wy, 3, 3, '#64748b');
+        });
+        PIX_SPRITES.car_silver = outlineSprite(c);
+      }
+
+      // 6. 16-BIT AMBULANCE (88x48)
+      {
+        const { c, g } = makePixCanvas(88, 48);
+        ellipsePx(g, 44, 42, 39, 5, 'rgba(0,0,0,0.5)');
+        rectPx(g, 6, 10, 52, 28, '#f8fafc');
+        polyPx(g, [[58, 16], [75, 16], [82, 26], [82, 38], [58, 38]], '#e2e8f0');
+        polyPx(g, [[65, 18], [74, 18], [79, 26], [65, 26]], '#38bdf8');
+        rectPx(g, 7, 27, 74, 4, '#dc2626');
+        rectPx(g, 30, 14, 4, 10, '#dc2626');
+        rectPx(g, 27, 17, 10, 4, '#dc2626');
+        [[21, 38], [67, 38]].forEach(([wx, wy]) => {
+          ellipsePx(g, wx, wy, 7, 7, '#0f172a');
+          ellipsePx(g, wx, wy, 3, 3, '#cbd5e1');
+        });
+        PIX_SPRITES.ambulance = outlineSprite(c);
+      }
+    }
+
+    /* =========================================================================
+       4. THREE HAND-CRAFTED 560x315 16-BIT DISASTER ENVIRONMENTS
+       ========================================================================= */
+    function bakeAllEnvironments() {
+      BG_CACHE[0] = bakeBgEarthquake16Bit();
+      BG_CACHE[1] = bakeBgTollRoad16Bit();
+      BG_CACHE[2] = bakeBgChemPlant16Bit();
+    }
+
+    /* -------- SCENARIO 1: GEDUNG RUNTUH (560x315 16-Bit Pixel Art) -------- */
+    function bakeBgEarthquake16Bit() {
+      const { c, g } = makePixCanvas(560, 315);
+
+      // Quantized 16-bit overcast sky bands + Bayer dither transitions
+      rectPx(g, 0, 0, 560, 65, '#151922');
+      ditherPx(g, 0, 65, 560, 20, '#151922', '#222836', 0.5);
+      rectPx(g, 0, 85, 560, 55, '#222836');
+      ditherPx(g, 0, 140, 560, 20, '#222836', '#333b4d', 0.5);
+      rectPx(g, 0, 160, 560, 25, '#333b4d');
+
+      // Distant city ruins silhouette
+      for (let x = 0; x < 560; x += 26) {
+        const h = 20 + ((x * 19) % 38);
+        rectPx(g, x, 180 - h, 22, h + 6, '#181c26');
+      }
+
+      // Cracked dark earth terrain with pixel fissures
+      rectPx(g, 0, 178, 560, 137, '#22262e');
+      ditherPx(g, 0, 178, 560, 14, '#2c313b', '#22262e', 0.5);
+      for (let i = 0; i < 38; i++) {
+        const gx = (i * 67) % 540;
+        const gy = 188 + ((i * 41) % 120);
+        linePx(g, gx, gy, gx + 12, gy + 3, '#101218');
+        linePx(g, gx + 12, gy + 3, gx + 22, gy - 1, '#101218');
+      }
+
+      // LEFT: Tilted 3-Story Collapsed Concrete Building (~22 degrees) + Bent Rebar
+      g.save();
+      g.translate(102, 102);
+      g.rotate(-0.34);
+      rectPx(g, -62, -66, 116, 128, '#5b6270');
+      ditherPx(g, -62, -66, 36, 128, '#7a8294', '#5b6270', 0.5);
+      rectPx(g, 54, -66, 16, 128, '#373c45'); // 2.5D shadow wall
+      // Floor slab ledges
+      rectPx(g, -66, -28, 124, 6, '#9ca3af');
+      rectPx(g, -66, 14, 124, 6, '#9ca3af');
+      // Dark hollow windows
+      for (let wy = -56; wy <= 26; wy += 40) {
+        for (let wx = -48; wx <= 16; wx += 32) {
+          rectPx(g, wx, wy, 20, 22, '#0d0f14');
+          rectPx(g, wx, wy, 20, 1, '#374151');
+        }
+      }
+      // Bent iron rebar rods
+      for (let rx = -56; rx <= 48; rx += 11) {
+        linePx(g, rx, -66, rx - 3, -80, '#101218');
+        linePx(g, rx - 3, -80, rx + 4, -85, '#101218');
+      }
+      g.restore();
+
+      // Secondary tilted wing
+      g.save();
+      g.translate(188, 128);
+      g.rotate(0.3);
+      rectPx(g, -38, -38, 76, 76, '#4b515c');
+      rectPx(g, -24, -24, 16, 18, '#0d0f14');
+      rectPx(g, 8, -24, 16, 18, '#0d0f14');
+      g.restore();
+
+      // Layered 3D-shaded pixel rubble blocks mound
+      for (let i = 0; i < 110; i++) {
+        const rx = 8 + ((i * 43) % 240);
+        const ry = 154 + ((i * 29) % 130);
+        const rw = 12 + (i % 15);
+        const rh = 6 + (i % 8);
+        const topCol = i % 2 === 0 ? '#848c9c' : '#646b78';
+        rectPx(g, rx, ry, rw, rh, '#3d424d');
+        rectPx(g, rx, ry, rw, 2, topCol);
+        rectPx(g, rx, ry, 1, rh, INK);
+        hlinePx(g, rx, ry + rh, rw, INK);
+      }
+
+      // RIGHT: Canvas Medical Tent (#dcd2be with dithered folds & crimson '+' emblem)
+      const tx = 352, ty = 74;
+      // Tent walls
+      rectPx(g, tx + 8, ty + 46, 144, 74, '#bfb396');
+      ditherPx(g, tx + 8, ty + 46, 144, 74, '#cfc3a7', '#a89b7e', 0.45);
+      // Tent triangular roof
+      polyPx(g, [[tx + 80, ty], [tx + 160, ty + 46], [tx, ty + 46]], '#dcd2be');
+      polyPx(g, [[tx + 80, ty], [tx + 80, ty + 46], [tx, ty + 46]], '#eae2cf');
+      linePx(g, tx + 80, ty, tx + 160, ty + 46, INK);
+      linePx(g, tx + 80, ty, tx, ty + 46, INK);
+      hlinePx(g, tx, ty + 46, 160, INK);
+      // Crimson Red Cross on tent gable
+      rectPx(g, tx + 76, ty + 15, 8, 20, '#dc2626');
+      rectPx(g, tx + 70, ty + 21, 20, 8, '#dc2626');
+      // Open dark tent entrance + field stretchers
+      rectPx(g, tx + 38, ty + 54, 84, 66, '#141821');
+      rectPx(g, tx + 44, ty + 98, 28, 8, '#38bdf8');
+      rectPx(g, tx + 88, ty + 98, 28, 8, '#38bdf8');
+
+      // Supply table & med-boxes
+      rectPx(g, tx - 16, ty + 98, 24, 18, '#e2e8f0');
+      rectPx(g, tx - 6, ty + 102, 4, 10, '#dc2626');
+      rectPx(g, tx - 9, ty + 105, 10, 4, '#dc2626');
+      rectPx(g, tx + 10, ty + 102, 18, 14, '#2563eb');
+
+      // Blue Flag with White Cross
+      vlinePx(g, 434, 190, 42, '#cbd5e1');
+      rectPx(g, 435, 192, 24, 15, '#2563eb');
+      rectPx(g, 445, 195, 3, 9, '#ffffff');
+      rectPx(g, 442, 198, 9, 3, '#ffffff');
+
+      // Wooden Signboard ("TRIAGE / RED=CRITICAL / YELLOW=URGENT / GREEN=MINOR")
+      const sx = 482, sy = 154;
+      rectPx(g, sx + 10, sy + 42, 3, 22, '#3e2723');
+      rectPx(g, sx + 56, sy + 42, 3, 22, '#3e2723');
+      rectPx(g, sx, sy, 70, 42, '#5d4037');
+      rectPx(g, sx + 2, sy + 2, 66, 38, '#3e2723');
+      g.font = 'bold 6px monospace';
+      g.fillStyle = '#f8fafc'; g.fillText('TRIAGE', sx + 22, sy + 10);
+      g.fillStyle = '#f87171'; g.fillText('RED=CRITICAL', sx + 6, sy + 19);
+      g.fillStyle = '#facc15'; g.fillText('YELLOW=URGENT', sx + 6, sy + 28);
+      g.fillStyle = '#4ade80'; g.fillText('GREEN=MINOR', sx + 6, sy + 37);
+
+      return c;
+    }
+
+    /* -------- SCENARIO 2: TABRAKAN TOL (560x315 16-Bit Pixel Art) -------- */
+    function bakeBgTollRoad16Bit() {
+      const { c, g } = makePixCanvas(560, 315);
+      rectPx(g, 0, 0, 560, 315, '#141821');
+
+      // Diagonal Multi-Lane Toll Asphalt
+      polyPx(g, [[0, 26], [560, 118], [560, 292], [0, 200]], '#282e3b');
+      ditherPx(g, 0, 120, 560, 90, '#2e3545', '#282e3b', 0.35);
+
+      // Dashed White Lane Markings
+      for (let i = 0; i < 14; i++) {
+        const lx = 30 + i * 42;
+        const ly = 115 + i * 6.8;
+        polyPx(g, [[lx, ly], [lx + 21, ly + 3], [lx + 20, ly + 6], [lx - 1, ly + 3]], '#cbd5e1');
+      }
+
+      // Segmented Concrete Jersey Barriers + Pixel Grass Tufts
+      for (let i = 0; i < 24; i++) {
+        const bx = i * 24;
+        const topY = 20 + i * 4;
+        polyPx(g, [[bx, topY], [bx + 23, topY + 4], [bx + 23, topY + 18], [bx, topY + 14]], '#7c8494');
+        linePx(g, bx, topY, bx + 23, topY + 4, INK);
+
+        const botY = 195 + i * 4;
+        polyPx(g, [[bx, botY], [bx + 23, botY + 4], [bx + 23, botY + 23], [bx, botY + 19]], '#6b7280');
+        linePx(g, bx, botY, bx + 23, botY + 4, '#9ca3af');
+        if (i % 2 === 0) {
+          vlinePx(g, bx + 6, botY + 16, 4, '#4d7c0f');
+          vlinePx(g, bx + 8, botY + 15, 5, '#65a30d');
+          vlinePx(g, bx + 11, botY + 17, 4, '#4d7c0f');
+        }
+      }
+
+      // Overpass Toll Gate "TOLL ROAD" + Booths + Striped Gate Arm
+      rectPx(g, 0, 0, 166, 37, '#334155');
+      rectPx(g, 28, 5, 84, 18, '#1d4ed8');
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 9px monospace';
+      g.fillText('TOLL ROAD', 42, 17);
+
+      rectPx(g, 10, 34, 24, 54, '#1e293b');
+      rectPx(g, 72, 34, 24, 54, '#1e293b');
+      for (let s = 0; s < 9; s++) {
+        rectPx(g, 96 + s * 7, 64 - s * 1.3, 6, 4, s % 2 === 0 ? '#eab308' : '#0f172a');
+      }
+
+      // Gantry LED Matrix Board "*** SLOW DOWN ***"
+      rectPx(g, 6, 100, 92, 32, '#0f172a');
+      rectPx(g, 16, 132, 4, 24, '#334155');
+      rectPx(g, 78, 132, 4, 24, '#334155');
+      g.fillStyle = '#f59e0b';
+      g.font = 'bold 7.5px monospace';
+      g.fillText('*** SLOW DOWN ***', 11, 118);
+
+      // 4 Detailed 16-Bit Wrecked Vehicles
+      g.drawImage(SPRITES_REF('car_blue'), 190, 62);
+      g.drawImage(SPRITES_REF('suv_yellow'), 285, 55);
+      g.drawImage(SPRITES_REF('car_red'), 125, 102);
+      g.drawImage(SPRITES_REF('car_silver'), 330, 86);
+
+      // Scattered Glass Shards & Metallic Debris
+      for (let i = 0; i < 140; i++) {
+        const sx = 128 + ((i * 31) % 275);
+        const sy = 92 + ((i * 21) % 102);
+        rectPx(g, sx, sy, 2, 1, i % 3 === 0 ? '#e0f2fe' : '#64748b');
+      }
+
+      return c;
+    }
+
+    /* -------- SCENARIO 3: PABRIK KIMIA (560x315 16-Bit Pixel Art) -------- */
+    function bakeBgChemPlant16Bit() {
+      const { c, g } = makePixCanvas(560, 315);
+
+      // Night industrial sky with quantized dither bands
+      rectPx(g, 0, 0, 560, 90, '#0c0f16');
+      ditherPx(g, 0, 90, 560, 25, '#0c0f16', '#161c28', 0.5);
+      rectPx(g, 0, 115, 560, 80, '#161c28');
+
+      // Red-and-white striped industrial smokestack
+      rectPx(g, 98, 20, 20, 120, '#e2e8f0');
+      for (let sy = 20; sy < 136; sy += 14) {
+        rectPx(g, 98, sy, 20, 7, (sy / 14) % 2 === 0 ? '#dc2626' : '#e2e8f0');
+      }
+      vlinePx(g, 97, 20, 120, INK);
+      vlinePx(g, 118, 20, 120, INK);
+
+      // Cylindrical Chemical Storage Tanks with 16-bit dithered metallic highlights
+      [{ x: 36, y: 68, w: 40, h: 64 }, { x: 128, y: 64, w: 48, h: 68 }, { x: 182, y: 72, w: 38, h: 60 }].forEach(t => {
+        ellipsePx(g, t.x + t.w / 2, t.y, t.w / 2, 6, '#cbd5e1');
+        rectPx(g, t.x, t.y, t.w, t.h, '#64748b');
+        rectPx(g, t.x + 6, t.y, 10, t.h, '#cbd5e1');
+        ditherPx(g, t.x + 16, t.y, 8, t.h, '#cbd5e1', '#64748b', 0.5);
+        rectPx(g, t.x + t.w - 10, t.y, 10, t.h, '#334155');
+        vlinePx(g, t.x - 1, t.y, t.h, INK);
+        vlinePx(g, t.x + t.w, t.y, t.h, INK);
+      });
+
+      // Industrial Factory Building + Overhead Rusted Pipes
+      rectPx(g, 0, 104, 250, 86, '#262d3b');
+      hlinePx(g, 0, 104, 250, INK);
+      vlinePx(g, 250, 104, 86, INK);
+      rectPx(g, 80, 60, 155, 4, '#64748b');
+      rectPx(g, 232, 60, 4, 124, '#64748b');
+
+      // Yellow Diamond Hazard Sign "CHEMICAL PLANT" + Skull Icon
+      rectPx(g, 24, 118, 48, 40, '#eab308');
+      hlinePx(g, 24, 118, 48, INK); hlinePx(g, 24, 158, 48, INK);
+      vlinePx(g, 24, 118, 40, INK); vlinePx(g, 72, 118, 40, INK);
+      g.fillStyle = '#0f172a';
+      g.font = 'bold 6px monospace';
+      g.fillText('CHEMICAL', 30, 128);
+      g.fillText('PLANT', 36, 135);
+      polyPx(g, [[48, 138], [56, 146], [48, 154], [40, 146]], '#0f172a');
+      rectPx(g, 46, 143, 4, 4, '#eab308');
+
+      // Dark Wet Factory Asphalt Ground
+      rectPx(g, 0, 188, 560, 127, '#1b2029');
+      ditherPx(g, 0, 188, 560, 14, '#252b38', '#1b2029', 0.45);
+
+      // Red Fire Hydrant & First-Aid Supply Crate
+      rectPx(g, 524, 178, 10, 18, '#dc2626');
+      rectPx(g, 470, 258, 30, 20, '#f1f5f9');
+      rectPx(g, 483, 262, 4, 12, '#dc2626');
+      rectPx(g, 479, 266, 12, 4, '#dc2626');
+
+      return c;
+    }
+
+    function SPRITES_REF(k) {
+      return PIX_SPRITES[k];
+    }
+
+    // Stepped 16-Bit Pixel-Art Flame Tongues + Dithered Smoke Plumes + Single-Pixel Embers (NO circles!)
+    function draw16BitFireAndSmoke(g, time) {
+      const fx = 372, fy = 172;
+
+      // Wet factory asphalt puddles reflecting flickering orange firelight
+      const flickerW = Math.floor(Math.sin(time * 12) * 3);
+      ellipsePx(g, 236, 242, 28, 7, '#1e293b');
+      ellipsePx(g, 236, 242, 18 + flickerW, 4, '#ea580c');
+      ellipsePx(g, 415, 252, 22, 5, '#1e293b');
+      ellipsePx(g, 415, 252, 13 - flickerW, 3, '#f97316');
+
+      // Rising dithered dark smoke plumes (pixel columns + Bayer dither edges)
+      for (let i = 0; i < 14; i++) {
+        const rise = Math.floor((time * 22 + i * 14) % 145);
+        const sway = Math.round(Math.sin(time * 2.2 + i) * 12);
+        const w = 22 + Math.floor(rise * 0.22);
+        const sx = fx - w / 2 + sway + ((i % 3) - 1) * 16;
+        const sy = fy - 24 - rise;
+        const col = i % 2 === 0 ? '#1c212b' : '#2c3442';
+        rectPx(g, sx, sy, w, 14, col);
+        ditherPx(g, sx - 3, sy + 2, 3, 10, col, 'rgba(0,0,0,0)', 0.5);
+        ditherPx(g, sx + w, sy + 2, 3, 10, col, 'rgba(0,0,0,0)', 0.5);
+      }
+
+      // Stepped 16-bit flame tongues (#8a1c14 -> #e64819 -> #ffae2b -> #fff6b3)
+      for (let i = 0; i < 16; i++) {
+        const flick = Math.round(Math.sin(time * 16 + i * 1.9) * 7);
+        const fw = 12 + (i % 4) * 5;
+        const fh = 18 + (i % 4) * 8 + flick;
+        const pxX = fx - 42 + ((i * 17) % 84);
+        const pyY = fy + 8;
+
+        polyPx(g, [[pxX - fw / 2, pyY], [pxX + fw / 2, pyY], [pxX + fw * 0.3, pyY - fh * 0.6], [pxX, pyY - fh], [pxX - fw * 0.3, pyY - fh * 0.6]], '#8a1c14');
+        polyPx(g, [[pxX - fw * 0.38, pyY], [pxX + fw * 0.38, pyY], [pxX, pyY - fh * 0.82]], '#e64819');
+        polyPx(g, [[pxX - fw * 0.24, pyY], [pxX + fw * 0.24, pyY], [pxX, pyY - fh * 0.58]], '#ffae2b');
+        polyPx(g, [[pxX - fw * 0.12, pyY], [pxX + fw * 0.12, pyY], [pxX, pyY - fh * 0.34]], '#fff6b3');
+      }
+
+      // Flying single-pixel embers
+      for (let e = 0; e < 18; e++) {
+        const er = Math.floor((time * 38 + e * 19) % 130);
+        const ex = fx - 45 + ((e * 23) % 90) + Math.round(Math.sin(time * 4 + e) * 6);
+        const ey = fy - er;
+        px(g, ex, ey, e % 2 === 0 ? '#fff6b3' : '#ffae2b');
+      }
+    }
+
+    /* =========================================================================
+       5. CLINICAL SCENARIOS & 6 DIVERSE 16-BIT CASUALTIES (560x315 COORDS)
+       ========================================================================= */
+    const SCENARIO_LIST = [
+      {
+        id: 0,
+        name: 'Gedung Runtuh (Gempa Bumi Urban)',
+        hotPos: [
+          { x: 62, y: 215 }, { x: 120, y: 228 }, { x: 184, y: 242 },
+          { x: 88, y: 270 }, { x: 158, y: 280 }, { x: 225, y: 268 }
+        ],
+        triagePos: [
+          { x: 302, y: 226 }, { x: 372, y: 226 }, { x: 442, y: 226 },
+          { x: 302, y: 274 }, { x: 372, y: 274 }, { x: 442, y: 274 }
+        ],
+        patients: [
+          {
+            id: 'K1', name: 'Tn. Bima (34)', archetype: 'hoodie_man', pathology: 'femoral',
+            complaint: 'Tertimpa balok beton di paha kanan, perdarahan arteri merah terang memancar aktif.',
+            ambulatory: false, rr: 32, hr: 136, bp: '78/45', spo2: 91, gcs: 14, crt: '4 dtk',
+            correctTag: 'RED', reason: 'Perdarahan arteri femoralis aktif + syok (CRT > 3 dtk, RR > 30) -> MERAH (Immediate).',
+            hp: 65, decay: 0.45,
+            interventions: [
+              { id: 'tq', label: 'Pasang Tourniquet CAT Proksimal Paha', icon: '🪢', crit: true, msg: 'Perdarahan arteri berhenti seketika! Nadi radial mulai teraba.' },
+              { id: 'iv', label: '2 Jalur IV Kristaloid Hangat + TXA 1g', icon: '💧', crit: true, msg: 'Resusitasi cairan & asam traneksamat berjalan.' },
+              { id: 'o2', label: 'Oksigen NRM 15 Lpm', icon: '😷', crit: false, msg: 'SpO2 meningkat dari 91% menjadi 98%.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K2', name: 'Ny. Sari (29)', archetype: 'purple_woman', pathology: 'pneumo',
+            complaint: 'Memegangi dada kanan, sesak napas berat, kulit kebiruan (sianosis), suara napas kanan hilang.',
+            ambulatory: false, rr: 36, hr: 140, bp: '76/48', spo2: 83, gcs: 13, crt: '4 dtk',
+            correctTag: 'RED', reason: 'Tension Pneumothorax dengan distres napas berat (RR 36) & hipotensi -> MERAH (Immediate).',
+            hp: 60, decay: 0.52,
+            interventions: [
+              { id: 'needle', label: 'Needle Thoracostomy (ICS 2 MCL / ICS 5 AAL)', icon: '💉', crit: true, msg: 'Desis udara bertekanan keluar! Ekspansi dada & TD membaik.' },
+              { id: 'o2', label: 'Oksigen NRM 15 Lpm', icon: '😷', crit: true, msg: 'Sianosis menghilang, SpO2 naik ke 97%.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K3', name: 'Tn. Hendra (58)', archetype: 'elder_man', pathology: 'crush',
+            complaint: 'Crush syndrome kedua tungkai terjepit reruntuhan 45 menit, duduk memegangi tungkai, R-P-M stabil.',
+            ambulatory: false, rr: 22, hr: 102, bp: '112/74', spo2: 96, gcs: 15, crt: '< 2 dtk',
+            correctTag: 'YELLOW', reason: 'Crush injury tungkai (non-ambulatory), namun R-P-M stabil -> KUNING (Delayed).',
+            hp: 84, decay: 0.1,
+            interventions: [
+              { id: 'iv', label: 'Hidrasi IV NaCl 0.9% Dini (Cegah AKI Crush)', icon: '💧', crit: true, msg: 'Infus cairan isotonik dimulai sebelum/saat rilis tekanan.' },
+              { id: 'splint', label: 'Imobilisasi & Balut Tungkai Bilateral', icon: '🩹', crit: false, msg: 'Tungkai terimobilisasi aman.' }
+            ],
+            idealEvac: 'BLS'
+          },
+          {
+            id: 'K4', name: 'Ny. Aisyah (27)', archetype: 'hijab_woman', pathology: 'head',
+            complaint: 'Benturan kepala berat, perdarahan pelipis kiri, hanya merespons rangsang nyeri (GCS 8).',
+            ambulatory: false, rr: 10, hr: 118, bp: '105/68', spo2: 88, gcs: 8, crt: '2 dtk',
+            correctTag: 'RED', reason: 'Penurunan kesadaran berat (GCS 8) & bradipnea -> MERAH (Immediate).',
+            hp: 66, decay: 0.44,
+            interventions: [
+              { id: 'airway', label: 'Jaw-Thrust + OPA + Cervical Collar', icon: '🦴', crit: true, msg: 'Jalan napas paten & proteksi tulang leher terpasang.' },
+              { id: 'o2', label: 'O2 NRM 15 Lpm & Balut Tekan Kepala', icon: '😷', crit: true, msg: 'Oksigenasi serebral terjaga (SpO2 98%).' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K5', name: 'Nn. Clara (21)', archetype: 'pink_woman', pathology: 'minor',
+            complaint: 'Berjalan keluar sendiri dari area aman sambil memegangi lengan kanan yang lecet ringan.',
+            ambulatory: true, rr: 20, hr: 94, bp: '110/70', spo2: 99, gcs: 15, crt: '< 2 dtk',
+            correctTag: 'GREEN', reason: 'Korban mampu berjalan mandiri (Ambulatory) dengan luka ringan -> HIJAU (Minor).',
+            hp: 96, decay: 0,
+            interventions: [
+              { id: 'bandage', label: 'Bersihkan Luka & Balut Steril', icon: '🩹', crit: true, msg: 'Luka abrasi bersih dan tertutup rapat.' }
+            ],
+            idealEvac: 'BUS'
+          },
+          {
+            id: 'K6', name: 'Tn. Joko (49)', archetype: 'cap_worker', pathology: 'deceased',
+            complaint: 'Tertimbun beton penuh, tidak bernapas; setelah jaw-thrust tetap apneu & nadi karotis (-).',
+            ambulatory: false, rr: 0, hr: 0, bp: '0/0', spo2: 0, gcs: 3, crt: 'Nihil',
+            correctTag: 'BLACK', reason: 'Tetap apneu setelah manuver buka jalan napas -> HITAM (Expectant/Deceased).',
+            hp: 0, decay: 0,
+            interventions: [
+              { id: 'dvi', label: 'Pencatatan Log Forensik / DVI', icon: '📋', crit: true, msg: 'Identitas dan lokasi penemuan tercatat.' }
+            ],
+            idealEvac: 'DVI'
+          }
+        ]
+      },
+      {
+        id: 1,
+        name: 'Tabrakan Beruntun Tol (Multi-Vehicle Pileup)',
+        hotPos: [
+          { x: 215, y: 165 }, { x: 280, y: 174 }, { x: 358, y: 182 },
+          { x: 188, y: 206 }, { x: 308, y: 215 }, { x: 424, y: 208 }
+        ],
+        triagePos: [
+          { x: 124, y: 238 }, { x: 198, y: 248 }, { x: 272, y: 258 },
+          { x: 346, y: 268 }, { x: 420, y: 278 }, { x: 492, y: 286 }
+        ],
+        patients: [
+          {
+            id: 'K1', name: 'Tn. Dimas (38)', archetype: 'cap_worker', pathology: 'femoral',
+            complaint: 'Terjepit kemudi sedan biru, nyeri panggul & femur kanan hebat, syok hipovolemik berat.',
+            ambulatory: false, rr: 31, hr: 138, bp: '74/42', spo2: 90, gcs: 13, crt: '4 dtk',
+            correctTag: 'RED', reason: 'Syok hemoragik akibat instabilitas pelvis (CRT > 3 dtk, RR > 30) -> MERAH (Immediate).',
+            hp: 64, decay: 0.48,
+            interventions: [
+              { id: 'tq', label: 'Pasang Pelvic Binder setinggi Trokanter', icon: '🪢', crit: true, msg: 'Cincin pelvis terfiksasi, perdarahan internal berkurang.' },
+              { id: 'iv', label: '2 Jalur IV + Kristaloid + TXA 1g', icon: '💧', crit: true, msg: 'Tekanan darah sistolik meningkat ke 96 mmHg.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K2', name: 'Nn. Maya (25)', archetype: 'pink_woman', pathology: 'head',
+            complaint: 'Terbentur dashboard mobil merah, hematom periorbital, suara ngorok, GCS 8.',
+            ambulatory: false, rr: 10, hr: 120, bp: '108/66', spo2: 86, gcs: 8, crt: '2 dtk',
+            correctTag: 'RED', reason: 'Trauma kapitis berat (GCS 8) + obstruksi jalan napas parsial -> MERAH (Immediate).',
+            hp: 65, decay: 0.45,
+            interventions: [
+              { id: 'airway', label: 'Jaw-Thrust + OPA + Cervical Collar', icon: '🦴', crit: true, msg: 'Suara ngorok hilang, jalan napas paten.' },
+              { id: 'o2', label: 'Oksigen NRM 15 Lpm', icon: '😷', crit: true, msg: 'SpO2 meningkat menjadi 98%.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K3', name: 'Tn. Agus (46)', archetype: 'hoodie_man', pathology: 'pneumo',
+            complaint: 'Pengemudi SUV kuning terguling, nyeri dada kiri hebat & sesak napas progresif.',
+            ambulatory: false, rr: 34, hr: 132, bp: '82/50', spo2: 85, gcs: 14, crt: '3.5 dtk',
+            correctTag: 'RED', reason: 'Tension pneumothorax pasca benturan setir (RR 34, hipoksia) -> MERAH (Immediate).',
+            hp: 62, decay: 0.5,
+            interventions: [
+              { id: 'needle', label: 'Needle Decompression Dada Kiri', icon: '💉', crit: true, msg: 'Dekompresi berhasil, napas jauh lebih lega.' },
+              { id: 'o2', label: 'Oksigen NRM 15 Lpm', icon: '😷', crit: true, msg: 'Saturasi oksigen stabil di 97%.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K4', name: 'Ny. Dina (32)', archetype: 'purple_woman', pathology: 'crush',
+            complaint: 'Duduk bersandar di pembatas beton jalan tol, fraktur tertutup tungkai kanan, sadar penuh.',
+            ambulatory: false, rr: 21, hr: 96, bp: '118/76', spo2: 97, gcs: 15, crt: '< 2 dtk',
+            correctTag: 'YELLOW', reason: 'Tidak bisa berjalan (fraktur tibia), R-P-M dalam batas stabil -> KUNING (Delayed).',
+            hp: 86, decay: 0.08,
+            interventions: [
+              { id: 'splint', label: 'Pasang Bidai Rigid & Cek Pulsasi Distal', icon: '🩹', crit: true, msg: 'Fraktur terimobilisasi, nadi dorsalis pedis kuat.' }
+            ],
+            idealEvac: 'BLS'
+          },
+          {
+            id: 'K5', name: 'Tn. Hasan (62)', archetype: 'elder_man', pathology: 'minor',
+            complaint: 'Keluar dari sedan silver sendiri, memar sabuk pengaman di bahu & lecet ringan.',
+            ambulatory: true, rr: 18, hr: 84, bp: '120/78', spo2: 99, gcs: 15, crt: '< 2 dtk',
+            correctTag: 'GREEN', reason: 'Walking wounded (Ambulatory) dengan tanda vital normal -> HIJAU (Minor).',
+            hp: 95, decay: 0,
+            interventions: [
+              { id: 'bandage', label: 'Rawat Luka Lecet & Observasi', icon: '🩹', crit: true, msg: 'Siap dievakuasi ke posko rawat jalan.' }
+            ],
+            idealEvac: 'BUS'
+          },
+          {
+            id: 'K6', name: 'Ny. Rahma (42)', archetype: 'hijab_woman', pathology: 'deceased',
+            complaint: 'Terpental keluar kendaraan, tidak bernapas setelah pembukaan jalan napas & tanpa nadi.',
+            ambulatory: false, rr: 0, hr: 0, bp: '0/0', spo2: 0, gcs: 3, crt: 'Nihil',
+            correctTag: 'BLACK', reason: 'Apneu permanen pada kejadian korban massal -> HITAM (Expectant/Deceased).',
+            hp: 0, decay: 0,
+            interventions: [
+              { id: 'dvi', label: 'Dokumentasi Forensik & Label Hitam', icon: '📋', crit: true, msg: 'Tercatat dalam sistem DVI.' }
+            ],
+            idealEvac: 'DVI'
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: 'Ledakan & Kebakaran Pabrik Kimia',
+        hotPos: [
+          { x: 145, y: 235 }, { x: 232, y: 225 }, { x: 320, y: 234 },
+          { x: 378, y: 268 }, { x: 435, y: 240 }, { x: 276, y: 276 }
+        ],
+        triagePos: [
+          { x: 52, y: 225 }, { x: 112, y: 225 }, { x: 52, y: 272 },
+          { x: 112, y: 272 }, { x: 172, y: 272 }, { x: 232, y: 272 }
+        ],
+        patients: [
+          {
+            id: 'K1', name: 'Tn. Wahyu (36)', archetype: 'cap_worker', pathology: 'femoral',
+            complaint: 'Luka bakar derajat II-III luas (35% TBSA) + perdarahan arteri tungkai bawah kanan.',
+            ambulatory: false, rr: 33, hr: 138, bp: '78/46', spo2: 89, gcs: 14, crt: '3.5 dtk',
+            correctTag: 'RED', reason: 'Luka bakar mayor + perdarahan aktif dengan syok hipovolemik -> MERAH (Immediate).',
+            hp: 60, decay: 0.52,
+            interventions: [
+              { id: 'tq', label: 'Tourniquet CAT Tungkai & Balut Luka Bakar', icon: '🪢', crit: true, msg: 'Perdarahan berhenti & area bakar terlindungi.' },
+              { id: 'iv', label: 'Resusitasi Cairan Ringer Laktat (Parkland)', icon: '💧', crit: true, msg: 'Infus cairan hangat volume tinggi berjalan.' },
+              { id: 'o2', label: 'Oksigen NRM 15 Lpm', icon: '😷', crit: false, msg: 'SpO2 naik menjadi 97%.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K2', name: 'Tn. Arif (31)', archetype: 'hoodie_man', pathology: 'pneumo',
+            complaint: 'Trauma inhalasi asap kimia, suara serak stridor, jelaga di hidung, napas cepat.',
+            ambulatory: false, rr: 35, hr: 134, bp: '88/54', spo2: 84, gcs: 14, crt: '3 dtk',
+            correctTag: 'RED', reason: 'Ancaman sumbatan jalan napas akut akibat trauma inhalasi (stridor) -> MERAH (Immediate).',
+            hp: 62, decay: 0.5,
+            interventions: [
+              { id: 'airway', label: 'Amankan Jalan Napas Dini + O2 Tinggi', icon: '😷', crit: true, msg: 'Airway diamankan sebelum edema laring menutup.' },
+              { id: 'iv', label: 'Akses IV & Bronkodilator Nebulisasi', icon: '💧', crit: true, msg: 'Spasme bronkus akibat uap kimia mereda.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K3', name: 'Tn. Bayu (40)', archetype: 'elder_man', pathology: 'femoral',
+            complaint: 'Terkena serpihan pipa logam meledak di paha kiri, darah memancar deras.',
+            ambulatory: false, rr: 30, hr: 132, bp: '80/48', spo2: 92, gcs: 14, crt: '3.5 dtk',
+            correctTag: 'RED', reason: 'Perdarahan arteri aktif + takikardia berat -> MERAH (Immediate).',
+            hp: 66, decay: 0.46,
+            interventions: [
+              { id: 'tq', label: 'Pasang Tourniquet CAT Paha Kiri', icon: '🪢', crit: true, msg: 'Perdarahan arteri terkendali penuh.' },
+              { id: 'iv', label: 'Infus Kristaloid + TXA 1g IV', icon: '💧', crit: true, msg: 'Perfusi perifer membaik.' }
+            ],
+            idealEvac: 'ALS'
+          },
+          {
+            id: 'K4', name: 'Ny. Lilis (37)', archetype: 'hijab_woman', pathology: 'crush',
+            complaint: 'Luka bakar parsial kedua tungkai (15% TBSA), duduk menahan nyeri, sadar penuh.',
+            ambulatory: false, rr: 22, hr: 98, bp: '114/74', spo2: 96, gcs: 15, crt: '< 2 dtk',
+            correctTag: 'YELLOW', reason: 'Tidak mampu berjalan akibat luka bakar tungkai, R-P-M stabil -> KUNING (Delayed).',
+            hp: 85, decay: 0.08,
+            interventions: [
+              { id: 'bandage', label: 'Dressing Luka Bakar Steril & Analgesia', icon: '🩹', crit: true, msg: 'Luka tertutup bersih dan nyeri berkurang.' }
+            ],
+            idealEvac: 'BLS'
+          },
+          {
+            id: 'K5', name: 'Nn. Farhana (26)', archetype: 'purple_woman', pathology: 'minor',
+            complaint: 'Berlari keluar dari gedung kontrol, batuk ringan & lecet di tangan kanan.',
+            ambulatory: true, rr: 19, hr: 86, bp: '118/76', spo2: 98, gcs: 15, crt: '< 2 dtk',
+            correctTag: 'GREEN', reason: 'Ambulatory dengan tanda vital normal -> HIJAU (Minor).',
+            hp: 95, decay: 0,
+            interventions: [
+              { id: 'bandage', label: 'Dekontaminasi Air Mengalir & Balut Luka', icon: '🩹', crit: true, msg: 'Kulit bersih dan luka terbalut.' }
+            ],
+            idealEvac: 'BUS'
+          },
+          {
+            id: 'K6', name: 'Nn. Sinta (29)', archetype: 'pink_woman', pathology: 'deceased',
+            complaint: 'Berada tepat di tangki sumber ledakan, tidak bernapas & tidak ada denyut nadi.',
+            ambulatory: false, rr: 0, hr: 0, bp: '0/0', spo2: 0, gcs: 3, crt: 'Nihil',
+            correctTag: 'BLACK', reason: 'Apneu dan tanpa sirkulasi di pusat ledakan -> HITAM (Expectant/Deceased).',
+            hp: 0, decay: 0,
+            interventions: [
+              { id: 'dvi', label: 'Pencatatan Log DVI / Forensik', icon: '📋', crit: true, msg: 'Tercatat dalam laporan insiden.' }
+            ],
+            idealEvac: 'DVI'
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       6. GAME STATE & INTERACTIVE WORKFLOW
+       ========================================================================= */
+    const STATE = {
+      scenIdx: 0,
+      stage: 0,
+      selIdx: 0,
+      patients: [],
+      score: 0,
+      elapsed: 0,
+      time: 0,
+      active: true,
+      sarTimer: 0,
+      hitboxes: []
+    };
+
+    const STAGE_META = [
+      { hud: 'STAGE 1: SEKTOR BENCANA — TAP KORBAN UNTUK EKSTRIKASI SAR', next: 'Lanjut Stage 2: Pos Triage START/SALT ➔' },
+      { hud: 'STAGE 2: POS TRIAGE — PERIKSA RPM & PASANG TAG WARNA', next: 'Lanjut Stage 3: Bay Perawatan ABCDE ➔' },
+      { hud: 'STAGE 3: BAY PERAWATAN — STABILISASI ABCDE PASIEN', next: 'Lanjut Stage 4: Titik Evakuasi MEDEVAC ➔' },
+      { hud: 'STAGE 4: EVACUATION POINT — DISPATCH AMBULANS', next: 'Selesaikan Misi & Lihat WHO EMT AAR 🏆' }
+    ];
+
+    function loadScenario(idx) {
+      AUDIO.ok();
+      STATE.scenIdx = idx;
+      STATE.stage = 0;
+      STATE.selIdx = 0;
+      STATE.score = 0;
+      STATE.elapsed = 0;
+      STATE.active = true;
+
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`sc-btn-${i}`).classList.toggle('scen-active', i === idx);
+      }
+
+      const sc = SCENARIO_LIST[idx];
+      STATE.patients = sc.patients.map((p, i) => ({
+        ...p,
+        idx: i,
+        extricated: false,
+        x: sc.hotPos[i].x,
+        y: sc.hotPos[i].y,
+        tx: sc.hotPos[i].x,
+        ty: sc.hotPos[i].y,
+        checked: { walk: false, resp: false, perf: false, mental: false },
+        assignedTag: null,
+        doneActs: [],
+        stabilized: p.correctTag === 'GREEN' || p.correctTag === 'BLACK',
+        evac: null,
+        phase: i * 1.1
+      }));
+
+      document.getElementById('aarModal').classList.add('hidden');
+      setStage(0);
+      setFeedback(`Skenario <b>${sc.name}</b> aktif. Tap korban di area bahaya untuk mengerahkan <b>Tim SAR & Nakes</b> memindahkan mereka ke Pos Triage!`, 'good');
+    }
+
+    function setStage(st) {
+      AUDIO.click();
+      STATE.stage = st;
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`st-${i}`).classList.toggle('active', i === st);
+      }
+      document.getElementById('hudStageText').textContent = STAGE_META[st].hud;
+      document.getElementById('nextStageBtn').textContent = STAGE_META[st].next;
+
+      if (st >= 1) {
+        const sc = SCENARIO_LIST[STATE.scenIdx];
+        STATE.patients.forEach((p, i) => {
+          p.extricated = true;
+          p.tx = sc.triagePos[i].x;
+          p.ty = sc.triagePos[i].y;
+        });
+      }
+      renderUI();
+    }
+
+    function advanceStage() {
+      if (STATE.stage < 3) {
+        setStage(STATE.stage + 1);
+        AUDIO.scan();
+        const tips = [
+          '',
+          '<b>Pos Triage:</b> Periksa Jalan, Napas (RR), Perfusi (CRT), dan Mental (AVPU), lalu tempelkan pita warna Triage.',
+          '<b>Bay Perawatan:</b> Lakukan intervensi ABCDE pada pasien MERAH & KUNING sebelum kondisi mereka memburuk!',
+          '<b>Titik Evakuasi:</b> Prioritaskan pemberangkatan Ambulans ALS untuk pasien MERAH terlebih dahulu.'
+        ];
+        setFeedback(tips[STATE.stage], 'good');
+      } else {
+        openAarModal();
+      }
+    }
+
+    function selectPt(i) {
+      AUDIO.click();
+      STATE.selIdx = i;
+      if (STATE.stage === 0 && !STATE.patients[i].extricated) {
+        extricateOne(i);
+      } else {
+        renderUI();
+      }
+    }
+
+    function nextCasualty() {
+      AUDIO.click();
+      STATE.selIdx = (STATE.selIdx + 1) % STATE.patients.length;
+      renderUI();
+    }
+
+    function setFeedback(html, cls = '') {
+      const el = document.getElementById('fbBanner');
+      el.className = 'fb-banner' + (cls ? ' ' + cls : '');
+      el.innerHTML = html;
+    }
+
+    function extricateOne(i) {
+      const pt = STATE.patients[i];
+      if (pt.extricated) return;
+      const sc = SCENARIO_LIST[STATE.scenIdx];
+      pt.extricated = true;
+      pt.tx = sc.triagePos[i].x;
+      pt.ty = sc.triagePos[i].y;
+      STATE.sarTimer = 1.4;
+      STATE.score += 50;
+      AUDIO.ok();
+      setFeedback(`🦺 <b>Tim SAR</b> mengevakuasi <b>${pt.name}</b> dari zona bahaya menuju Pos Triage (+50 poin).`, 'good');
+      renderUI();
+    }
+
+    function extricateAll() {
+      const sc = SCENARIO_LIST[STATE.scenIdx];
+      let moved = 0;
+      STATE.patients.forEach((pt, i) => {
+        if (!pt.extricated) {
+          pt.extricated = true;
+          pt.tx = sc.triagePos[i].x;
+          pt.ty = sc.triagePos[i].y;
+          moved++;
+        }
+      });
+      if (moved > 0) {
+        STATE.sarTimer = 1.6;
+        STATE.score += moved * 50;
+        AUDIO.ok();
+        setFeedback(`🦺 <b>Tim SAR</b> menyelesaikan penyisiran dan memindahkan ${moved} korban ke Pos Triage (+${moved * 50} poin).`, 'good');
+        renderUI();
+      }
+    }
+
+    function checkRpm(key) {
+      const pt = STATE.patients[STATE.selIdx];
+      if (!pt.checked[key]) {
+        pt.checked[key] = true;
+        STATE.score += 20;
+      }
+      STATE.sarTimer = 0.8;
+      AUDIO.scan();
+      const map = {
+        walk: pt.ambulatory ? `🚶 <b>Jalan:</b> ${pt.name} mampu berjalan sendiri ke zona hijau.` : `🚶 <b>Jalan:</b> ${pt.name} tidak mampu berjalan.`,
+        resp: `🫁 <b>Respirasi:</b> RR ${pt.rr}x/mnt, SpO2 ${pt.spo2}%.`,
+        perf: `💓 <b>Perfusi:</b> HR ${pt.hr}x/mnt, TD ${pt.bp} mmHg, CRT ${pt.crt}.`,
+        mental: `🧠 <b>Kesadaran:</b> GCS ${pt.gcs}/15.`
+      };
+      setFeedback(map[key], pt.correctTag === 'RED' ? 'crit' : 'good');
+      renderUI();
+    }
+
+    function setTriageTag(tag) {
+      const pt = STATE.patients[STATE.selIdx];
+      const first = pt.assignedTag === null;
+      pt.assignedTag = tag;
+      STATE.sarTimer = 0.9;
+
+      if (tag === pt.correctTag) {
+        if (first) STATE.score += 100;
+        AUDIO.tag();
+        setFeedback(`✅ <b>TAG TEPAT (${tag}):</b> ${pt.reason}`, 'good');
+      } else {
+        AUDIO.err();
+        const rank = { RED: 3, YELLOW: 2, GREEN: 1, BLACK: 0 };
+        const kind = rank[tag] < rank[pt.correctTag] ? 'UNDER-TRIAGE (Berisiko Fatal!)' : 'OVER-TRIAGE';
+        setFeedback(`⚠️ <b>${kind}:</b> Dipasang <b>${tag}</b>, seharusnya <b>${pt.correctTag}</b> — ${pt.reason}`, 'crit');
+      }
+      renderUI();
+    }
+
+    function doIntervention(actId) {
+      const pt = STATE.patients[STATE.selIdx];
+      const act = pt.interventions.find(a => a.id === actId);
+      if (!act || pt.doneActs.includes(actId)) return;
+
+      pt.doneActs.push(actId);
+      STATE.sarTimer = 1.2;
+      STATE.score += act.crit ? 120 : 60;
+      if (pt.hp > 0) pt.hp = Math.min(100, pt.hp + (act.crit ? 18 : 8));
+
+      const allCritDone = pt.interventions.filter(a => a.crit).every(a => pt.doneActs.includes(a.id));
+      if (allCritDone) {
+        pt.stabilized = true;
+        AUDIO.ok();
+        setFeedback(`🩺 <b>PASIEN STABIL!</b> ${act.msg} Deteriorasi ${pt.name} terhenti.`, 'good');
+      } else {
+        AUDIO.scan();
+        setFeedback(`✅ <b>Tindakan Dilakukan:</b> ${act.msg}`, 'good');
+      }
+      renderUI();
+    }
+
+    function setEvac(type) {
+      const pt = STATE.patients[STATE.selIdx];
+      const first = pt.evac === null;
+      pt.evac = type;
+      STATE.sarTimer = 1.1;
+
+      const names = {
+        ALS: 'Ambulans ALS ➔ RS Rujukan Trauma Tipe A',
+        BLS: 'Ambulans BLS ➔ RS Umum Daerah',
+        BUS: 'Bus Evakuasi ➔ Klinik / Posko Luka Ringan',
+        DVI: 'Unit Forensik ➔ Pos DVI'
+      };
+
+      if (type === pt.idealEvac) {
+        if (first) STATE.score += 100;
+        AUDIO.siren();
+        setFeedback(`🚑 <b>EVAKUASI OPTIMAL:</b> ${pt.name} diberangkatkan dengan <b>${names[type]}</b>.`, 'good');
+      } else {
+        AUDIO.err();
+        setFeedback(`⚠️ <b>UNIT KURANG TEPAT:</b> ${pt.name} dikirim via ${names[type]}. Idealnya: <b>${names[pt.idealEvac]}</b>.`, 'warn');
+      }
+      renderUI();
+    }
+
+    /* =========================================================================
+       7. UI RENDERERS & 16-BIT TRIAGE SPRITE SHEET MODAL
+       ========================================================================= */
+    function tagHex(tag) {
+      return { RED: '#ef4444', YELLOW: '#eab308', GREEN: '#22c55e', BLACK: '#475569' }[tag] || '#64748b';
+    }
+
+    function renderUI() {
+      document.getElementById('hudScore').textContent = STATE.score;
+      renderRoster();
+      renderMonitorCard();
+      renderControls();
+    }
+
+    function renderRoster() {
+      const el = document.getElementById('rosterStrip');
+      el.innerHTML = STATE.patients.map((pt, i) => {
+        const hp = Math.max(0, Math.round(pt.hp));
+        const hpCol = hp > 65 ? '#22c55e' : (hp > 35 ? '#eab308' : '#ef4444');
+        let st = pt.extricated ? 'Pos Triage' : 'Zona Bahaya';
+        if (pt.evac) st = '🚑 ' + pt.evac;
+        else if (pt.stabilized && STATE.stage >= 2) st = '✔ Stabil';
+        else if (pt.assignedTag) st = pt.assignedTag;
+
+        return `
+          <div class="pt-pill ${i === STATE.selIdx ? 'selected' : ''}" onclick="selectPt(${i})">
+            <div class="pt-pill-row">
+              <span>${pt.id}</span>
+              <span class="tag-swatch" style="background:${tagHex(pt.assignedTag)}"></span>
+            </div>
+            <div class="hp-mini"><div style="width:${hp}%; background:${hpCol};"></div></div>
+            <div class="pt-pill-sub">${st}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMonitorCard() {
+      const pt = STATE.patients[STATE.selIdx];
+      const badgeCol = tagHex(pt.assignedTag);
+      const badgeTxt = pt.assignedTag || 'BELUM TAG';
+
+      const rrTxt = pt.checked.resp ? `${pt.rr}x/m` : '???';
+      const bpTxt = pt.checked.perf ? pt.bp : '???';
+      const spoTxt = pt.checked.resp ? `${pt.spo2}%` : '???';
+      const gcsTxt = pt.checked.mental ? `GCS ${pt.gcs}` : '???';
+
+      document.getElementById('monitorCard').innerHTML = `
+        <div class="mon-top">
+          <div class="pt-title">${pt.id}: ${pt.name}</div>
+          <div class="triage-badge" style="background:${badgeCol};">${badgeTxt}</div>
+        </div>
+        <div class="mon-body">
+          <canvas id="ecgCanvas" width="118" height="54"></canvas>
+          <div class="vitals-4">
+            <div class="v-cell"><span>RR</span><span class="${pt.checked.resp ? (pt.rr > 29 || pt.rr === 0 ? 'crit' : '') : 'unk'}">${rrTxt}</span></div>
+            <div class="v-cell"><span>TD</span><span class="${pt.checked.perf ? (pt.correctTag === 'RED' ? 'crit' : '') : 'unk'}">${bpTxt}</span></div>
+            <div class="v-cell"><span>SpO2</span><span class="${pt.checked.resp ? (pt.spo2 < 92 ? 'crit' : '') : 'unk'}">${spoTxt}</span></div>
+            <div class="v-cell"><span>AVPU</span><span class="${pt.checked.mental ? (pt.gcs <= 8 ? 'crit' : '') : 'unk'}">${gcsTxt}</span></div>
+          </div>
+        </div>
+        <div class="complaint-box">${pt.complaint}</div>
+      `;
+    }
+
+    function renderControls() {
+      const pt = STATE.patients[STATE.selIdx];
+      const box = document.getElementById('clinicalControls');
+
+      if (STATE.stage === 0) {
+        const done = STATE.patients.filter(p => p.extricated).length;
+        box.innerHTML = `
+          <div class="sec-hdr"><span>Ekstrikasi Zona Bencana</span><span>${done}/6 Dievakuasi</span></div>
+          <div class="btn-grid-2">
+            <button type="button" class="act-btn ${pt.extricated ? 'done' : ''}" onclick="extricateOne(${pt.idx})">
+              <span>🦺</span><span>${pt.extricated ? '✔ Sudah di Pos Triage' : 'Evakuasi Korban Ini'}</span>
+            </button>
+            <button type="button" class="act-btn" onclick="extricateAll()">
+              <span>🚨</span><span>Evakuasi Semua Korban</span>
+            </button>
+          </div>
+        `;
+      } else if (STATE.stage === 1) {
+        box.innerHTML = `
+          <div class="sec-hdr"><span>1. Survei START / SALT (RPM)</span><span>Tap periksa</span></div>
+          <div class="btn-grid-2">
+            <button type="button" class="act-btn ${pt.checked.walk ? 'done' : ''}" onclick="checkRpm('walk')"><span>🚶</span><span>Cek Jalan (Ambulatory)</span></button>
+            <button type="button" class="act-btn ${pt.checked.resp ? 'done' : ''}" onclick="checkRpm('resp')"><span>🫁</span><span>Cek Napas & RR</span></button>
+            <button type="button" class="act-btn ${pt.checked.perf ? 'done' : ''}" onclick="checkRpm('perf')"><span>💓</span><span>Cek Nadi / TD / CRT</span></button>
+            <button type="button" class="act-btn ${pt.checked.mental ? 'done' : ''}" onclick="checkRpm('mental')"><span>🧠</span><span>Cek Mental (GCS)</span></button>
+          </div>
+          <div class="sec-hdr" style="margin-top:7px;"><span>2. Tempelkan Pita Warna Triage</span><span>Prioritas</span></div>
+          <div class="tag-pad">
+            <button type="button" class="t-pad-btn red ${pt.assignedTag === 'RED' ? 'chosen' : ''}" onclick="setTriageTag('RED')">
+              <span>MERAH (T1)</span><small>Immediate / Kritis</small>
+            </button>
+            <button type="button" class="t-pad-btn yellow ${pt.assignedTag === 'YELLOW' ? 'chosen' : ''}" onclick="setTriageTag('YELLOW')">
+              <span>KUNING (T2)</span><small>Delayed / Urgent</small>
+            </button>
+            <button type="button" class="t-pad-btn green ${pt.assignedTag === 'GREEN' ? 'chosen' : ''}" onclick="setTriageTag('GREEN')">
+              <span>HIJAU (T3)</span><small>Minor / Walking</small>
+            </button>
+            <button type="button" class="t-pad-btn black ${pt.assignedTag === 'BLACK' ? 'chosen' : ''}" onclick="setTriageTag('BLACK')">
+              <span>HITAM (T0)</span><small>Expectant / Apneu</small>
+            </button>
+          </div>
+        `;
+      } else if (STATE.stage === 2) {
+        box.innerHTML = `
+          <div class="sec-hdr"><span>Resusitasi & Stabilisasi ABCDE</span><span>${pt.stabilized ? '✔ STABIL' : '⚠️ KRITIS'}</span></div>
+          <div class="btn-grid-1">
+            ${pt.interventions.map(a => {
+              const isDone = pt.doneActs.includes(a.id);
+              return `
+                <button type="button" class="act-btn ${isDone ? 'done' : ''}" onclick="doIntervention('${a.id}')">
+                  <span>${isDone ? '✅' : a.icon}</span><span>${a.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const opts = [
+          { id: 'ALS', ic: '🚑', t: 'Ambulans ALS ➔ RS Rujukan Trauma (Tipe A)', s: 'Prioritas 1 (Merah / T1)' },
+          { id: 'BLS', ic: '🚐', t: 'Ambulans BLS ➔ RS Umum Daerah', s: 'Prioritas 2 (Kuning / T2)' },
+          { id: 'BUS', ic: '🚌', t: 'Bus Evakuasi ➔ Klinik / Posko Luka Ringan', s: 'Prioritas 3 (Hijau / T3)' },
+          { id: 'DVI', ic: '📋', t: 'Unit Forensik ➔ Pos DVI / Kamar Jenazah', s: 'Khusus Hitam (T0)' }
+        ];
+        box.innerHTML = `
+          <div class="sec-hdr"><span>Disposisi Transportasi MEDEVAC</span><span>${pt.evac ? '✔ TERJADWAL' : 'MENUNGGU'}</span></div>
+          <div class="btn-grid-1">
+            ${opts.map(o => `
+              <button type="button" class="act-btn ${pt.evac === o.id ? 'done' : ''}" onclick="setEvac('${o.id}')">
+                <span>${o.ic}</span>
+                <div><div>${o.t}</div><div style="font-size:8.5px; color:#94a3b8;">${o.s}</div></div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    let GAL_OPEN = false;
+
+    function openSpriteGallery() {
+      AUDIO.scan();
+      GAL_OPEN = true;
+
+      const sections = [
+        {
+          title: 'MEDICAL & SAR RESPONDERS (3.8-HEADS-TALL 16-BIT)',
+          color: '#38bdf8',
+          items: [
+            { id: 'sp-np', title: 'NAKES PRIA', sub: 'Royal-Blue Scrub + Medkit', anim: 'nakes_pria' },
+            { id: 'sp-nw', title: 'NAKES WANITA', sub: 'Sky-Blue Scrub + Ponytail', anim: 'nakes_wanita' },
+            { id: 'sp-sar', title: 'TIM SAR', sub: 'Orange Jumpsuit + Headlamp', anim: 'sar' }
+          ]
+        },
+        {
+          title: 'GREEN — WALKING INJURED (3/4 ISOMETRIC WALK)',
+          color: '#22c55e',
+          items: [
+            { id: 'sp-g1', title: 'GREEN HOODIE', sub: 'Arm Bandage + Minor Smudge', anim: 'hoodie_man_walk' },
+            { id: 'sp-g2', title: 'PURPLE TEE', sub: 'Ponytail + Arm Wrap', anim: 'purple_woman_walk' },
+            { id: 'sp-g3', title: 'ELDER MAN', sub: 'Gray Beard + Beige Sweater', anim: 'elder_man_walk' },
+            { id: 'sp-g4', title: 'YELLOW HIJAB', sub: 'Modest Tunic + Bandage', anim: 'hijab_woman_walk' },
+            { id: 'sp-g5', title: 'CAP WORKER', sub: 'Blue Cap + Tan Jacket', anim: 'cap_worker_walk' },
+            { id: 'sp-g6', title: 'PINK TOP', sub: 'Dark Skirt + Forearm Wrap', anim: 'pink_woman_walk' }
+          ]
+        },
+        {
+          title: 'YELLOW — DELAYED PATIENTS (SEATED WITH BANDAGES)',
+          color: '#eab308',
+          items: [
+            { id: 'sp-y1', title: 'SEATED HOODIE', sub: 'Head Wrap + Leg Splint', spr: 'hoodie_man_sit' },
+            { id: 'sp-y2', title: 'SEATED WOMAN', sub: 'Forehead + Wrist Wrap', spr: 'purple_woman_sit' },
+            { id: 'sp-y3', title: 'SEATED ELDER', sub: 'Lower-Leg Cast + Bandage', spr: 'elder_man_sit' },
+            { id: 'sp-y4', title: 'SEATED HIJAB', sub: 'Seated Bracing Posture', spr: 'hijab_woman_sit' }
+          ]
+        },
+        {
+          title: 'RED & BLACK — SUPINE CRITICAL & UNMOVING',
+          color: '#ef4444',
+          items: [
+            { id: 'sp-r1', title: 'RED: HOODIE MAN', sub: 'Supine + Blood Stain', spr: 'hoodie_man_red' },
+            { id: 'sp-r2', title: 'RED: PURPLE WOMAN', sub: 'Supine + Rapid Breathing', spr: 'purple_woman_red' },
+            { id: 'sp-r3', title: 'RED: HIJAB WOMAN', sub: 'Supine + Hemorrhage', spr: 'hijab_woman_red' },
+            { id: 'sp-b1', title: 'BLACK: WORKER', sub: 'Unmoving / Expectant', spr: 'cap_worker_black' },
+            { id: 'sp-b2', title: 'BLACK: ELDER', sub: 'Motionless / No Pulse', spr: 'elder_man_black' },
+            { id: 'sp-b3', title: 'BLACK: PINK WOMAN', sub: 'Unmoving / Expectant', spr: 'pink_woman_black' }
+          ]
+        }
+      ];
+
+      document.getElementById('galContent').innerHTML = `
+        <div style="font-size:10px; color:#cbd5e1;">
+          <b>True 16-Bit Pixel-Art Engine (560×315):</b> Seluruh sprite di-bake menggunakan piksel integer murni, <i>2×2 Bayer dithering</i>, proporsi anatomi <i>3.8-heads-tall</i>, serta garis tinta <i>1px #0d0f14</i> otomatis.
+        </div>
+        ${sections.map(sec => `
+          <div class="sheet-sec-title" style="border-left-color:${sec.color}; color:${sec.color};">${sec.title}</div>
+          <div class="gal-grid">
+            ${sec.items.map(it => `
+              <div class="gal-card">
+                <canvas id="${it.id}" width="56" height="56"></canvas>
+                <div class="gal-title">${it.title}</div>
+                <div class="gal-sub">${it.sub}</div>
+              </div>
+            `).join('')}
+          </div>
+        `).join('')}
+      `;
+      document.getElementById('galModal').classList.remove('hidden');
+      window._galSections = sections;
+    }
+
+    function closeSpriteGallery() {
+      GAL_OPEN = false;
+      document.getElementById('galModal').classList.add('hidden');
+    }
+
+    function renderGalleryFrames(time) {
+      if (!GAL_OPEN || !window._galSections) return;
+      const f = Math.floor(time * 4) % 2;
+      window._galSections.forEach(sec => {
+        sec.items.forEach(it => {
+          const cv = document.getElementById(it.id);
+          if (!cv) return;
+          const g = cv.getContext('2d');
+          g.imageSmoothingEnabled = false;
+          g.clearRect(0, 0, 56, 56);
+          const key = it.anim ? `${it.anim}_${f}` : it.spr;
+          const spr = PIX_SPRITES[key];
+          if (spr) {
+            const ox = Math.floor((56 - spr.width) / 2);
+            const oy = Math.floor((56 - spr.height) / 2);
+            g.drawImage(spr, ox, oy);
+          }
+        });
+      });
+    }
+
+    function openAarModal() {
+      STATE.active = false;
+      AUDIO.ok();
+      let okTag = 0, under = 0, over = 0, stab = 0;
+      const rows = STATE.patients.map(pt => {
+        const match = pt.assignedTag === pt.correctTag;
+        if (match) okTag++;
+        else if (pt.assignedTag) {
+          const r = { RED: 3, YELLOW: 2, GREEN: 1, BLACK: 0 };
+          if (r[pt.assignedTag] < r[pt.correctTag]) under++;
+          else over++;
+        }
+        if (pt.stabilized) stab++;
+        return `
+          <div class="aar-item">
+            <div style="display:flex; justify-content:space-between; font-weight:800;">
+              <span>${pt.id}: ${pt.name}</span>
+              <span style="color:${match ? '#4ade80' : '#f87171'};">Tag: ${pt.assignedTag || 'NONE'} (Ideal: ${pt.correctTag})</span>
+            </div>
+            <div style="font-size:9.5px; color:#94a3b8; margin-top:2px;">
+              Stabilitas Akhir: <b>${Math.round(pt.hp)}%</b> | Evakuasi: <b>${pt.evac === pt.idealEvac ? '✔ Optimal' : '⚠️ Perlu Penyesuaian'}</b>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const acc = Math.round((okTag / 6) * 100);
+      const mm = String(Math.floor(STATE.elapsed / 60)).padStart(2, '0');
+      const ss = String(Math.floor(STATE.elapsed % 60)).padStart(2, '0');
+
+      document.getElementById('aarContent').innerHTML = `
+        <div class="aar-kpis">
+          <div class="kpi-box"><div class="v">${acc}%</div><div class="l">AKURASI TRIAGE</div></div>
+          <div class="kpi-box"><div class="v">${STATE.score}</div><div class="l">SKOR TOTAL</div></div>
+          <div class="kpi-box"><div class="v">${mm}:${ss}</div><div class="l">WAKTU MISI</div></div>
+        </div>
+        <div style="display:flex; justify-content:space-around; background:#090d16; padding:6px; border-radius:6px; font-size:10px; border:1px solid #263552;">
+          <span>Under-Triage: <b style="color:#f87171;">${under}</b></span>
+          <span>Over-Triage: <b style="color:#fbbf24;">${over}</b></span>
+          <span>Stabilisasi: <b style="color:#4ade80;">${stab}/6</b></span>
+        </div>
+        ${rows}
+        <button type="button" class="next-stage-btn" onclick="loadScenario((STATE.scenIdx + 1) % 3)">
+          🔄 Lanjut Skenario Berikutnya
+        </button>
+      `;
+      document.getElementById('aarModal').classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       8. MAIN 560x315 16-BIT SCENE & DUAL ECG/SpO2 WAVEFORM RENDERER
+       ========================================================================= */
+    const sceneCanvas = document.getElementById('sceneCanvas');
+    const ctx = sceneCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    sceneCanvas.addEventListener('pointerdown', (e) => {
+      const r = sceneCanvas.getBoundingClientRect();
+      const lx = ((e.clientX - r.left) / r.width) * 560;
+      const ly = ((e.clientY - r.top) / r.height) * 315;
+      for (let i = STATE.hitboxes.length - 1; i >= 0; i--) {
+        const hb = STATE.hitboxes[i];
+        if (lx >= hb.x && lx <= hb.x + hb.w && ly >= hb.y && ly <= hb.y + hb.h) {
+          selectPt(hb.idx);
+          return;
+        }
+      }
+    });
+
+    function renderEcgWidget(pt, time) {
+      const ecgC = document.getElementById('ecgCanvas');
+      if (!ecgC) return;
+      const g = ecgC.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, 118, 54);
+
+      g.fillStyle = '#0b1524';
+      for (let x = 0; x < 118; x += 14) g.fillRect(x, 0, 1, 54);
+      for (let y = 0; y < 54; y += 14) g.fillRect(0, y, 118, 1);
+
+      const dead = pt.correctTag === 'BLACK' || pt.hp <= 0;
+      const col = dead ? '#ef4444' : (pt.stabilized ? '#22c55e' : '#eab308');
+      g.fillStyle = col;
+
+      let prevY = 25;
+      for (let x = 0; x < 118; x++) {
+        let dy = 0;
+        if (!dead) {
+          const spd = pt.stabilized ? 34 : 52;
+          const ph = (x + time * spd) % 26;
+          if (ph > 9 && ph < 11.5) dy = -12;
+          else if (ph >= 11.5 && ph < 13) dy = 5;
+          else if (ph > 17 && ph < 21) dy = -3;
+        }
+        const y = Math.round(25 + dy);
+        linePx(g, Math.max(0, x - 1), prevY, x, y, col);
+        prevY = y;
+      }
+
+      if (!dead) {
+        let prevS = 44;
+        for (let x = 0; x < 118; x++) {
+          const sy = Math.round(44 - Math.max(0, Math.sin((x + time * 34) * 0.24)) * 5);
+          linePx(g, Math.max(0, x - 1), prevS, x, sy, '#38bdf8');
+          prevS = sy;
+        }
+      }
+
+      g.fillStyle = col;
+      g.font = 'bold 8px monospace';
+      g.fillText(dead ? 'ASYSTOLE' : `HR ${pt.stabilized ? 86 : pt.hr}`, 4, 9);
+    }
+
+    function drawCasualty16Bit(g, pt, time) {
+      const ix = Math.round(pt.x);
+      const iy = Math.round(pt.y);
+      const isSel = pt.idx === STATE.selIdx;
+      const isDead = pt.correctTag === 'BLACK' || pt.hp <= 0;
+
+      // Pixel selection reticle beneath casualty
+      if (isSel) {
+        const selCol = Math.floor(time * 5) % 2 === 0 ? '#38bdf8' : '#fbbf24';
+        rectPx(g, ix - 22, iy - 1, 44, 1, selCol);
+        rectPx(g, ix - 22, iy + 6, 44, 1, selCol);
+        rectPx(g, ix - 24, iy, 2, 6, selCol);
+        rectPx(g, ix + 22, iy, 2, 6, selCol);
+      }
+
+      // Field stretcher cot in Stage 2+
+      if (pt.extricated && STATE.stage >= 2) {
+        rectPx(g, ix - 24, iy + 2, 48, 3, '#334155');
+        rectPx(g, ix - 20, iy + 5, 2, 5, '#64748b');
+        rectPx(g, ix + 18, iy + 5, 2, 5, '#64748b');
+      }
+
+      // Select appropriate 16-bit pose sprite
+      let sprKey = `${pt.archetype}_red`;
+      let ox = -28, oy = -26;
+      if (pt.correctTag === 'GREEN') {
+        const wf = Math.floor(time * 3.5 + pt.phase) % 2;
+        sprKey = `${pt.archetype}_walk_${wf}`;
+        ox = -24; oy = -48;
+      } else if (pt.correctTag === 'YELLOW') {
+        sprKey = `${pt.archetype}_sit`;
+        ox = -26; oy = -38;
+      } else if (isDead) {
+        sprKey = `${pt.archetype}_black`;
+        ox = -28; oy = -26;
+      }
+
+      // Animated rapid breathing rise/fall (1px integer shift) for RED critical casualties
+      const breathY = (pt.correctTag === 'RED' && !isDead)
+        ? Math.round(Math.sin(time * (pt.stabilized ? 4 : 9) + pt.phase))
+        : 0;
+
+      const spr = PIX_SPRITES[sprKey];
+      if (spr) {
+        g.drawImage(spr, ix + ox, iy + oy + breathY);
+      }
+
+      // Active Clinical Intervention Pixel Overlays
+      if (pt.doneActs && pt.doneActs.includes('tq')) {
+        rectPx(g, ix + 4, iy - 6, 4, 8, '#0f172a');
+        px(g, ix + 5, iy - 7, '#38bdf8');
+      }
+      if (pt.doneActs && (pt.doneActs.includes('o2') || pt.doneActs.includes('airway'))) {
+        rectPx(g, ix - 16, iy - 11, 4, 4, '#38bdf8');
+      }
+      if (pt.doneActs && pt.doneActs.includes('iv')) {
+        vlinePx(g, ix - 6, iy - 28, 22, '#cbd5e1');
+        rectPx(g, ix - 9, iy - 30, 6, 7, '#38bdf8');
+      }
+
+      // Floating 16-bit Pathology Alert Badge (until stabilized)
+      if (!pt.stabilized && !isDead) {
+        const bob = Math.round(Math.sin(time * 4 + pt.phase) * 1.5);
+        const by = iy + oy - 9 + bob;
+        rectPx(g, ix - 5, by - 5, 10, 9, '#0d0f14');
+        hlinePx(g, ix - 4, by - 6, 8, '#64748b');
+        hlinePx(g, ix - 4, by + 4, 8, '#64748b');
+        if (pt.pathology === 'femoral') {
+          rectPx(g, ix - 1, by - 3, 2, 5, '#ef4444');
+          rectPx(g, ix - 2, by - 1, 4, 3, '#ef4444');
+        } else if (pt.pathology === 'pneumo') {
+          rectPx(g, ix - 3, by - 3, 2, 5, '#38bdf8');
+          rectPx(g, ix + 1, by - 3, 2, 5, '#38bdf8');
+        } else if (pt.pathology === 'head') {
+          rectPx(g, ix - 2, by - 3, 4, 4, '#f8fafc');
+        } else {
+          vlinePx(g, ix, by - 4, 4, '#fbbf24');
+          px(g, ix, by + 2, '#fbbf24');
+        }
+      }
+
+      // Assigned Triage Tag Pixel Banner
+      if (pt.assignedTag) {
+        const ty = iy + oy - 4;
+        rectPx(g, ix - 8, ty, 16, 4, tagHex(pt.assignedTag));
+        hlinePx(g, ix - 8, ty - 1, 16, INK);
+        hlinePx(g, ix - 8, ty + 4, 16, INK);
+      }
+
+      STATE.hitboxes.push({
+        idx: pt.idx,
+        x: ix - 24,
+        y: iy + oy,
+        w: 48,
+        h: Math.abs(oy) + 8
+      });
+    }
+
+    function renderMainScene(time) {
+      STATE.hitboxes = [];
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 560, 315);
+
+      // 1. Baked 560x315 16-Bit Environment
+      ctx.drawImage(BG_CACHE[STATE.scenIdx], 0, 0);
+
+      // 2. Dynamic Environment Pixel Effects
+      if (STATE.scenIdx === 0) {
+        // Drifting 1px concrete dust specks
+        for (let i = 0; i < 18; i++) {
+          const dx = Math.round((time * 14 + i * 38) % 245);
+          const dy = Math.round(120 + Math.sin(time * 2 + i) * 14 + (i % 4) * 20);
+          px(ctx, dx, dy, '#cbd5e1');
+        }
+      } else if (STATE.scenIdx === 1) {
+        const blink = Math.floor(time * 5) % 2 === 0;
+        rectPx(ctx, 48, 28, 4, 4, blink ? '#ef4444' : '#7f1d1d');
+        rectPx(ctx, 124, 28, 4, 4, !blink ? '#22c55e' : '#14532d');
+      } else if (STATE.scenIdx === 2) {
+        draw16BitFireAndSmoke(ctx, time);
+      }
+
+      // Ambulance Staging in Stage 4 (MEDEVAC)
+      if (STATE.stage === 3) {
+        ctx.drawImage(PIX_SPRITES.ambulance, 468, 255);
+        const flash = Math.floor(time * 8) % 2 === 0;
+        rectPx(ctx, 514, 265, 5, 3, flash ? '#ef4444' : '#1e3a8a');
+        rectPx(ctx, 520, 265, 5, 3, !flash ? '#38bdf8' : '#7f1d1d');
+      }
+
+      // 3. Draw All 6 16-Bit Casualties (Y-sorted)
+      const sorted = [...STATE.patients].sort((a, b) => a.y - b.y);
+      const selPt = STATE.patients[STATE.selIdx];
+      sorted.forEach(pt => drawCasualty16Bit(ctx, pt, time));
+
+      // 4. Draw Animated 16-Bit Responders (Tim SAR, Nakes Pria, Nakes Wanita)
+      const rf = Math.floor(time * 3.5) % 2;
+      if (STATE.scenIdx === 0) {
+        ctx.drawImage(PIX_SPRITES[`sar_${rf}`], 252, 165);
+        ctx.drawImage(PIX_SPRITES[`nakes_wanita_${rf}`], 464, 218);
+      } else if (STATE.scenIdx === 1) {
+        ctx.drawImage(PIX_SPRITES[`sar_${rf}`], 158, 194);
+        ctx.drawImage(PIX_SPRITES[`nakes_wanita_${rf}`], 438, 126);
+      } else {
+        ctx.drawImage(PIX_SPRITES[`sar_${rf}`], 184, 184);
+        ctx.drawImage(PIX_SPRITES[`nakes_wanita_${rf}`], 122, 208);
+      }
+
+      // Active Kneeling/Triage Responder beside Selected Casualty
+      if (selPt) {
+        const activeSpr = (STATE.stage === 0 && !selPt.extricated)
+          ? PIX_SPRITES[`sar_${rf}`]
+          : PIX_SPRITES.nakes_pria_kneel;
+        ctx.drawImage(activeSpr, Math.round(selPt.x - 42), Math.round(selPt.y - 46));
+      }
+    }
+
+    /* =========================================================================
+       9. MAIN 60FPS ANIMATION & PHYSIOLOGY LOOP
+       ========================================================================= */
+    let lastTs = 0;
+    let lastSec = 0;
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      STATE.time += dt;
+      if (STATE.sarTimer > 0) STATE.sarTimer = Math.max(0, STATE.sarTimer - dt);
+
+      STATE.patients.forEach(pt => {
+        pt.x += (pt.tx - pt.x) * Math.min(1, dt * 6);
+        pt.y += (pt.ty - pt.y) * Math.min(1, dt * 6);
+      });
+
+      if (STATE.active) {
+        STATE.elapsed += dt;
+        let hpDirty = false;
+        STATE.patients.forEach(pt => {
+          if (!pt.stabilized && pt.hp > 0 && pt.decay > 0) {
+            pt.hp = Math.max(10, pt.hp - pt.decay * dt);
+            hpDirty = true;
+          }
+        });
+
+        if (Math.floor(STATE.elapsed) !== lastSec) {
+          lastSec = Math.floor(STATE.elapsed);
+          const m = String(Math.floor(STATE.elapsed / 60)).padStart(2, '0');
+          const s = String(Math.floor(STATE.elapsed % 60)).padStart(2, '0');
+          document.getElementById('hudClock').textContent = `${m}:${s}`;
+          if (hpDirty) renderRoster();
+        }
+      }
+
+      renderMainScene(STATE.time);
+      renderGalleryFrames(STATE.time);
+      const curPt = STATE.patients[STATE.selIdx];
+      if (curPt) renderEcgWidget(curPt, STATE.time);
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('load', () => {
+      syncLayout();
+      bakeAllPixelSprites();
+      bakeAllEnvironments();
+      loadScenario(0);
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
