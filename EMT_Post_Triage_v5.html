@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EMT Post Triage — Simulasi Pos Medis & Bay Perawatan (v5)</title>
+<style>
+  :root {
+    --bg-app: #090b10;
+    --bg-panel: #10141f;
+    --bg-card: #161c2c;
+    --bg-card-hover: #1e273d;
+    --border: #28324a;
+    --accent: #38bdf8;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --green: #22c55e;
+    --black: #94a3b8;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100dvh;
+    overflow: hidden; background: var(--bg-app); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Courier New", monospace;
+    user-select: none; touch-action: manipulation;
+  }
+
+  #app {
+    display: flex; flex-direction: column; width: 100vw; height: 100dvh;
+  }
+
+  /* ========================================================================
+     1. TOP COMMAND HUD
+     ======================================================================== */
+  #hud {
+    flex: 0 0 auto;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; background: #0d111a; border-bottom: 1px solid var(--border);
+    gap: 6px; z-index: 20; overflow-x: auto; white-space: nowrap;
+  }
+  #hud::-webkit-scrollbar { display: none; }
+  .hud-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .hud-title {
+    font-weight: 800; font-size: 12px; color: #38bdf8; letter-spacing: 0.4px;
+    padding-right: 6px; border-right: 1px solid var(--border);
+  }
+  .pill {
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 3px 7px; border-radius: 4px; font-size: 11px; font-weight: 600;
+  }
+  .pill span { color: #facc15; font-weight: 800; }
+  .pill.danger span { color: #f87171; }
+  .pill.ok span { color: #4ade80; }
+  .pill.mode-tb { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+  .pill.mode-tb span { color: #38bdf8; }
+
+  .btn-hud {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+    padding: 5px 9px; border-radius: 4px; font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: 0.1s; min-height: 28px;
+  }
+  .btn-hud:hover:not(:disabled) { background: #334155; border-color: #64748b; }
+  .btn-hud:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-hud.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .btn-hud.turn-btn { background: #0f2942; border-color: #0284c7; color: #7dd3fc; }
+  .btn-hud.report { background: #15803d; border-color: #22c55e; color: #fff; }
+
+  /* ========================================================================
+     2. DESKTOP 3-COLUMN COCKPIT WORKSPACE
+     ======================================================================== */
+  #workspace {
+    flex: 1 1 auto; min-height: 0;
+    display: grid;
+    grid-template-columns: 280px 1fr 345px;
+    width: 100%;
+  }
+
+  .sidebar {
+    background: var(--bg-panel);
+    display: flex; flex-direction: column;
+    min-height: 0; overflow: hidden;
+  }
+  .sidebar.left { border-right: 1px solid var(--border); }
+  .sidebar.right { border-left: 1px solid var(--border); }
+
+  .sec-head {
+    flex: 0 0 auto;
+    padding: 7px 10px; background: #0d111a; border-bottom: 1px solid var(--border);
+    font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 0.5px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .sec-head strong { color: #e2e8f0; }
+
+  /* LEFT SIDEBAR */
+  .cmd-bar {
+    flex: 0 0 auto; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    border-bottom: 1px solid var(--border); background: #121724;
+  }
+  .btn-cmd {
+    background: #1a2336; color: #f1f5f9; border: 1px solid #3b4a6b;
+    padding: 8px 6px; border-radius: 5px; font-size: 11px; font-weight: 700;
+    cursor: pointer; text-align: center; line-height: 1.25; min-height: 40px;
+  }
+  .btn-cmd:hover:not(:disabled) { border-color: var(--accent); background: #222e47; }
+  .btn-cmd:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #roster-scroll {
+    flex: 1 1 auto; overflow-y: auto; padding: 6px 8px; -webkit-overflow-scrolling: touch;
+  }
+  .roster-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 8px; margin-bottom: 4px; border-radius: 5px;
+    background: var(--bg-card); border: 1px solid transparent;
+    cursor: pointer; font-size: 11px; min-height: 40px;
+  }
+  .roster-item:hover { background: var(--bg-card-hover); border-color: #3b4a6b; }
+  .roster-item.selected { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); }
+  .roster-item.done { opacity: 0.45; }
+  .roster-name { font-weight: 700; color: #f1f5f9; }
+  .roster-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  .tag-chip {
+    padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 800; white-space: nowrap;
+  }
+  .c-red { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid var(--red); }
+  .c-yellow { background: rgba(234,179,8,0.22); color: #fde047; border: 1px solid var(--yellow); }
+  .c-green { background: rgba(34,197,94,0.22); color: #86efac; border: 1px solid var(--green); }
+  .c-black { background: rgba(148,163,184,0.22); color: #cbd5e1; border: 1px solid var(--black); }
+  .c-none { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+
+  #hosp-dock {
+    flex: 0 0 auto; border-top: 1px solid var(--border); background: #0d111a;
+    padding: 7px 8px; font-size: 11px;
+  }
+  .mini-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 3px 4px; border-bottom: 1px dashed #1e293b;
+  }
+  .mini-row:last-child { border-bottom: none; }
+
+  /* CENTER VIEWPORT */
+  #map-center {
+    position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;
+    background: #14171f; overflow: hidden;
+  }
+  canvas#mapCanvas {
+    display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none;
+  }
+
+  #turn-indicator {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    background: rgba(9, 11, 16, 0.84); border: 1px solid #2c364f;
+    border-radius: 5px; padding: 4px 8px; font-size: 10.5px; color: #bae6fd;
+    pointer-events: none; backdrop-filter: blur(3px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  #log-overlay {
+    position: absolute; bottom: 8px; left: 8px; width: min(430px, calc(100% - 16px));
+    max-height: 78px; overflow-y: auto;
+    background: rgba(9, 11, 16, 0.86); border: 1px solid #2c364f;
+    border-radius: 5px; padding: 5px 8px; font-size: 10.5px; line-height: 1.35;
+    backdrop-filter: blur(3px);
+  }
+  .log-line { margin-bottom: 2px; color: #cbd5e1; }
+  .log-line.warn { color: #facc15; }
+  .log-line.danger { color: #f87171; font-weight: 700; }
+  .log-line.info { color: #38bdf8; }
+  .log-line.good { color: #4ade80; }
+
+  /* RIGHT SIDEBAR */
+  #inspector-scroll {
+    flex: 1 1 auto; overflow-y: auto; padding: 10px; font-size: 12px; -webkit-overflow-scrolling: touch;
+  }
+  .patient-banner {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; margin-bottom: 8px;
+  }
+  .banner-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .banner-title { font-size: 13px; font-weight: 800; color: #fff; }
+  .banner-injury { font-size: 11px; color: #cbd5e1; margin-top: 4px; line-height: 1.35; }
+
+  .vitals-2x2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;
+  }
+  .v-box {
+    background: var(--bg-card); border: 1px solid #263147; border-radius: 5px; padding: 6px 8px;
+  }
+  .v-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .v-val { font-size: 11px; font-weight: 700; margin-top: 2px; color: #e2e8f0; }
+  .v-val.crit { color: #f87171; }
+  .v-val.ok { color: #4ade80; }
+
+  .btn-group-col { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .btn-act {
+    background: #1e293b; color: #f1f5f9; border: 1px solid #475569;
+    padding: 8px 8px; border-radius: 5px; font-size: 11px; font-weight: 700;
+    cursor: pointer; text-align: center; min-height: 36px;
+  }
+  .btn-act:hover:not(:disabled) { background: #2c3b54; border-color: #64748b; }
+  .btn-act:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-act.quick-all { background: #0f2942; border-color: #0284c7; color: #7dd3fc; }
+  .btn-act.lsi { background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fcd34d; }
+
+  .hint-strip {
+    background: rgba(56, 189, 248, 0.1); border-left: 3px solid var(--accent);
+    padding: 6px 8px; border-radius: 3px; font-size: 11px; color: #bae6fd;
+    margin-bottom: 8px; line-height: 1.4;
+  }
+
+  .step-label {
+    font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;
+    margin: 6px 0 4px; letter-spacing: 0.4px;
+  }
+
+  .tag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .btn-tag {
+    padding: 8px 6px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    cursor: pointer; background: var(--bg-card); border: 2px solid transparent; min-height: 38px;
+  }
+  .btn-tag.red { border-color: var(--red); color: #fca5a5; }
+  .btn-tag.red.active { background: var(--red); color: #fff; }
+  .btn-tag.yellow { border-color: var(--yellow); color: #fde047; }
+  .btn-tag.yellow.active { background: var(--yellow); color: #000; }
+  .btn-tag.green { border-color: var(--green); color: #86efac; }
+  .btn-tag.green.active { background: var(--green); color: #000; }
+  .btn-tag.black { border-color: var(--black); color: #cbd5e1; }
+  .btn-tag.black.active { background: #64748b; color: #fff; }
+
+  .evac-panel {
+    background: #121a28; border: 1px solid #2b3a55; border-radius: 6px; padding: 8px;
+  }
+  .evac-title { font-size: 10px; font-weight: 800; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; }
+  .btn-evac {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    background: #132c26; border: 1px solid #2dd4bf; color: #99f6e4;
+    padding: 8px 9px; border-radius: 5px; font-size: 11px; font-weight: 700;
+    cursor: pointer; margin-bottom: 5px; text-align: left; min-height: 38px;
+  }
+  .btn-evac:last-child { margin-bottom: 0; }
+  .btn-evac:hover:not(:disabled) { background: #1b3f36; }
+  .btn-evac:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-evac span.meta { font-size: 10px; color: #cbd5e1; font-weight: 400; }
+
+  .algo-cheat {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 9px 10px; font-size: 11px; line-height: 1.45; color: #cbd5e1;
+  }
+  .algo-cheat h4 { margin: 0 0 6px; color: #38bdf8; font-size: 11px; text-transform: uppercase; }
+  .algo-cheat ul { margin: 0; padding-left: 16px; }
+  .algo-cheat li { margin-bottom: 3px; }
+
+  /* MOBILE SWITCHER BAR (HIDDEN ON DESKTOP) */
+  #mobile-nav {
+    display: none;
+    flex: 0 0 auto;
+    background: #0d111a; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 5px 8px; gap: 6px;
+  }
+  .mob-tab {
+    flex: 1; padding: 7px 6px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    background: var(--bg-card); color: #94a3b8; border: 1px solid var(--border);
+    cursor: pointer; text-align: center;
+  }
+  .mob-tab.active {
+    background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: var(--accent);
+  }
+
+  /* ========================================================================
+     3. MINIMAL CLOSE-ABLE MODAL
+     ======================================================================== */
+  #modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 6, 12, 0.84);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 12px; backdrop-filter: blur(2px);
+  }
+  #modal-backdrop.hidden { display: none; }
+  #modal-card {
+    position: relative; background: #121827; border: 2px solid #3b4a6b;
+    border-radius: 8px; max-width: 600px; width: 100%; max-height: 88dvh;
+    overflow-y: auto; padding: 16px 18px; box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+  }
+  .btn-modal-close {
+    position: absolute; top: 10px; right: 10px;
+    background: #1e293b; color: #cbd5e1; border: 1px solid #475569;
+    width: 32px; height: 32px; border-radius: 5px; font-size: 15px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .btn-modal-close:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+  #modal-card h2 { margin: 0 36px 8px 0; color: #facc15; font-size: 15px; }
+  #modal-card h3 { margin: 12px 0 6px; color: #38bdf8; font-size: 12px; text-transform: uppercase; }
+  #modal-card p, #modal-card li { font-size: 12px; line-height: 1.5; color: #cbd5e1; }
+  #modal-card ul { padding-left: 18px; margin: 4px 0 10px; }
+
+  .proto-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .proto-card {
+    background: #182032; border: 2px solid #334155; border-radius: 6px; padding: 10px; cursor: pointer;
+  }
+  .proto-card.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+  .proto-card strong { display: block; color: #fff; font-size: 12px; margin-bottom: 3px; }
+  .proto-card span { font-size: 11px; color: #94a3b8; display: block; line-height: 1.35; }
+
+  .btn-primary-wide {
+    width: 100%; margin-top: 12px; padding: 12px; background: #16a34a; color: #fff;
+    border: none; border-radius: 6px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .score-box { background: #182032; border: 1px solid #334155; border-radius: 5px; padding: 8px; }
+  .score-box .lbl { font-size: 10px; color: #94a3b8; }
+  .score-box .val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .who-bar-row { margin: 5px 0; }
+  .who-bar-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+  .who-bar-bg { height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+  .who-bar-fill { height: 100%; }
+
+  /* ========================================================================
+     4. ANDROID / MOBILE RESPONSIVE ADAPTATION (<= 920px)
+     ======================================================================== */
+  @media (max-width: 920px) {
+    #workspace {
+      display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;
+    }
+    #map-center {
+      flex: 0 0 41dvh; height: 41dvh; width: 100%;
+    }
+    #log-overlay {
+      max-height: 44px; font-size: 10px; padding: 3px 6px; bottom: 4px; left: 4px;
+    }
+    #turn-indicator {
+      top: 4px; left: 4px; right: 4px; font-size: 10px; padding: 3px 6px;
+    }
+    #mobile-nav {
+      display: flex;
+    }
+    .sidebar {
+      flex: 1 1 auto; min-height: 0; width: 100%;
+      border-left: none !important; border-right: none !important;
+    }
+    .sidebar.mob-hidden {
+      display: none;
+    }
+    .proto-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HUD -->
+  <header id="hud">
+    <div class="hud-group">
+      <div class="hud-title">EMT POST TRIAGE · SKENARIO 1.1</div>
+      <div class="pill mode-tb" id="hud-mode">Mode: <span>TURN-BASED</span></div>
+      <div class="pill" id="hud-proto">Protokol: <span>SALT</span></div>
+      <div class="pill" id="hud-time">Waktu: <span>00</span>/30 mnt</div>
+      <div class="pill" id="hud-amb">Ambulans: <span>2</span>/2</div>
+      <div class="pill" id="hud-stok">Alkes LSI: <span>6</span></div>
+      <div class="pill" id="hud-evac">Disposisi: <span>0</span>/12</div>
+    </div>
+    <div class="hud-group">
+      <button class="btn-hud active" id="btn-mode-tb" onclick="setTimeMode('turn')">🎯 Turn-Based</button>
+      <button class="btn-hud" id="btn-mode-rt" onclick="setTimeMode('realtime')">⏱ Real-Time</button>
+      <button class="btn-hud turn-btn" id="btn-adv-1" onclick="advanceMinute(1)">+1 Mnt</button>
+      <button class="btn-hud turn-btn" id="btn-wait-evt" onclick="waitNextEvent()">⏭ Tunggu Event</button>
+      <button class="btn-hud" onclick="openBriefingModal()">ℹ Alur</button>
+      <button class="btn-hud report" id="btn-reopen-report" style="display:none" onclick="reopenReportModal()">📊 Rapor</button>
+      <button class="btn-hud" onclick="location.reload()">↺ Reset</button>
+    </div>
+  </header>
+
+  <!-- 3-COLUMN COCKPIT (DESKTOP) / SPLIT VIEW (ANDROID MOBILE) -->
+  <main id="workspace">
+    <!-- LEFT COLUMN: COMMANDS, VICTIM ROSTER & REFERRAL HOSPITALS -->
+    <aside class="sidebar left mob-hidden" id="panel-left">
+      <div class="sec-head">
+        <strong>KOMANDO & DAFTAR KORBAN</strong>
+        <span id="rem-counter">12 belum disposisi</span>
+      </div>
+      <div class="cmd-bar">
+        <button class="btn-cmd" id="btn-global-sort" onclick="doGlobalSort()">📢 Global Sort<br><small style="font-weight:400;color:#94a3b8">(Panggil ke Pos: 1')</small></button>
+        <button class="btn-cmd" id="btn-sar-sweep" onclick="deploySarSweep()">🦺 Sisir SAR<br><small style="font-weight:400;color:#94a3b8">(Evakuasi ke Pos: 3')</small></button>
+      </div>
+      <div id="roster-scroll"></div>
+      <div id="hosp-dock"></div>
+    </aside>
+
+    <!-- CENTER COLUMN: EXPANSIVE INTERACTIVE 4-STAGE EMT POST MAP -->
+    <section id="map-center">
+      <canvas id="mapCanvas"></canvas>
+      <div id="turn-indicator">🎯 ALUR EMT POST TRIAGE: 1) Sektor Bencana → 2) Pos Triase Depan (Pasang Tag) → 3) Bay Perawatan → 4) Disposisi RS</div>
+      <div id="log-overlay"></div>
+    </section>
+
+    <!-- MOBILE QUICK TAB BAR -->
+    <nav id="mobile-nav">
+      <button class="mob-tab active" id="mtab-inspect" onclick="switchMobilePanel('right')">🩺 Pos Triase & Disposisi</button>
+      <button class="mob-tab" id="mtab-roster" onclick="switchMobilePanel('left')">📋 Daftar Korban & RS</button>
+    </nav>
+
+    <!-- RIGHT COLUMN: DEDICATED PATIENT TRIAGE & DISPOSITION PANEL -->
+    <aside class="sidebar right" id="panel-right">
+      <div class="sec-head">
+        <strong>POS TRIASE & DISPOSISI</strong>
+        <span style="font-size:10px;color:#38bdf8">[Tap Korban di Peta]</span>
+      </div>
+      <div id="inspector-scroll"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- CLOSE-ABLE MODAL -->
+<div id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div id="modal-card"></div>
+</div>
+
+<script>
+// ============================================================================
+// KOORDINAT ZONA LOGIS (960 x 520) — ALUR REALISTIS EMT POST TRIAGE
+// 1. Sektor Longsor (Kiri: x 14..246) -> Korban awal (Untagged)
+// 2. Pos Triase Depan / Pintu Masuk CCP (Tengah-Kiri: x 266..418)
+// 3. Bay Perawatan EMT (Tengah-Kanan: x 440..766) -> Merah, Kuning, Hijau, Hitam
+// 4. Titik Muat Ambulans & Disposisi RS (Kanan: x 786..946)
+// ============================================================================
+const LOGICAL_W = 960;
+const LOGICAL_H = 520;
+const MAX_MINUTES = 30;
+const INITIAL_LSI_SUPPLIES = 6;
+
+const HOSPITALS = [
+  { id: 'pos', short: 'Rawat Jalan / Puskesmas', name: 'Rawat Jalan / Puskesmas Lokal', maxCap: 8, used: 0, travelMin: 2, idealFor: ['green'], note: 'Pulang / observasi ringan' },
+  { id: 'rscd', short: 'RSUD Kab. (Tipe C/D)', name: 'RSUD Kabupaten (Tipe C/D)', maxCap: 5, used: 0, travelMin: 4, idealFor: ['yellow'], note: 'Bedah dasar / non-ICU' },
+  { id: 'rsab', short: 'RS Provinsi (Tipe A/B)', name: 'RS Rujukan Provinsi (Tipe A/B)', maxCap: 4, used: 0, travelMin: 6, idealFor: ['red'], note: 'Bedah mayor & ICU' }
+];
+
+// Koordinat slot di dalam masing-masing Bay Perawatan setelah di-tag di Pos Depan
+const BAY_SLOTS = {
+  red:    [{x:490,y:112},{x:558,y:112},{x:490,y:168},{x:558,y:168},{x:490,y:224},{x:558,y:224}],
+  yellow: [{x:646,y:112},{x:714,y:112},{x:646,y:168},{x:714,y:168},{x:646,y:224},{x:714,y:224}],
+  green:  [{x:490,y:322},{x:558,y:322},{x:490,y:382},{x:558,y:382},{x:490,y:442},{x:558,y:442}],
+  black:  [{x:646,y:345},{x:714,y:345},{x:646,y:420},{x:714,y:420}]
+};
+
+const RAW_VICTIMS = [
+  // Berjalan (Hijau) - Awalnya berada di Sektor Longsor
+  { id: 1, name: 'Tn. Budi (34 th)', isChild: false, gender: 'm',
+    shirt: '#38bdf8', shirtDark: '#0284c7', pants: '#1e293b', hair: '#1e293b', hairStyle: 'short',
+    sector: 'Sektor Pinggir Longsor', x: 64, y: 108,
+    canWalk: true, breathing: true, rr: 20, pulse: true, crt: 1.2, mental: 'alert',
+    injury: 'Vulnus ekskoriasi lengan kiri, syok psikologis ringan',
+    lsiNeeded: null, redTimer: 99, yellowTimer: 99 },
+
+  { id: 2, name: 'Ny. Sari (29 th)', isChild: false, gender: 'f',
+    shirt: '#a855f7', shirtDark: '#7e22ce', pants: '#334155', hair: '#0f172a', hairStyle: 'bun',
+    sector: 'Sektor Pinggir Longsor', x: 158, y: 98,
+    canWalk: true, breathing: true, rr: 22, pulse: true, crt: 1.5, mental: 'alert',
+    injury: 'Memar bahu kanan, mampu berjalan mandiri',
+    lsiNeeded: null, redTimer: 99, yellowTimer: 99 },
+
+  { id: 3, name: 'An. Rafa (8 th)', isChild: true, gender: 'm',
+    shirt: '#4ade80', shirtDark: '#16a34a', pants: '#1d4ed8', hair: '#1e293b', hairStyle: 'messy',
+    sector: 'Sektor Pinggir Longsor', x: 112, y: 168,
+    canWalk: true, breathing: true, rr: 24, pulse: true, crt: 1.4, mental: 'alert',
+    injury: 'Luka lecet lutut, menangis tapi berjalan mandiri',
+    lsiNeeded: null, redTimer: 99, yellowTimer: 99 },
+
+  // Kuning (Delayed)
+  { id: 4, name: 'Tn. Hendra (45 th)', isChild: false, gender: 'm',
+    shirt: '#14b8a6', shirtDark: '#0f766e', pants: '#27272a', hair: '#475569', hairStyle: 'short',
+    sector: 'Sektor Tengah Reruntuhan', x: 65, y: 235,
+    canWalk: false, breathing: true, rr: 22, pulse: true, crt: 1.8, mental: 'alert',
+    injury: 'Fraktur tertutup tibia-fibula dekstra, nyeri hebat',
+    lsiNeeded: null, redTimer: 16, yellowTimer: 22 },
+
+  { id: 5, name: 'Ny. Ratna (52 th)', isChild: false, gender: 'f',
+    shirt: '#c084fc', shirtDark: '#9333ea', pants: '#1e293b', hair: '#334155', hairStyle: 'bun',
+    sector: 'Sektor Tengah Reruntuhan', x: 172, y: 225,
+    canWalk: false, breathing: true, rr: 24, pulse: true, crt: 1.9, mental: 'alert',
+    injury: 'Fraktur humerus + laserasi kulit kepala terkontrol',
+    lsiNeeded: null, redTimer: 16, yellowTimer: 21 },
+
+  { id: 6, name: 'Tn. Dodi (38 th)', isChild: false, gender: 'm',
+    shirt: '#6366f1', shirtDark: '#4338ca', pants: '#1e293b', hair: '#0f172a', hairStyle: 'short',
+    sector: 'Titik Nol Longsor', x: 118, y: 290,
+    canWalk: false, breathing: true, rr: 26, pulse: true, crt: 2.0, mental: 'alert',
+    injury: 'Trauma tumpul abdomen (risiko perdarahan internal → memburuk di mnt 16)',
+    lsiNeeded: null, redTimer: 14, yellowTimer: 16 },
+
+  // Merah (Immediate)
+  { id: 7, name: 'Tn. Wahyu (31 th)', isChild: false, gender: 'm',
+    shirt: '#f97316', shirtDark: '#c2410c', pants: '#1e293b', hair: '#334155', hairStyle: 'short',
+    sector: 'Titik Nol Longsor', x: 64, y: 355,
+    canWalk: false, breathing: true, rr: 34, pulse: false, crt: 3.4, mental: 'verbal',
+    injury: 'Amputasi traumatik parsial cruris + perdarahan arteri masif',
+    lsiNeeded: 'hemorrhage', lsiLabel: 'Pasang Turniket & Bebat Tekan', redTimer: 18, yellowTimer: 0 },
+
+  { id: 8, name: 'Ny. Lina (27 th)', isChild: false, gender: 'f',
+    shirt: '#ec4899', shirtDark: '#be185d', pants: '#1e293b', hair: '#1e1b4b', hairStyle: 'ponytail',
+    sector: 'Titik Nol Longsor', x: 175, y: 345,
+    canWalk: false, breathing: true, rr: 38, pulse: true, crt: 2.6, mental: 'verbal',
+    injury: 'Trauma toraks kanan: deviasi trakea & hipersonor (Tension Pneumothorax)',
+    lsiNeeded: 'chest', lsiLabel: 'Needle Decompression Dada', redTimer: 17, yellowTimer: 0 },
+
+  { id: 9, name: 'An. Nisa (6 th)', isChild: true, gender: 'f',
+    shirt: '#facc15', shirtDark: '#ca8a04', pants: '#1d4ed8', hair: '#1e293b', hairStyle: 'ponytail',
+    sector: 'Titik Nol Longsor', x: 118, y: 410,
+    canWalk: false, breathing: false, rr: 0, pulse: true, crt: 2.5, mental: 'unresponsive',
+    obstructed: true, rescueBreathsWork: true,
+    injury: 'Apnea dengan nadi teraba (sumbatan lumpur → JumpSTART 5 napas buatan)',
+    lsiNeeded: 'airway', lsiLabel: 'Buka Jalan Napas + 5 Napas Buatan', redTimer: 16, yellowTimer: 0 },
+
+  { id: 10, name: 'Tn. Karto (61 th)', isChild: false, gender: 'm',
+    shirt: '#64748b', shirtDark: '#475569', pants: '#18181b', hair: '#cbd5e1', hairStyle: 'short',
+    sector: 'Titik Nol Longsor', x: 188, y: 425,
+    canWalk: false, breathing: false, rr: 0, pulse: false, crt: 0, mental: 'unresponsive',
+    obstructed: false, rescueBreathsWork: false,
+    injury: 'Tertimbun balok beton berat, apnea tanpa nadi',
+    lsiNeeded: 'airway', lsiLabel: 'Buka Jalan Napas (Cek Respons)', redTimer: 99, yellowTimer: 0 },
+
+  { id: 11, name: 'Tn. Rizal (40 th)', isChild: false, gender: 'm',
+    shirt: '#e2e8f0', shirtDark: '#94a3b8', pants: '#1e3a5f', hair: '#1e293b', hairStyle: 'short',
+    sector: 'Titik Nol Longsor', x: 60, y: 465,
+    canWalk: false, breathing: true, rr: 32, pulse: false, crt: 3.8, mental: 'pain',
+    injury: 'Crush injury pelvis & syok hemoragik berat',
+    lsiNeeded: 'hemorrhage', lsiLabel: 'Stabilisasi Pelvis & Kontrol Perdarahan', redTimer: 16, yellowTimer: 0 },
+
+  { id: 12, name: 'Ny. Maya (33 th)', isChild: false, gender: 'f',
+    shirt: '#f59e0b', shirtDark: '#b45309', pants: '#1e293b', hair: '#27272a', hairStyle: 'bun',
+    sector: 'Sektor Tengah Reruntuhan', x: 145, y: 475,
+    canWalk: false, breathing: true, rr: 28, pulse: true, crt: 2.4, mental: 'verbal',
+    injury: 'Fraktur terbuka femur sinistra dengan perdarahan aktif sedang',
+    lsiNeeded: 'hemorrhage', lsiLabel: 'Kontrol Perdarahan & Bidai', redTimer: 20, yellowTimer: 0 }
+];
+
+// ============================================================================
+// STATE SIMULASI
+// ============================================================================
+const state = {
+  started: false,
+  timeMode: 'turn',
+  protocol: 'SALT',
+  minute: 0,
+  accumMs: 0,
+  supplies: INITIAL_LSI_SUPPLIES,
+  globalSorted: false,
+  sarDeployed: false,
+  sarTimer: 0,
+  landslideTriggered: false,
+  selectedId: 7,
+  hoveredId: null,
+  ended: false,
+  lastReportHtml: '',
+  logs: [],
+  ambulances: [
+    { id: 1, name: 'Ambulans EMT-1', status: 'ready', destName: '', returnIn: 0 },
+    { id: 2, name: 'Ambulans Bantuan', status: 'ready', destName: '', returnIn: 0 }
+  ],
+  responders: [
+    { id: 'triage_doc', role: 'DOKTER', x: 340, y: 245, targetX: 340, targetY: 245, coat: '#f8fafc', vest: '#0284c7', helmet: '#38bdf8' },
+    { id: 'bay_nurse', role: 'PERAWAT', x: 540, y: 265, targetX: 540, targetY: 265, coat: '#c4b5fd', vest: '#7c3aed', helmet: '#a78bfa' },
+    { id: 'sar', role: 'SAR', x: 145, y: 255, targetX: 145, targetY: 255, coat: '#fdba74', vest: '#ea580c', helmet: '#f97316' }
+  ],
+  victims: []
+};
+
+function initVictims() {
+  state.victims = RAW_VICTIMS.map((v, idx) => ({
+    ...v,
+    // Sedikit variasi alami di sektor longsor agar tidak terlihat kaku seperti grid
+    x: v.x + Math.round((Math.random() - 0.5) * 14),
+    y: v.y + Math.round((Math.random() - 0.5) * 10),
+    targetX: v.x,
+    targetY: v.y,
+    facing: (idx % 2 === 0) ? 1 : -1,
+    impactTilt: (Math.random() - 0.5) * 0.45,
+    breathPhase: Math.random() * Math.PI * 2,
+    stage: 'impact', // 'impact' (Sektor Longsor) -> 'gate' (Pos Triase Depan) -> 'bay' (Bay Merah/Kuning/Hijau/Hitam) -> 'evacuated'
+    truthTag: computeTruthTag(v),
+    playerTag: null,
+    sarGuessTag: null,
+    assessed: { walk: false, resp: false, perf: false, mental: false },
+    lsiDone: false,
+    currentBreathing: v.breathing,
+    evacuated: false,
+    evacDest: null,
+    dead: false,
+    elapsedInState: 0,
+    escalated: false
+  }));
+  state.victims.forEach(v => {
+    v.targetX = v.x;
+    v.targetY = v.y;
+  });
+}
+
+function computeTruthTag(v) {
+  if (v.canWalk) return 'green';
+  if (v.isChild) {
+    if (!v.breathing) return v.rescueBreathsWork ? 'red' : 'black';
+    if (v.rr < 15 || v.rr > 45) return 'red';
+    if (!v.pulse) return 'red';
+    if (v.mental === 'pain' || v.mental === 'unresponsive') return 'red';
+    return 'yellow';
+  } else {
+    if (!v.breathing) return v.obstructed ? 'red' : 'black';
+    if (v.rr > 30) return 'red';
+    if (!v.pulse || v.crt > 2.0) return 'red';
+    if (v.mental === 'pain' || v.mental === 'unresponsive') return 'red';
+    return 'yellow';
+  }
+}
+
+function addLog(msg, type = 'info') {
+  const mStr = String(state.minute).padStart(2, '0');
+  state.logs.push({ time: mStr, msg, type });
+  if (state.logs.length > 50) state.logs.shift();
+  renderLogs();
+}
+
+// ============================================================================
+// MOBILE PANEL SWITCHER
+// ============================================================================
+function switchMobilePanel(side) {
+  const left = document.getElementById('panel-left');
+  const right = document.getElementById('panel-right');
+  const tabIns = document.getElementById('mtab-inspect');
+  const tabRos = document.getElementById('mtab-roster');
+  if (side === 'left') {
+    left.classList.remove('mob-hidden');
+    right.classList.add('mob-hidden');
+    tabRos.classList.add('active');
+    tabIns.classList.remove('active');
+  } else {
+    right.classList.remove('mob-hidden');
+    left.classList.add('mob-hidden');
+    tabIns.classList.add('active');
+    tabRos.classList.remove('active');
+  }
+}
+
+// ============================================================================
+// MODE WAKTU
+// ============================================================================
+function setTimeMode(mode) {
+  state.timeMode = mode;
+  state.accumMs = 0;
+  document.getElementById('btn-mode-tb').classList.toggle('active', mode === 'turn');
+  document.getElementById('btn-mode-rt').classList.toggle('active', mode === 'realtime');
+
+  const modePill = document.getElementById('hud-mode');
+  const banner = document.getElementById('turn-indicator');
+  if (mode === 'turn') {
+    modePill.className = 'pill mode-tb';
+    modePill.innerHTML = 'Mode: <span>TURN-BASED</span>';
+    banner.textContent = '🎯 ALUR EMT POST TRIAGE: 1) Sektor Bencana → 2) Pos Triase Depan (Pasang Tag) → 3) Bay Perawatan → 4) Disposisi RS';
+  } else {
+    modePill.className = 'pill';
+    modePill.innerHTML = 'Mode: <span>REAL-TIME (10d/m)</span>';
+    banner.textContent = '⏱ MODE REAL-TIME LAMBAT: 1 menit simulasi per 10 detik. Klik Turn-Based kapan saja untuk jeda taktis.';
+  }
+}
+
+function waitNextEvent() {
+  if (state.ended) return;
+  const busyAmbs = state.ambulances.filter(a => a.status === 'busy').map(a => a.returnIn);
+  const sarWait = (state.sarDeployed && state.sarTimer > 0) ? [state.sarTimer] : [];
+  const waits = [...busyAmbs, ...sarWait];
+
+  if (waits.length === 0) {
+    addLog('Tidak ada ambulans/SAR yang sedang berjalan. Maju 1 menit.', 'info');
+    advanceMinute(1);
+    return;
+  }
+  const jump = Math.min(...waits);
+  addLog(`⏭ Menunggu ${jump} menit hingga unit lapangan berikutnya tiba...`, 'info');
+  advanceMinute(jump);
+}
+
+// ============================================================================
+// PERPINDAHAN FISIK KORBAN ANTAR TAHAP POS EMT
+// ============================================================================
+function bringVictimToTriageGate(v) {
+  if (!v || v.evacuated || v.dead || v.stage !== 'impact') return;
+  v.stage = 'gate';
+  const gateCount = state.victims.filter(x => x.stage === 'gate' && !x.evacuated && !x.dead).length;
+  v.targetX = 308 + ((gateCount % 2) * 62);
+  v.targetY = 185 + ((gateCount * 46) % 210);
+}
+
+function moveVictimToTreatmentBay(v, color) {
+  v.stage = 'bay';
+  const slots = BAY_SLOTS[color] || BAY_SLOTS.yellow;
+  const peers = state.victims.filter(x => x.id !== v.id && x.stage === 'bay' && x.playerTag === color && !x.evacuated && !x.dead);
+  const slot = slots[peers.length % slots.length];
+  v.targetX = slot.x;
+  v.targetY = slot.y;
+  state.responders[1].targetX = slot.x - 20;
+  state.responders[1].targetY = slot.y + 14;
+}
+
+// ============================================================================
+// AKSI PEMAIN
+// ============================================================================
+function doGlobalSort() {
+  if (state.globalSorted || state.ended) return;
+  state.globalSorted = true;
+  document.getElementById('btn-global-sort').disabled = true;
+
+  let walkers = 0;
+  state.victims.forEach(v => {
+    if (v.evacuated || v.dead) return;
+    v.assessed.walk = true;
+    if (v.canWalk) {
+      walkers++;
+      if (state.protocol === 'START') {
+        v.playerTag = 'green';
+        moveVictimToTreatmentBay(v, 'green');
+      } else {
+        bringVictimToTriageGate(v);
+      }
+    }
+  });
+
+  addLog(
+    state.protocol === 'SALT'
+      ? `Global Sort SALT (1'): ${walkers} korban berjalan melapor ke Pos Triase Depan (dinilai terakhir).`
+      : `Pilah Jalan START (1'): ${walkers} korban berjalan masuk ke Bay Hijau EMT.`,
+    'good'
+  );
+  advanceMinute(1);
+  renderAll();
+}
+
+function deploySarSweep() {
+  if (state.sarDeployed || state.ended) return;
+  state.sarDeployed = true;
+  state.sarTimer = 3;
+  document.getElementById('btn-sar-sweep').disabled = true;
+  state.responders[2].targetX = 110;
+  state.responders[2].targetY = 330;
+  addLog('Tim SAR mengevakuasi korban dari Sektor Longsor ke Pos Triase Depan (selesai +3 mnt)...', 'info');
+  renderAll();
+}
+
+function completeSarSweep() {
+  const order = ['green', 'yellow', 'red', 'black'];
+  let count = 0;
+  state.victims.forEach(v => {
+    if (v.evacuated || v.dead || v.playerTag) return;
+    count++;
+    if (v.stage === 'impact') bringVictimToTriageGate(v);
+    let guessIdx = order.indexOf(v.truthTag);
+    if (v.id === 6) guessIdx = 0; // Under-triage trauma tumpul abdomen
+    else if (v.id === 4) guessIdx = 2; // Over-triage fraktur tertutup
+    v.sarGuessTag = order[guessIdx];
+  });
+  state.responders[2].targetX = 225;
+  state.responders[2].targetY = 260;
+  addLog(`Tim SAR membawa ${count} korban ke Pos Triase Depan (label estimasi SAR terpasang — wajib verifikasi dokter!).`, 'warn');
+}
+
+function selectVictim(id) {
+  state.selectedId = id;
+  const v = state.victims.find(x => x.id === id);
+  if (v && !v.evacuated && !v.dead) {
+    if (v.stage === 'impact') {
+      bringVictimToTriageGate(v);
+      addLog(`#${v.id} ${v.name} dibawa ke meja Pos Triase Depan.`, 'info');
+    }
+    if (v.stage === 'gate') {
+      state.responders[0].targetX = v.targetX - 26;
+      state.responders[0].targetY = v.targetY;
+    } else if (v.stage === 'bay') {
+      state.responders[1].targetX = v.targetX - 24;
+      state.responders[1].targetY = v.targetY;
+    }
+  }
+  switchMobilePanel('right');
+  renderAll();
+}
+
+function assessStep(step) {
+  const v = getSelected();
+  if (!v || v.evacuated || v.dead || state.ended) return;
+  if (v.stage === 'impact') bringVictimToTriageGate(v);
+
+  if (step === 'walk') {
+    v.assessed.walk = true;
+    addLog(`#${v.id} ${v.name}: ${v.canWalk ? 'Bisa berjalan mandiri.' : 'Tidak mampu berjalan.'}`, 'info');
+  } else if (step === 'resp') {
+    v.assessed.walk = true;
+    v.assessed.resp = true;
+    advanceMinute(1);
+    addLog(`#${v.id}: Cek napas → ${v.currentBreathing ? `Bernapas (RR ${v.rr}/mnt)` : 'TIDAK BERNAPAS'}.`, v.currentBreathing ? 'info' : 'danger');
+  } else if (step === 'perf') {
+    v.assessed.perf = true;
+    advanceMinute(1);
+    addLog(`#${v.id}: Perfusi → ${v.pulse ? 'Nadi radial +' : 'NADI RADIAL -'}, CRT ${v.crt} dtk.`, (!v.pulse || v.crt > 2) ? 'danger' : 'info');
+  } else if (step === 'mental') {
+    v.assessed.mental = true;
+    advanceMinute(1);
+    addLog(`#${v.id}: Mental → ${v.mental.toUpperCase()}.`, (v.mental === 'pain' || v.mental === 'unresponsive') ? 'danger' : 'info');
+  }
+  renderAll();
+}
+
+function assessFullSurvey() {
+  const v = getSelected();
+  if (!v || v.evacuated || v.dead || state.ended) return;
+  if (v.stage === 'impact') bringVictimToTriageGate(v);
+
+  v.assessed.walk = true;
+  if (!v.canWalk) {
+    v.assessed.resp = true;
+    if (v.currentBreathing) {
+      v.assessed.perf = true;
+      v.assessed.mental = true;
+    }
+  }
+  const cost = v.canWalk ? 0 : 1;
+  if (cost > 0) advanceMinute(cost);
+  addLog(`#${v.id} ${v.name}: Primary Survey di Pos Depan selesai (${cost} mnt).`, 'info');
+  renderAll();
+}
+
+function performLSI() {
+  const v = getSelected();
+  if (!v || v.lsiDone || state.ended) return;
+
+  if (v.lsiNeeded !== 'airway' && state.supplies <= 0) {
+    addLog('Stok alkes LSI habis!', 'danger');
+    return;
+  }
+
+  v.lsiDone = true;
+  if (v.lsiNeeded !== 'airway') state.supplies--;
+
+  if (v.lsiNeeded === 'airway') {
+    v.assessed.resp = true;
+    if (v.obstructed || v.rescueBreathsWork) {
+      v.currentBreathing = true;
+      v.rr = v.isChild ? 26 : 22;
+      v.redTimer += 10;
+      addLog(`LSI #${v.id}: Jalan napas dibuka${v.isChild ? ' + 5 napas buatan' : ''} → KEMBALI BERNAPAS! (+10 mnt)`, 'good');
+    } else {
+      addLog(`LSI #${v.id}: Jalan napas dibuka, tetap apnea tanpa nadi (HITAM).`, 'danger');
+    }
+  } else if (v.lsiNeeded === 'hemorrhage') {
+    v.redTimer += 10;
+    addLog(`LSI #${v.id}: ${v.lsiLabel} berhasil (+10 mnt waktu bertahan).`, 'good');
+  } else if (v.lsiNeeded === 'chest') {
+    v.rr = 24;
+    v.redTimer += 10;
+    addLog(`LSI #${v.id}: Needle decompression berhasil (+10 mnt waktu bertahan).`, 'good');
+  }
+
+  advanceMinute(1);
+  renderAll();
+}
+
+function applyTag(color) {
+  const v = getSelected();
+  if (!v || v.evacuated || v.dead || state.ended) return;
+  v.playerTag = color;
+  moveVictimToTreatmentBay(v, color);
+  const bayNames = { red: 'BAY MERAH', yellow: 'BAY KUNING', green: 'BAY HIJAU', black: 'AREA HITAM' };
+  addLog(`#${v.id} ${v.name} ditetapkan tag ${color.toUpperCase()} → dipindahkan ke ${bayNames[color]}.`, 'good');
+  renderAll();
+}
+
+function evacuateVictim(destId) {
+  const v = getSelected();
+  if (!v || v.evacuated || v.dead || !v.playerTag || state.ended) return;
+
+  const dest = HOSPITALS.find(h => h.id === destId);
+  if (!dest) return;
+
+  if (dest.used >= dest.maxCap) {
+    addLog(`${dest.short} PENUH (Surge)! Pilih fasilitas rujukan lain.`, 'danger');
+    return;
+  }
+
+  if (v.playerTag === 'green' && v.canWalk && destId === 'pos') {
+    v.evacuated = true;
+    v.stage = 'evacuated';
+    v.evacDest = destId;
+    dest.used++;
+    addLog(`#${v.id} dari Bay Hijau didisposisi rawat jalan / Puskesmas (0 ambulans).`, 'good');
+    selectNextActiveVictim();
+    checkEndCondition();
+    renderAll();
+    return;
+  }
+
+  const amb = state.ambulances.find(a => a.status === 'ready');
+  if (!amb) {
+    addLog('Semua ambulans sedang bertugas! Klik "⏭ Tunggu Event" atau stabilisasi pasien di Bay Perawatan dulu.', 'warn');
+    return;
+  }
+
+  if (v.lsiNeeded && !v.lsiDone && v.truthTag === 'red') {
+    addLog(`PERINGATAN: #${v.id} dirujuk dari Bay Merah tanpa tindakan penyelamat nyawa (LSI)!`, 'warn');
+  }
+
+  v.evacuated = true;
+  v.stage = 'evacuated';
+  v.evacDest = destId;
+  dest.used++;
+
+  amb.status = 'busy';
+  amb.destName = dest.short;
+  amb.returnIn = dest.travelMin;
+
+  addLog(`${amb.name} mengevakuasi #${v.id} dari Bay ${v.playerTag.toUpperCase()} → ${dest.short} (kembali ${dest.travelMin} mnt).`, 'info');
+  selectNextActiveVictim();
+  checkEndCondition();
+  renderAll();
+}
+
+function selectNextActiveVictim() {
+  const next = state.victims.find(x => !x.evacuated && !x.dead && x.truthTag !== 'black');
+  if (next) selectVictim(next.id);
+}
+
+// ============================================================================
+// WAKTU & PROGRESI KLINIS
+// ============================================================================
+function advanceMinute(mins = 1) {
+  for (let m = 0; m < mins; m++) {
+    if (state.ended) return;
+    state.minute++;
+
+    state.ambulances.forEach(a => {
+      if (a.status === 'busy') {
+        a.returnIn--;
+        if (a.returnIn <= 0) {
+          a.status = 'ready';
+          a.destName = '';
+          addLog(`${a.name} kembali siap di Titik Muat Ambulans.`, 'good');
+        }
+      }
+    });
+
+    if (state.sarDeployed && state.sarTimer > 0) {
+      state.sarTimer--;
+      if (state.sarTimer === 0) completeSarSweep();
+    }
+
+    if (state.minute === 18 && !state.landslideTriggered) {
+      state.landslideTriggered = true;
+      addLog('⚠ LONGSOR SUSULAN di Sektor Bencana! Korban merah yang masih tertahan di Sektor Bencana berkurang 3 menit waktu tahannya!', 'danger');
+      state.victims.forEach(v => {
+        if (!v.evacuated && !v.dead && v.stage === 'impact') {
+          v.redTimer = Math.max(1, v.redTimer - 3);
+        }
+      });
+    }
+
+    state.victims.forEach(v => {
+      if (v.evacuated || v.dead) return;
+      v.elapsedInState++;
+
+      if (v.truthTag === 'yellow' && !v.escalated && v.elapsedInState >= v.yellowTimer) {
+        v.escalated = true;
+        v.truthTag = 'red';
+        v.rr = 33;
+        v.crt = 2.8;
+        v.elapsedInState = 0;
+        addLog(`🚨 RE-TRIASE: #${v.id} (${v.name}) memburuk dari KUNING → MERAH! Segera pindahkan ke Bay Merah!`, 'danger');
+      } else if (v.truthTag === 'red' && v.elapsedInState >= v.redTimer) {
+        v.dead = true;
+        v.truthTag = 'black';
+        if (v.playerTag) moveVictimToTreatmentBay(v, 'black');
+        addLog(`☠ #${v.id} (${v.name}) meninggal sebelum sempat dirujuk ke RS.`, 'danger');
+      }
+    });
+
+    if (state.minute >= MAX_MINUTES) {
+      finishScenario('Waktu 30 menit gelombang awal habis.');
+      return;
+    }
+    checkEndCondition();
+  }
+  renderAll();
+}
+
+function checkEndCondition() {
+  if (state.ended) return;
+  const remaining = state.victims.filter(v => !v.evacuated && !v.dead && v.truthTag !== 'black');
+  if (remaining.length === 0) {
+    finishScenario('Seluruh korban selamat telah ditriase, masuk bay perawatan, dan didisposisi!');
+  }
+}
+
+// ============================================================================
+// RAPOR AKHIR (6 PRINSIP WHO)
+// ============================================================================
+function finishScenario(reason) {
+  state.ended = true;
+  setTimeMode('turn');
+  document.getElementById('btn-reopen-report').style.display = 'inline-block';
+
+  const order = { green: 0, yellow: 1, red: 2, black: 3 };
+  let exactTag = 0, overTriage = 0, underTriage = 0, untagged = 0;
+  let preventableDeaths = 0, evacuated = 0, wrongHospital = 0, lsiMissed = 0;
+
+  state.victims.forEach(v => {
+    if (v.evacuated) {
+      evacuated++;
+      const dest = HOSPITALS.find(h => h.id === v.evacDest);
+      if (dest && !dest.idealFor.includes(v.truthTag)) wrongHospital++;
+    }
+    if (v.dead && v.id !== 10) preventableDeaths++;
+    if (v.lsiNeeded && !v.lsiDone && v.id !== 10) lsiMissed++;
+
+    if (!v.playerTag) untagged++;
+    else if (v.playerTag === v.truthTag) exactTag++;
+    else if (order[v.playerTag] > order[v.truthTag]) overTriage++;
+    else underTriage++;
+  });
+
+  const safeCare = Math.max(10, 100 - (preventableDeaths * 25) - (lsiMissed * 12) - (underTriage * 15));
+  const equitableCare = Math.max(20, 100 - (untagged * 12) - (state.victims.filter(v => v.isChild && !v.evacuated).length * 25));
+  const ethicalCare = Math.max(30, 100 - (underTriage * 15) - (preventableDeaths * 15));
+  const appropriateResp = Math.max(20, 100 - (overTriage * 12) - (wrongHospital * 15));
+  const coordinatedResp = Math.min(100, Math.max(25, 100 - (wrongHospital * 18) + (state.sarDeployed ? 10 : 0) + (state.globalSorted ? 10 : 0)));
+
+  state.lastReportHtml = `
+    <button class="btn-modal-close" title="Tutup" onclick="closeModal()">✕</button>
+    <h2>Rapor Operasi EMT Post Triage — Skenario 1.1</h2>
+    <p>${reason} Durasi: <strong>${state.minute}/${MAX_MINUTES} menit</strong> | Protokol: <strong>${state.protocol} + JumpSTART</strong></p>
+    <div class="score-grid">
+      <div class="score-box"><div class="lbl">Akurasi Tag Pos Depan</div><div class="val" style="color:#4ade80">${exactTag} / ${state.victims.length}</div></div>
+      <div class="score-box"><div class="lbl">Disposisi Selesai</div><div class="val" style="color:#38bdf8">${evacuated} / 11</div></div>
+      <div class="score-box"><div class="lbl">Over / Under-Triage</div><div class="val" style="color:${underTriage>0?'#f87171':'#facc15'}">${overTriage} Over · ${underTriage} Under</div></div>
+      <div class="score-box"><div class="lbl">Kematian Dapat Dicegah</div><div class="val" style="color:${preventableDeaths>0?'#f87171':'#4ade80'}">${preventableDeaths} korban</div></div>
+    </div>
+    <h3>Evaluasi 6 Prinsip Panduan EMT WHO</h3>
+    ${renderWhoBar('1. Safe Care (Stabilisasi Bay Merah & LSI)', safeCare)}
+    ${renderWhoBar('2. Equitable Care (Akses Anak & Seluruh Sektor)', equitableCare)}
+    ${renderWhoBar('3. Ethical Care (Ketepatan Triase & Prioritas Hidup)', ethicalCare)}
+    ${renderWhoBar('4. Appropriate Response (Efisiensi Ambulans & RS)', appropriateResp)}
+    ${renderWhoBar('5. Coordinated Response (Alur Pos → Bay → RS Rujukan)', coordinatedResp)}
+    <h3>Catatan Evaluasi Klinis</h3>
+    <ul>
+      ${underTriage > 0 ? `<li style="color:#fca5a5"><strong>Under-triage (${underTriage} pasien):</strong> Pasien kritis masuk ke Bay Hijau/Kuning sehingga rujukan terlambat.</li>` : ''}
+      ${overTriage > 0 ? `<li style="color:#fde047"><strong>Over-triage (${overTriage} pasien):</strong> Memenuhi kapasitas Bay Merah & slot ambulans.</li>` : ''}
+      ${lsiMissed > 0 ? `<li style="color:#fca5a5"><strong>Tindakan Penyelamat Nyawa Terlewat (${lsiMissed} kasus):</strong> Turniket/dekompresi dada/jalan napas wajib dilakukan sebelum transport.</li>` : ''}
+      ${wrongHospital > 0 ? `<li style="color:#fde047"><strong>Disposisi RS Kurang Tepat (${wrongHospital} pasien):</strong> Bay Merah → RS Tipe A/B, Bay Kuning → RS Tipe C/D, Bay Hijau → Rawat Jalan/Puskesmas.</li>` : ''}
+      ${(underTriage === 0 && preventableDeaths === 0 && wrongHospital === 0) ? `<li style="color:#86efac"><strong>Kinerja Sangat Baik:</strong> Alur Pos Triase Depan → Bay Perawatan → Disposisi RS sesuai standar WHO EMT.</li>` : ''}
+    </ul>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn-hud" style="flex:1;padding:10px" onclick="closeModal()">Tutup & Lihat Peta</button>
+      <button class="btn-primary-wide" style="flex:2;margin-top:0" onclick="location.reload()">Mainkan Ulang</button>
+    </div>
+  `;
+  reopenReportModal();
+}
+
+function reopenReportModal() {
+  document.getElementById('modal-card').innerHTML = state.lastReportHtml;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+}
+
+function renderWhoBar(label, val) {
+  const color = val >= 80 ? '#22c55e' : (val >= 55 ? '#eab308' : '#ef4444');
+  return `
+    <div class="who-bar-row">
+      <div class="who-bar-head"><span>${label}</span><strong style="color:${color}">${val}%</strong></div>
+      <div class="who-bar-bg"><div class="who-bar-fill" style="width:${val}%;background:${color}"></div></div>
+    </div>`;
+}
+
+// ============================================================================
+// RENDER UI SIDEBARS
+// ============================================================================
+function getSelected() {
+  return state.victims.find(v => v.id === state.selectedId);
+}
+
+function getStageLabel(v) {
+  if (v.evacuated) return '✓ Selesai Disposisi';
+  if (v.dead) return '☠ Meninggal';
+  if (v.stage === 'impact') return `📍 ${v.sector}`;
+  if (v.stage === 'gate') return '🚪 Di Pos Triase Depan';
+  const bayNames = { red: '🏥 Bay Merah', yellow: '🏥 Bay Kuning', green: '🏥 Bay Hijau', black: '⬛ Area Hitam' };
+  return bayNames[v.playerTag] || '🏥 Bay Perawatan';
+}
+
+function renderAll() {
+  document.getElementById('hud-proto').innerHTML = `Protokol: <span>${state.protocol}</span>`;
+  document.getElementById('hud-time').innerHTML = `Waktu: <span>${String(state.minute).padStart(2,'0')}</span>/${MAX_MINUTES} mnt`;
+
+  const readyAmb = state.ambulances.filter(a => a.status === 'ready').length;
+  const ambEl = document.getElementById('hud-amb');
+  ambEl.innerHTML = `Ambulans: <span>${readyAmb}</span>/${state.ambulances.length}`;
+  ambEl.className = 'pill' + (readyAmb === 0 ? ' danger' : '');
+
+  const stokEl = document.getElementById('hud-stok');
+  stokEl.innerHTML = `Alkes LSI: <span>${state.supplies}</span>`;
+  stokEl.className = 'pill' + (state.supplies <= 1 ? ' danger' : '');
+
+  const evacCnt = state.victims.filter(v => v.evacuated).length;
+  const evacEl = document.getElementById('hud-evac');
+  evacEl.innerHTML = `Disposisi: <span>${evacCnt}</span>/${state.victims.length}`;
+  evacEl.className = 'pill' + (evacCnt >= 11 ? ' ok' : '');
+
+  const remCnt = state.victims.filter(v => !v.evacuated && !v.dead).length;
+  document.getElementById('rem-counter').textContent = `${remCnt} aktif`;
+
+  renderLeftSidebar();
+  renderRightInspector();
+}
+
+function renderLeftSidebar() {
+  const rosterEl = document.getElementById('roster-scroll');
+  rosterEl.innerHTML = state.victims.map(v => {
+    const isDone = v.evacuated || v.dead;
+    const isSel = v.id === state.selectedId;
+    let chip = `<span class="tag-chip c-none">BELUM TAG</span>`;
+    if (v.playerTag) chip = `<span class="tag-chip c-${v.playerTag}">${v.playerTag.toUpperCase()}</span>`;
+    else if (v.sarGuessTag) chip = `<span class="tag-chip c-${v.sarGuessTag}">SAR:${v.sarGuessTag.toUpperCase()}?</span>`;
+
+    return `
+      <div class="roster-item ${isSel ? 'selected' : ''} ${isDone ? 'done' : ''}" onclick="selectVictim(${v.id})">
+        <div>
+          <div class="roster-name">#${v.id} ${v.name} ${v.isChild ? '<span style="color:#38bdf8">[A]</span>' : ''}</div>
+          <div class="roster-sub">${getStageLabel(v)}</div>
+        </div>
+        ${chip}
+      </div>`;
+  }).join('');
+
+  const hospEl = document.getElementById('hosp-dock');
+  const ambLine = state.ambulances.map(a =>
+    `<span style="color:${a.status==='ready'?'#4ade80':'#facc15'};font-weight:700">${a.id}:${a.status==='ready'?'Siap':a.returnIn+'m'}</span>`
+  ).join(' · ');
+
+  hospEl.innerHTML = `
+    <div style="font-weight:800;color:#38bdf8;margin-bottom:4px;display:flex;justify-content:space-between">
+      <span>FASILITAS DISPOSISI</span>
+      <span>Amb [${ambLine}]</span>
+    </div>
+    ${HOSPITALS.map(h => `
+      <div class="mini-row">
+        <span style="color:#cbd5e1">${h.short} <small style="color:#64748b">(${h.travelMin}')</small></span>
+        <strong style="color:${h.used>=h.maxCap?'#f87171':'#e2e8f0'}">${h.used}/${h.maxCap}</strong>
+      </div>`).join('')}
+  `;
+}
+
+function renderRightInspector() {
+  const el = document.getElementById('inspector-scroll');
+  const v = getSelected();
+
+  const algoCard = `
+    <div class="algo-cheat" style="margin-top:10px">
+      <h4>Acuan Cepat ${state.protocol} + JumpSTART</h4>
+      <ul>
+        <li><strong>Bisa berjalan</strong> → <span style="color:#4ade80">HIJAU</span> (Bay Hijau → Rawat Jalan/Puskesmas).</li>
+        <li><strong>Apnea</strong> → Buka jalan napas (Anak: +5 napas buatan). Bernapas = <span style="color:#f87171">MERAH</span>, tetap apnea = <span style="color:#94a3b8">HITAM</span>.</li>
+        <li><strong>RR &gt; 30/mnt</strong> (Anak &lt;15 atau &gt;45) → <span style="color:#f87171">MERAH</span>.</li>
+        <li><strong>Perfusi buruk</strong> (Nadi radial - / CRT &gt; 2s) → <span style="color:#f87171">MERAH</span>.</li>
+        <li><strong>Mental</strong> (Tidak ikut perintah / P-U) → <span style="color:#f87171">MERAH</span>.</li>
+        <li><strong>Lainnya</strong> → <span style="color:#facc15">KUNING</span> (Bay Kuning → RS Tipe C/D).</li>
+      </ul>
+    </div>`;
+
+  if (!v) {
+    el.innerHTML = `<div class="hint-strip">Tap korban pada peta untuk membawanya ke Pos Triase Depan.</div>${algoCard}`;
+    return;
+  }
+
+  let badge = `<span class="tag-chip c-none">BELUM DITAG</span>`;
+  if (v.playerTag) badge = `<span class="tag-chip c-${v.playerTag}">TAG: ${v.playerTag.toUpperCase()}</span>`;
+  else if (v.sarGuessTag) badge = `<span class="tag-chip c-${v.sarGuessTag}">SAR: ${v.sarGuessTag.toUpperCase()}?</span>`;
+
+  let html = `
+    <div class="patient-banner">
+      <div class="banner-top">
+        <div>
+          <div class="banner-title">#${v.id} ${v.name} ${v.isChild ? '<span style="color:#38bdf8;font-size:11px">[JumpSTART]</span>' : ''}</div>
+          <div style="font-size:10px;color:#38bdf8;font-weight:700;margin-top:1px">${getStageLabel(v)}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="banner-injury">${v.injury}</div>
+    </div>`;
+
+  if (v.evacuated) {
+    const dest = HOSPITALS.find(h => h.id === v.evacDest);
+    html += `<div class="hint-strip" style="border-color:#22c55e;color:#86efac">✓ Pasien sudah didisposisi ke <strong>${dest ? dest.name : 'RS Rujukan'}</strong>.</div>${algoCard}`;
+    el.innerHTML = html;
+    return;
+  }
+  if (v.dead) {
+    html += `<div class="hint-strip" style="border-color:#ef4444;color:#fca5a5">☠ Korban meninggal sebelum sempat didisposisi.</div>${algoCard}`;
+    el.innerHTML = html;
+    return;
+  }
+
+  html += `
+    <div class="vitals-2x2">
+      <div class="v-box">
+        <div class="v-lbl">1. Jalan</div>
+        <div class="v-val ${v.assessed.walk ? (v.canWalk ? 'ok' : '') : ''}">${v.assessed.walk ? (v.canWalk ? 'Bisa Jalan' : 'Tidak Bisa') : '—'}</div>
+      </div>
+      <div class="v-box">
+        <div class="v-lbl">2. Napas</div>
+        <div class="v-val ${v.assessed.resp ? (!v.currentBreathing || v.rr > (v.isChild?45:30) ? 'crit' : 'ok') : ''}">
+          ${v.assessed.resp ? (v.currentBreathing ? `RR ${v.rr}/mnt` : 'APNEA') : '—'}
+        </div>
+      </div>
+      <div class="v-box">
+        <div class="v-lbl">3. Perfusi</div>
+        <div class="v-val ${v.assessed.perf ? (!v.pulse || v.crt > 2 ? 'crit' : 'ok') : ''}">
+          ${v.assessed.perf ? `${v.pulse ? 'Nadi +' : 'NADI -'} · ${v.crt}s` : '—'}
+        </div>
+      </div>
+      <div class="v-box">
+        <div class="v-lbl">4. Mental</div>
+        <div class="v-val ${v.assessed.mental ? (v.mental === 'pain' || v.mental === 'unresponsive' ? 'crit' : 'ok') : ''}">
+          ${v.assessed.mental ? v.mental.toUpperCase() : '—'}
+        </div>
+      </div>
+    </div>`;
+
+  const allAssessed = v.assessed.walk && (v.canWalk || (v.assessed.resp && (!v.currentBreathing || (v.assessed.perf && v.assessed.mental))));
+  html += `<div class="btn-group-col">`;
+  if (!allAssessed) {
+    html += `<button class="btn-act quick-all" onclick="assessFullSurvey()">⚡ Primary Survey Lengkap (${v.canWalk ? '0' : '1'} mnt)</button>`;
+    html += `<div class="btn-grid-2">`;
+    if (!v.assessed.walk) html += `<button class="btn-act" onclick="assessStep('walk')">Cek Jalan (0')</button>`;
+    if (!v.canWalk && !v.assessed.resp) html += `<button class="btn-act" onclick="assessStep('resp')">Cek Napas (1')</button>`;
+    if (!v.canWalk && v.assessed.resp && v.currentBreathing && !v.assessed.perf) html += `<button class="btn-act" onclick="assessStep('perf')">Cek Perfusi (1')</button>`;
+    if (!v.canWalk && v.assessed.resp && v.currentBreathing && !v.assessed.mental) html += `<button class="btn-act" onclick="assessStep('mental')">Cek Mental (1')</button>`;
+    html += `</div>`;
+  }
+  if (v.lsiNeeded && !v.lsiDone && (v.assessed.resp || state.protocol === 'SALT')) {
+    const costTxt = v.lsiNeeded === 'airway' ? "0 alkes, 1'" : "1 alkes, 1'";
+    html += `<button class="btn-act lsi" onclick="performLSI()">🩺 ${v.lsiLabel} (${costTxt})</button>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="hint-strip">${buildGuidance(v)}</div>`;
+
+  html += `<div class="step-label">Langkah 1 — Tetapkan Tag di Pos Depan → Masuk Bay</div>`;
+  html += `
+    <div class="tag-grid">
+      <button class="btn-tag red ${v.playerTag==='red'?'active':''}" onclick="applyTag('red')">MERAH → Bay Merah</button>
+      <button class="btn-tag yellow ${v.playerTag==='yellow'?'active':''}" onclick="applyTag('yellow')">KUNING → Bay Kuning</button>
+      <button class="btn-tag green ${v.playerTag==='green'?'active':''}" onclick="applyTag('green')">HIJAU → Bay Hijau</button>
+      <button class="btn-tag black ${v.playerTag==='black'?'active':''}" onclick="applyTag('black')">HITAM → Area Hitam</button>
+    </div>`;
+
+  if (v.playerTag) {
+    const ambReady = state.ambulances.filter(a => a.status === 'ready').length;
+    html += `
+      <div class="evac-panel">
+        <div class="evac-title">Langkah 2 — Disposisi dari Bay Perawatan (Amb Siap: ${ambReady}/2)</div>
+        ${HOSPITALS.map(h => {
+          const isSelf = (v.playerTag === 'green' && v.canWalk && h.id === 'pos');
+          const disabled = (h.used >= h.maxCap) || (!isSelf && ambReady === 0);
+          return `
+            <button class="btn-evac" onclick="evacuateVictim('${h.id}')" ${disabled ? 'disabled' : ''}>
+              <span>${h.short}</span>
+              <span class="meta">${isSelf ? 'Jalan (0 Amb)' : h.travelMin + ' mnt'} · Bed ${h.used}/${h.maxCap}</span>
+            </button>`;
+        }).join('')}
+      </div>`;
+  }
+
+  html += algoCard;
+  el.innerHTML = html;
+}
+
+function buildGuidance(v) {
+  if (!v.assessed.walk) return `Pasien berada di <strong>Pos Triase Depan</strong>. Lakukan Primary Survey sebelum menentukan Bay Perawatan.`;
+  if (v.canWalk) return `Mampu berjalan mandiri → tag <strong>HIJAU</strong> untuk masuk ke <strong>Bay Hijau</strong>, lalu disposisi rawat jalan.`;
+  if (!v.assessed.resp) return `Tidak bisa berjalan → evaluasi pernapasan di Pos Triase Depan.`;
+  if (!v.currentBreathing) {
+    return !v.lsiDone
+      ? `Apnea terdeteksi! Buka jalan napas${v.isChild ? ' + 5 napas buatan (JumpSTART)' : ''} sebelum menempatkan ke Area Hitam.`
+      : `Tetap apnea setelah buka jalan napas → tag <strong>HITAM</strong> (Area Hitam).`;
+  }
+  if ((v.isChild && (v.rr < 15 || v.rr > 45)) || (!v.isChild && v.rr > 30)) {
+    return `Distres napas (RR ${v.rr}/mnt) → tag <strong>MERAH</strong> (masuk Bay Merah), kerjakan LSI, lalu disposisi ke RS Tipe A/B.`;
+  }
+  if (v.assessed.perf && (!v.pulse || v.crt > 2)) {
+    return `Syok / gangguan perfusi → tag <strong>MERAH</strong> (masuk Bay Merah) → disposisi RS Tipe A/B.`;
+  }
+  if (v.assessed.mental && (v.mental === 'pain' || v.mental === 'unresponsive')) {
+    return `Penurunan kesadaran → tag <strong>MERAH</strong> (masuk Bay Merah).`;
+  }
+  if (v.assessed.perf && v.assessed.mental) {
+    return `Tanda vital stabil namun non-ambulatory → tag <strong>KUNING</strong> (masuk Bay Kuning) → disposisi RS Tipe C/D.`;
+  }
+  return `Lengkapi pemeriksaan perfusi & mental.`;
+}
+
+function renderLogs() {
+  const box = document.getElementById('log-overlay');
+  if (state.logs.length === 0) {
+    box.innerHTML = `<div class="log-line">EMT Post Triage siap menerima korban...</div>`;
+    return;
+  }
+  box.innerHTML = state.logs.slice(-4).map(l =>
+    `<div class="log-line ${l.type}">[${l.time}'] ${l.msg}</div>`
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+// ============================================================================
+// RENDERER KANVAS 2D DETAILED CHARACTER ART — 4 TAHAP ALUR EMT POST TRIAGE
+// ============================================================================
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+const mapCenterEl = document.getElementById('map-center');
+
+const resizeObserver = new ResizeObserver(() => {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = mapCenterEl.clientWidth * dpr;
+  canvas.height = mapCenterEl.clientHeight * dpr;
+});
+resizeObserver.observe(mapCenterEl);
+
+function screenToLogical(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(rect.width / LOGICAL_W, rect.height / LOGICAL_H);
+  const offsetX = (rect.width - LOGICAL_W * scale) / 2;
+  const offsetY = (rect.height - LOGICAL_H * scale) / 2;
+  return {
+    x: (clientX - rect.left - offsetX) / scale,
+    y: (clientY - rect.top - offsetY) / scale
+  };
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  const pt = screenToLogical(e.clientX, e.clientY);
+  let nearest = null, minDist = 36;
+  state.victims.forEach(v => {
+    if (v.evacuated) return;
+    const d = Math.hypot(v.x - pt.x, v.y - pt.y);
+    if (d < minDist) { minDist = d; nearest = v; }
+  });
+  state.hoveredId = nearest ? nearest.id : null;
+  canvas.style.cursor = nearest ? 'pointer' : 'crosshair';
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.ended) return;
+  const pt = screenToLogical(e.clientX, e.clientY);
+  let nearest = null, minDist = 40;
+  state.victims.forEach(v => {
+    if (v.evacuated) return;
+    const d = Math.hypot(v.x - pt.x, v.y - pt.y);
+    if (d < minDist) { minDist = d; nearest = v; }
+  });
+  if (nearest) selectVictim(nearest.id);
+});
+
+function drawArrow(x1, y1, x2, y2) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 7, y2 - 4);
+  ctx.lineTo(x2 - 7, y2 + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// ============================================================================
+// ART KARAKTER KORBAN DETAIL (ANATOMI, CEDERA SPESIFIK, NAPAS, VELBED BAY)
+// ============================================================================
+function drawVictimCharacter(ctx, v, isSelected, isHovered, nowSec) {
+  const tagColors = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', black: '#94a3b8' };
+  const activeTag = v.playerTag || v.sarGuessTag || null;
+  const tColor = activeTag ? tagColors[activeTag] : null;
+  const isSarGuessOnly = !v.playerTag && !!v.sarGuessTag;
+
+  const charScale = v.isChild ? 0.66 : 0.78;
+  const breathingNow = !v.dead && v.currentBreathing;
+  const breathFreq = v.rr > 30 ? 6.8 : 2.6;
+  const breathAmt = breathingNow ? Math.sin(nowSec * breathFreq + v.breathPhase) * 1.25 : 0;
+
+  // Warna kulit pucat/sianotik bila syok, apnea, atau meninggal
+  const skinColor = v.dead ? '#94a3b8' : (!v.pulse || !breathingNow ? '#e2c4a8' : '#fed7aa');
+
+  ctx.save();
+  ctx.translate(v.x, v.y);
+  if (v.dead) ctx.globalAlpha = 0.46;
+
+  // 1. Alas Velbed / Tandu Medis jika sudah masuk ke dalam Bay Perawatan
+  if (v.stage === 'bay' && !v.canWalk) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(-27, -11, 54, 23, 4);
+    ctx.fill();
+    ctx.strokeStyle = tColor || '#475569';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  // 2. Sorotan seleksi / hover / lingkaran tag
+  ctx.beginPath();
+  ctx.arc(0, 2, 24, 0, Math.PI * 2);
+  if (isSelected) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+  } else if (isHovered) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  } else if (tColor) {
+    ctx.strokeStyle = tColor;
+    ctx.lineWidth = isSarGuessOnly ? 1.4 : 1.8;
+    if (isSarGuessOnly) ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.save();
+  ctx.scale(charScale, charScale);
+
+  if (v.canWalk) {
+    // --- POSE A: BERDIRI / WALKING WOUNDED (#1, #2, #3) ---
+    ctx.save();
+    ctx.scale(v.facing, 1);
+
+    // Bayangan kaki
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath(); ctx.ellipse(0, 24, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Kaki & celana
+    ctx.fillStyle = v.pants;
+    ctx.beginPath(); ctx.roundRect(-8, 5, 6.2, 16, 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(1.8, 5, 6.2, 16, 2); ctx.fill();
+    // Plester/lecet lutut pada #3 An. Rafa
+    if (v.id === 3) {
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-7.5, 11, 5.2, 3.2);
+    }
+
+    // Sepatu
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.roundRect(-9.5, 20, 8.5, 4.2, 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(1.5, 20, 8.5, 4.2, 2); ctx.fill();
+
+    // Lengan belakang (melambai minta bantuan saat di sektor longsor)
+    ctx.strokeStyle = skinColor;
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(9, -9);
+    const wave = v.stage === 'impact' ? Math.sin(nowSec * 4.5 + v.id) * 2.5 : 0;
+    ctx.quadraticCurveTo(16, -13, 18, -20 + wave);
+    ctx.stroke();
+
+    // Torso baju + bayangan sisi + ikat pinggang
+    ctx.fillStyle = v.shirt;
+    ctx.beginPath(); ctx.roundRect(-11, -13, 22, 20, 5); ctx.fill();
+    ctx.fillStyle = v.shirtDark;
+    ctx.beginPath(); ctx.roundRect(2, -13, 9, 20, [0, 5, 5, 0]); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(-11, -13, 22, 20, 5); ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-10.5, 3.5, 21, 2.8);
+
+    // Kerah V
+    ctx.fillStyle = skinColor;
+    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(0, -8); ctx.lineTo(4, -13); ctx.fill();
+
+    // Lengan depan (Ny. Sari #2 memegang bahu memar)
+    ctx.strokeStyle = skinColor;
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    if (v.id === 2) {
+      ctx.moveTo(-10, -9); ctx.lineTo(-14, -2); ctx.lineTo(-4, -10);
+    } else {
+      ctx.moveTo(-10, -9); ctx.lineTo(-14, 4);
+    }
+    ctx.stroke();
+
+    // Perban putih di lengan kiri #1 Tn. Budi
+    if (v.id === 1) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-15.5, -2, 5, 4);
+    }
+
+    // Kepala & wajah
+    ctx.fillStyle = skinColor;
+    ctx.beginPath(); ctx.arc(0, -21.5, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // Mata & mulut
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(-3, -21.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(3, -21.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2.2, -17.2); ctx.lineTo(2.2, -17.8); ctx.stroke();
+
+    // Rambut
+    ctx.fillStyle = v.hair;
+    ctx.beginPath(); ctx.arc(0, -23.5, 9.2, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    if (v.hairStyle === 'bun') {
+      ctx.beginPath(); ctx.arc(-7, -28.5, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+  } else {
+    // --- POSE B: TERBARING CEDERA (NON-AMBULATORY #4 - #12) ---
+    ctx.save();
+    // Miring alami saat di reruntuhan, lurus rapi saat di meja triase / velbed bay
+    if (v.stage === 'impact') ctx.rotate(v.impactTilt);
+    ctx.scale(v.facing, 1);
+
+    // Genangan darah aktif sebelum LSI pada kasus perdarahan (#7, #11, #12)
+    if (v.lsiNeeded === 'hemorrhage' && !v.lsiDone && !v.dead) {
+      const pulseR = 16 + Math.sin(nowSec * 5.2 + v.id) * 1.8;
+      const bleedX = v.id === 11 ? 3 : 11;
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.85)';
+      ctx.beginPath(); ctx.ellipse(bleedX, 10, pulseR, 8, 0.12, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Bayangan tubuh
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath(); ctx.ellipse(0, 11, 27, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Tungkai / Celana
+    ctx.fillStyle = v.pants;
+    if (v.id === 4) {
+      // #4 Tn. Hendra: fraktur tertutup tibia-fibula bengkok + bidai kuning
+      ctx.beginPath(); ctx.roundRect(4, -3, 13, 10, 3); ctx.fill();
+      ctx.save();
+      ctx.translate(15, 2);
+      ctx.rotate(0.28);
+      ctx.beginPath(); ctx.roundRect(0, -4, 12, 9, 3); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-2, -6, 14, 2.8);
+      ctx.restore();
+    } else if (v.id === 7) {
+      // #7 Tn. Wahyu: amputasi parsial cruris kanan
+      ctx.beginPath(); ctx.roundRect(4, -3, 16, 10, 3); ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(20, 2, 4, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.roundRect(4, -3, 21, 10.5, 3); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(6, 2.2); ctx.lineTo(24, 2.2); ctx.stroke();
+    }
+
+    // Sepatu (kecuali #7 yang amputasi distal)
+    if (v.id !== 7) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(23, -4, 4.5, 11.5, 2); ctx.fill();
+    }
+
+    // Balok beton menimpa tungkai #10 Tn. Karto (selama masih di sektor longsor)
+    if (v.id === 10 && v.stage === 'impact') {
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.roundRect(10, -12, 16, 24, 2); ctx.fill();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(13, -10); ctx.lineTo(19, 0); ctx.lineTo(16, 10); ctx.stroke();
+    }
+
+    // Torso terbaring + ekspansi dada saat bernapas
+    const chestH = 14.5 + breathAmt;
+    const chestY = -5.8 - breathAmt * 0.6;
+    ctx.fillStyle = v.shirt;
+    ctx.beginPath(); ctx.roundRect(-14, chestY, 21, chestH, 4.5); ctx.fill();
+    ctx.fillStyle = v.shirtDark;
+    ctx.beginPath(); ctx.roundRect(-14, chestY + chestH * 0.58, 21, chestH * 0.42, [0, 0, 4.5, 4.5]); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(-14, chestY, 21, chestH, 4.5); ctx.stroke();
+
+    // Visual hasil tindakan LSI pada tubuh korban!
+    if (v.lsiDone) {
+      if (v.lsiNeeded === 'hemorrhage') {
+        // Turniket / pelvic binder putih-merah
+        const bx = v.id === 11 ? 2 : 9;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(bx, -4, 6, 12.5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(bx + 2, -4, 2.2, 12.5);
+      } else if (v.lsiNeeded === 'chest') {
+        // Needle decompression patch di dada
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(-4, -2, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+
+    // Lengan terbaring / memegang lokasi nyeri (#6 memegang perut, #8 memegang dada)
+    ctx.strokeStyle = skinColor;
+    ctx.lineWidth = 4.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (v.id === 8) {
+      ctx.moveTo(-10, -2); ctx.lineTo(-3, -6);
+    } else if (v.id === 6) {
+      ctx.moveTo(-10, 2); ctx.lineTo(1, 0);
+    } else {
+      ctx.moveTo(-10, 4); ctx.lineTo(3, 6);
+    }
+    ctx.stroke();
+
+    // Kepala di sisi kiri
+    ctx.fillStyle = skinColor;
+    ctx.beginPath(); ctx.arc(-21, 0, 8.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // Perban kepala pada #5 Ny. Ratna
+    if (v.id === 5) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-25, -8, 8, 3.2);
+    }
+
+    // Ekspresi mata: terbuka bila alert & bernapas, tertutup bila penurunan kesadaran/apnea
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.3;
+    if (v.mental === 'alert' && !v.dead && breathingNow) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(-19.5, -2, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-19.5, 2.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-20.5, -3.2); ctx.lineTo(-18, -1.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-20.5, 1.5); ctx.lineTo(-18, 3.2); ctx.stroke();
+    }
+
+    // Rambut
+    ctx.fillStyle = v.hair;
+    ctx.beginPath(); ctx.arc(-23, 0, 8.6, Math.PI * 0.55, Math.PI * 1.45); ctx.fill();
+    if (v.hairStyle === 'ponytail') {
+      ctx.beginPath(); ctx.ellipse(-31.5, -2, 4.2, 2.4, -0.3, 0, Math.PI * 2); ctx.fill();
+    } else if (v.hairStyle === 'bun') {
+      ctx.beginPath(); ctx.arc(-30.5, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // 3. Badge Nomor Korban & Warna Tag di Atas Kepala
+  const badgeY = v.canWalk ? -32 : -18;
+  const labelTxt = `#${v.id}${v.isChild ? 'A' : ''}`;
+  const badgeW = v.isChild ? 34 : 28;
+  const badgeBg = tColor || '#0f172a';
+  const badgeFg = (activeTag === 'yellow' || activeTag === 'green') ? '#000000' : '#ffffff';
+
+  ctx.fillStyle = badgeBg;
+  ctx.beginPath();
+  ctx.roundRect(-badgeW / 2, badgeY - 11, badgeW, 14, 4);
+  ctx.fill();
+  ctx.strokeStyle = isSelected ? '#38bdf8' : '#ffffff';
+  ctx.lineWidth = isSelected ? 1.8 : 0.9;
+  if (isSarGuessOnly) ctx.setLineDash([2, 2]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = badgeFg;
+  ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(labelTxt, 0, badgeY - 4);
+
+  // 4. Indikator Petir LSI bila tindakan penyelamat nyawa belum dilakukan
+  if (!v.dead && v.lsiNeeded && !v.lsiDone && v.assessed.resp) {
+    const bob = Math.sin(nowSec * 6) * 2;
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('⚡', 19, badgeY - 4 + bob);
+  }
+
+  // 5. Tanda silang merah jika meninggal
+  if (v.dead) {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-12, -10); ctx.lineTo(12, 10);
+    ctx.moveTo(12, -10); ctx.lineTo(-12, 10);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// ============================================================================
+// ART PERSONEL MEDIS EMT & TIM SAR
+// ============================================================================
+function drawResponderCharacter(ctx, r) {
+  ctx.save();
+  ctx.translate(r.x, r.y);
+
+  // Bayangan
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(0, 14, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Kaki
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-5, 4, 4, 9);
+  ctx.fillRect(1, 4, 4, 9);
+
+  // Seragam & rompi medis/SAR
+  ctx.fillStyle = r.coat;
+  ctx.beginPath(); ctx.roundRect(-7, -7, 14, 12, 3); ctx.fill();
+  ctx.fillStyle = r.vest;
+  ctx.fillRect(-5, -6, 10, 10);
+  // Strip reflektif rompi
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(-5, -1, 10, 2);
+
+  // Kepala & helm/topi medis
+  ctx.fillStyle = '#fed7aa';
+  ctx.beginPath(); ctx.arc(0, -12, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = r.helmet;
+  ctx.beginPath(); ctx.arc(0, -13.5, 5.8, Math.PI, Math.PI * 2); ctx.fill();
+
+  // Label peran kecil
+  ctx.fillStyle = 'rgba(15,23,42,0.85)';
+  ctx.beginPath(); ctx.roundRect(-18, -28, 36, 10, 3); ctx.fill();
+  ctx.fillStyle = r.helmet;
+  ctx.font = 'bold 7.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(r.role, 0, -20.5);
+
+  ctx.restore();
+}
+
+function drawMap(dt, nowMs = performance.now()) {
+  if (!canvas.width || !canvas.height) return;
+  const nowSec = nowMs * 0.001;
+  ctx.save();
+  ctx.fillStyle = '#14171f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const scale = Math.min(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
+  const offsetX = (canvas.width - LOGICAL_W * scale) / 2;
+  const offsetY = (canvas.height - LOGICAL_H * scale) / 2;
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+
+  // Latar tanah & grid halus
+  ctx.fillStyle = '#1d1b18';
+  ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= LOGICAL_W; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H); ctx.stroke(); }
+  for (let y = 0; y <= LOGICAL_H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke(); }
+
+  // --------------------------------------------------------------------------
+  // TAHAP 1: SEKTOR BENCANA / TITIK NOL LONGSOR (KIRI)
+  // --------------------------------------------------------------------------
+  ctx.fillStyle = state.landslideTriggered ? 'rgba(217, 119, 6, 0.22)' : 'rgba(120, 113, 108, 0.14)';
+  ctx.fillRect(14, 42, 232, 456);
+  ctx.strokeStyle = '#78716c';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 42, 232, 456);
+  ctx.fillStyle = '#d6d3d1';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('1. SEKTOR LONGSOR (IMPACT)', 22, 60);
+  ctx.fillStyle = '#a8a29e';
+  ctx.font = '10px monospace';
+  ctx.fillText('Korban awal (Belum ditag)', 22, 74);
+
+  // Reruntuhan & retakan tanah
+  ctx.strokeStyle = 'rgba(12, 10, 9, 0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(25, 190); ctx.lineTo(95, 210); ctx.lineTo(165, 195);
+  ctx.moveTo(45, 320); ctx.lineTo(135, 340); ctx.lineTo(225, 315);
+  ctx.stroke();
+
+  const rocks = [[32,124,26,15],[195,136,28,17],[38,282,24,15],[188,272,28,17],[138,365,24,14],[32,422,22,14]];
+  rocks.forEach(([rx, ry, rw, rh]) => {
+    ctx.fillStyle = '#57534e';
+    ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 3); ctx.fill();
+    ctx.strokeStyle = '#292524'; ctx.lineWidth = 1; ctx.stroke();
+  });
+
+  drawArrow(246, 260, 264, 260);
+
+  // --------------------------------------------------------------------------
+  // TAHAP 2: POS TRIASE DEPAN / PINTU MASUK EMT (TENGAH-KIRI)
+  // --------------------------------------------------------------------------
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+  ctx.fillRect(266, 85, 152, 360);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(266, 85, 152, 360);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('2. POS TRIASE DEPAN', 274, 104);
+  ctx.fillStyle = '#bae6fd';
+  ctx.font = '10px monospace';
+  ctx.fillText('Cek & Pasang Tag', 274, 118);
+
+  // Meja Triase Depan
+  ctx.fillStyle = '#0c4a6e';
+  ctx.beginPath(); ctx.roundRect(282, 130, 120, 24, 4); ctx.fill();
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#e0f2fe';
+  ctx.font = 'bold 10px monospace';
+  ctx.fillText('MEJA TRIASE / LSI', 292, 146);
+
+  drawArrow(418, 175, 438, 175);
+  drawArrow(418, 365, 438, 365);
+
+  // --------------------------------------------------------------------------
+  // TAHAP 3: TENDA POS MEDIS EMT — 4 BAY PERAWATAN (TENGAH-KANAN)
+  // --------------------------------------------------------------------------
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+  ctx.fillRect(440, 42, 326, 456);
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(440, 42, 326, 456);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('3. POS MEDIS EMT — BAY PERAWATAN', 450, 60);
+
+  // BAY MERAH
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+  ctx.fillRect(450, 72, 150, 185);
+  ctx.strokeStyle = '#ef4444';
+  ctx.strokeRect(450, 72, 150, 185);
+  ctx.fillStyle = '#fca5a5';
+  ctx.font = 'bold 10px monospace';
+  ctx.fillText('BAY MERAH (IMMEDIATE)', 458, 87);
+
+  // BAY KUNING
+  ctx.fillStyle = 'rgba(234, 179, 8, 0.14)';
+  ctx.fillRect(608, 72, 148, 185);
+  ctx.strokeStyle = '#eab308';
+  ctx.strokeRect(608, 72, 148, 185);
+  ctx.fillStyle = '#fde047';
+  ctx.fillText('BAY KUNING (DELAYED)', 616, 87);
+
+  // BAY HIJAU
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.14)';
+  ctx.fillRect(450, 270, 150, 215);
+  ctx.strokeStyle = '#22c55e';
+  ctx.strokeRect(450, 270, 150, 215);
+  ctx.fillStyle = '#86efac';
+  ctx.fillText('BAY HIJAU (MINOR)', 458, 285);
+
+  // AREA HITAM
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+  ctx.fillRect(608, 270, 148, 215);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.strokeRect(608, 270, 148, 215);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('AREA HITAM (EXPECTANT)', 614, 285);
+
+  drawArrow(766, 260, 784, 260);
+
+  // --------------------------------------------------------------------------
+  // TAHAP 4: TITIK MUAT AMBULANS & DISPOSISI RS (KANAN)
+  // --------------------------------------------------------------------------
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.fillRect(786, 42, 160, 456);
+  ctx.strokeStyle = '#2dd4bf';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(786, 42, 160, 456);
+  ctx.fillStyle = '#5eead4';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('4. DISPOSISI & RS', 796, 60);
+
+  // Ambulans
+  state.ambulances.forEach((a, idx) => {
+    const ax = 805;
+    const ay = 85 + idx * 62;
+    ctx.globalAlpha = a.status === 'ready' ? 1 : 0.35;
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.roundRect(ax, ay, 56, 24, 4); ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(ax + 14, ay + 6, 12, 4);
+    ctx.fillRect(ax + 18, ay + 2, 4, 12);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(ax + 38, ay + 4, 13, 10);
+    if (a.status === 'ready' && Math.sin(nowSec * 6 + idx) > 0) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(ax + 26, ay - 3, 6, 3);
+    }
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(ax + 12, ay + 24, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ax + 44, ay + 24, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = a.status === 'ready' ? '#4ade80' : '#facc15';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(a.status === 'ready' ? `Amb-${a.id}: SIAP` : `Amb-${a.id}: ${a.returnIn} mnt`, ax, ay + 40);
+  });
+
+  // Ringkasan Bed RS di Kanvas Kanan
+  HOSPITALS.forEach((h, idx) => {
+    const hy = 230 + idx * 78;
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.roundRect(796, hy, 140, 62, 5); ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.strokeRect(796, hy, 140, 62);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(h.short.slice(0, 19), 802, hy + 18);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9.5px monospace';
+    ctx.fillText(`Tempuh: ${h.travelMin} mnt`, 802, hy + 34);
+    ctx.fillStyle = h.used >= h.maxCap ? '#f87171' : '#38bdf8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`Terisi: ${h.used}/${h.maxCap}`, 802, hy + 51);
+  });
+
+  // --------------------------------------------------------------------------
+  // RENDER KORBAN (URUTAN Y UNTUK OVERLAP NATURAL + ANIMASI SMOOTH)
+  // --------------------------------------------------------------------------
+  const sortedVictims = [...state.victims].sort((a, b) => a.y - b.y);
+  sortedVictims.forEach(v => {
+    if (v.evacuated) return;
+    v.x += (v.targetX - v.x) * Math.min(1, dt * 8);
+    v.y += (v.targetY - v.y) * Math.min(1, dt * 8);
+    drawVictimCharacter(ctx, v, state.selectedId === v.id, state.hoveredId === v.id, nowSec);
+  });
+
+  // Personel EMT & SAR
+  state.responders.forEach(r => {
+    r.x += (r.targetX - r.x) * Math.min(1, dt * 7);
+    r.y += (r.targetY - r.y) * Math.min(1, dt * 7);
+    drawResponderCharacter(ctx, r);
+  });
+
+  ctx.restore();
+}
+
+// ============================================================================
+// MODAL BRIEFING & LOOP
+// ============================================================================
+function openBriefingModal() {
+  const modal = document.getElementById('modal-card');
+  modal.innerHTML = `
+    <button class="btn-modal-close" title="Tutup (Esc)" onclick="closeModal()">✕</button>
+    <h2>Alur Operasi EMT Post Triage — Skenario 1.1: Longsor</h2>
+    <p>Simulasi mengikuti alur komando lapangan <strong>WHO EMT / BNPB / Kemenkes</strong> (12 korban, mode <strong>Turn-Based</strong>):</p>
+
+    <h3>4 Tahap Alur Pasien di Pos Medis</h3>
+    <ul>
+      <li><strong>1. Sektor Bencana (Kiri):</strong> Korban ditemukan tanpa tag warna. Gunakan <em>Global Sort</em> (memanggil pasien berjalan) atau <em>Sisir SAR</em> untuk mengevakuasi korban ke pintu pos.</li>
+      <li><strong>2. Pos Triase Depan (Tengah-Kiri):</strong> Tap korban untuk membawanya ke meja triase depan. Lakukan <em>Primary Survey</em> dan tindakan penyelamat nyawa (<em>LSI</em>), lalu <strong>tetapkan Tag Warna</strong>.</li>
+      <li><strong>3. Bay Perawatan EMT (Tengah-Kanan):</strong> Begitu Tag dipasang, pasien otomatis masuk ke <strong>Bay Merah, Bay Kuning, Bay Hijau, atau Area Hitam</strong> sesuai tag-nya.</li>
+      <li><strong>4. Disposisi RS (Kanan):</strong> Dari Bay Perawatan masing-masing, kirim pasien ke fasilitas rujukan sesuai kompetensi & kapasitas tempat tidur.</li>
+    </ul>
+
+    <h3>Pilih Protokol Triase</h3>
+    <div class="proto-grid">
+      <div class="proto-card ${state.protocol==='SALT'?'selected':''}" id="opt-salt" onclick="pickProtocol('SALT')">
+        <strong>SALT (Rekomendasi Utama)</strong>
+        <span>Sort → Assess → Lifesaving Interventions (turniket, airway, needle decompression) → Transport.</span>
+      </div>
+      <div class="proto-card ${state.protocol==='START'?'selected':''}" id="opt-start" onclick="pickProtocol('START')">
+        <strong>START (Cepat)</strong>
+        <span>Simple Triage and Rapid Treatment (Jalan → Napas → Perfusi → Mental).</span>
+      </div>
+    </div>
+
+    <button class="btn-primary-wide" onclick="closeModal()">${state.started ? 'Lanjutkan Simulasi' : 'Mulai Operasi EMT Post Triage'}</button>
+  `;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+}
+
+function pickProtocol(p) {
+  state.protocol = p;
+  document.getElementById('opt-salt').classList.toggle('selected', p === 'SALT');
+  document.getElementById('opt-start').classList.toggle('selected', p === 'START');
+  renderAll();
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+  if (!state.started) {
+    state.started = true;
+    addLog(`EMT Post Triage aktif (Turn-Based). Protokol: ${state.protocol} + JumpSTART.`, 'good');
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+let lastTs = performance.now();
+function loop(now) {
+  const dt = (now - lastTs) / 1000;
+  lastTs = now;
+
+  if (state.started && !state.ended && state.timeMode === 'realtime') {
+    state.accumMs += dt * 1000;
+    if (state.accumMs >= 10000) {
+      state.accumMs = 0;
+      advanceMinute(1);
+    }
+  }
+
+  drawMap(dt, now);
+  requestAnimationFrame(loop);
+}
+
+// BOOT
+initVictims();
+setTimeMode('turn');
+openBriefingModal();
+renderAll();
+renderLogs();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
