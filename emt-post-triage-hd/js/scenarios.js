@@ -10,36 +10,37 @@
    Zone 4 (Evacuation Point): x 1050..1260
    ========================================================================== */
 (function () {
-  window.LOGICAL_W = 1280;
+  window.LOGICAL_W = 1540;
   window.LOGICAL_H = 720;
   window.MAX_MINUTES = 30;
   window.INITIAL_LSI_SUPPLIES = 6;
 
-  // Slot coordinates in Zone 3 (Treatment Bays) for each triage color
+  // Slot coordinates in Zone 3 (Wide Treatment Bays: x 746..1250)
   window.BAY_SLOTS = {
     red: [
-      { x: 705, y: 230 }, { x: 705, y: 315 },
-      { x: 795, y: 230 }, { x: 795, y: 315 },
-      { x: 750, y: 385 }
+      { x: 830, y: 225 }, { x: 830, y: 315 },
+      { x: 942, y: 225 }, { x: 942, y: 315 },
+      { x: 886, y: 388 }
     ],
     yellow: [
-      { x: 895, y: 230 }, { x: 895, y: 315 },
-      { x: 975, y: 230 }, { x: 975, y: 315 }
+      { x: 1076, y: 225 }, { x: 1076, y: 315 },
+      { x: 1184, y: 225 }, { x: 1184, y: 315 }
     ],
     green: [
-      { x: 690, y: 515 }, { x: 755, y: 515 },
-      { x: 700, y: 610 }, { x: 770, y: 610 }
+      { x: 822, y: 520 }, { x: 906, y: 520 },
+      { x: 835, y: 615 }, { x: 924, y: 615 }
     ],
     black: [
-      { x: 905, y: 525 }, { x: 975, y: 525 },
-      { x: 935, y: 615 }
+      { x: 1084, y: 528 }, { x: 1184, y: 528 },
+      { x: 1134, y: 620 }
     ]
   };
 
+  // Spacious Zone 2 Triage Gate slots (x 456..730, well below tent & signboard)
   window.GATE_SLOTS = [
-    { x: 462, y: 418 }, { x: 548, y: 432 },
-    { x: 462, y: 508 }, { x: 548, y: 522 },
-    { x: 462, y: 595 }, { x: 548, y: 604 }
+    { x: 540, y: 425 }, { x: 658, y: 440 },
+    { x: 540, y: 518 }, { x: 658, y: 532 },
+    { x: 540, y: 604 }, { x: 658, y: 614 }
   ];
 
   window.SCENARIOS = [

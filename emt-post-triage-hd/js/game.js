@@ -1,11 +1,11 @@
 /* ==========================================================================
-   EMT Post Triage HD — Core Clinical Simulation & Full-Viewport Controller
+   EMT Post Triage HD — Core Clinical Engine + Right Quick Rail + Auto-Hide
    Features:
-   - Full-viewport battlefield with smooth Camera Zoom/Pan & Zone Presets
-   - Slide-over / Pop-up Left Drawer (Roster, Hospitals, Radio Log)
-   - Slide-over / Pop-up Right Drawer (Clinical Monitor, ECG, LSI, Tags, Evac)
-   - Slim bottom quick-select strip for all 12 casualties
-   - All v8 WHO EMT clinical mechanics across 3 scenarios
+   - Wide 1540x720 battlefield with spacious 4 EMT zones
+   - Permanent Right Quick-Action Rail (1-click Survey, LSI, Tags, Rujuk, Time)
+   - Intuitive Hover Auto-Hide on Right Clinical Monitor Drawer (glides away
+     automatically when mouse moves back to the battlefield; Pin option included!)
+   - Live animated LSI clinical procedures (Pneumo, Pelvic Binder, TQ, Airway)
    ========================================================================== */
 (function () {
   const AUDIO = window.TACTICAL_AUDIO;
@@ -36,26 +36,27 @@
     victims: [],
     leftDrawerOpen: false,
     rightDrawerOpen: false,
+    rightPinned: false, // Default false = Auto-Hide when mouse moves to battlefield!
     leftTab: 'roster'
   };
 
-  // Interactive Camera State (logical center 640, 360 at 1.0x)
+  // Interactive Camera State (wide logical center 770, 360 at 1.0x)
   const cam = {
     zoom: 1.0,
     targetZoom: 1.0,
-    cx: 640,
+    cx: 770,
     cy: 360,
-    targetCx: 640,
+    targetCx: 770,
     targetCy: 360,
     preset: 'all'
   };
 
   const CAMERA_PRESETS = {
-    all:    { zoom: 1.0,  cx: 640,  cy: 360 },
-    impact: { zoom: 1.65, cx: 215,  cy: 430 },
-    triage: { zoom: 1.65, cx: 498,  cy: 380 },
-    bay:    { zoom: 1.50, cx: 828,  cy: 365 },
-    evac:   { zoom: 1.65, cx: 1140, cy: 365 }
+    all:    { zoom: 1.0,  cx: 770,  cy: 360 },
+    impact: { zoom: 1.65, cx: 245,  cy: 430 },
+    triage: { zoom: 1.65, cx: 593,  cy: 385 },
+    bay:    { zoom: 1.50, cx: 998,  cy: 365 },
+    evac:   { zoom: 1.65, cx: 1385, cy: 365 }
   };
 
   function computeTruthTag(v) {
@@ -73,6 +74,16 @@
       if (v.mental === 'pain' || v.mental === 'unresponsive') return 'red';
       return 'yellow';
     }
+  }
+
+  function detectLsiKind(v) {
+    if (!v.lsiNeeded) return null;
+    if (v.lsiNeeded === 'chest') return 'chest';
+    if (v.lsiNeeded === 'airway') return 'airway';
+    const lbl = (v.lsiLabel || '').toLowerCase();
+    if (lbl.includes('pelvis') || lbl.includes('pelvic')) return 'pelvic';
+    if (lbl.includes('kepala') || lbl.includes('collar')) return 'head';
+    return 'tourniquet';
   }
 
   function initScenario(idx = 0) {
@@ -94,40 +105,45 @@
 
     state.hospitals = sc.hospitals.map(h => ({ ...h, used: 0 }));
     state.ambulances = [
-      { id: 1, name: 'Ambulans EMT-1', status: 'ready', destName: '', returnIn: 0, animX: 1164 },
-      { id: 2, name: 'Ambulans Bantuan', status: 'ready', destName: '', returnIn: 0, animX: 1164 }
+      { id: 1, name: 'Ambulans EMT-1', status: 'ready', destName: '', returnIn: 0, animX: 1402 },
+      { id: 2, name: 'Ambulans Bantuan', status: 'ready', destName: '', returnIn: 0, animX: 1402 }
     ];
 
     state.responders = [
-      { id: 'nakes_h', role: 'NAKES', variant: 'hijab',    x: 422, y: 425, targetX: 422, targetY: 425, kneeling: false, facing: 1, animOffset: 0.2 },
-      { id: 'nakes_f', role: 'NAKES', variant: 'ponytail', x: 562, y: 495, targetX: 562, targetY: 495, kneeling: false, facing: -1, animOffset: 0.7 },
-      { id: 'nakes_m', role: 'NAKES', variant: 'male',     x: 755, y: 270, targetX: 755, targetY: 270, kneeling: false, facing: 1, animOffset: 1.1 },
-      { id: 'sar_1',   role: 'SAR',   variant: 'sar',      x: 342, y: 400, targetX: 342, targetY: 400, kneeling: false, facing: -1, carryingStretcher: false, animOffset: 0.4 },
-      { id: 'sar_2',   role: 'SAR',   variant: 'sar',      x: 1102, y: 184, targetX: 1102, targetY: 184, kneeling: false, facing: -1, carryingStretcher: true, animOffset: 0.9 }
+      { id: 'nakes_h', role: 'NAKES', variant: 'hijab',    x: 495,  y: 430, targetX: 495,  targetY: 430, kneeling: false, facing: 1, animOffset: 0.2 },
+      { id: 'nakes_f', role: 'NAKES', variant: 'ponytail', x: 695,  y: 500, targetX: 695,  targetY: 500, kneeling: false, facing: -1, animOffset: 0.7 },
+      { id: 'nakes_m', role: 'NAKES', variant: 'male',     x: 886,  y: 270, targetX: 886,  targetY: 270, kneeling: false, facing: 1, animOffset: 1.1 },
+      { id: 'sar_1',   role: 'SAR',   variant: 'sar',      x: 404,  y: 400, targetX: 404,  targetY: 400, kneeling: false, facing: -1, carryingStretcher: false, animOffset: 0.4 },
+      { id: 'sar_2',   role: 'SAR',   variant: 'sar',      x: 1344, y: 184, targetX: 1344, targetY: 184, kneeling: false, facing: -1, carryingStretcher: true, animOffset: 0.9 }
     ];
 
-    state.victims = sc.victims.map((v, i) => ({
-      ...v,
-      x: v.x + Math.round((Math.random() - 0.5) * 10),
-      y: v.y + Math.round((Math.random() - 0.5) * 8),
-      targetX: v.x,
-      targetY: v.y,
-      facing: (i % 2 === 0) ? 1 : -1,
-      breathPhase: Math.random() * Math.PI * 2,
-      stage: 'impact',
-      truthTag: computeTruthTag(v),
-      playerTag: null,
-      sarGuessTag: null,
-      assessed: { walk: false, resp: false, perf: false, mental: false },
-      lsiDone: false,
-      currentBreathing: v.breathing,
-      evacuated: false,
-      evacDest: null,
-      dead: false,
-      elapsedInState: 0,
-      escalated: false
-    }));
-    state.victims.forEach(v => { v.targetX = v.x; v.targetY = v.y; });
+    // Spread victims smoothly across the wider 426px Zone 1 (x * 1.16)
+    state.victims = sc.victims.map((v, i) => {
+      const wx = Math.min(410, Math.max(55, Math.round(v.x * 1.16) + Math.round((Math.random() - 0.5) * 10)));
+      const wy = v.y + Math.round((Math.random() - 0.5) * 8);
+      return {
+        ...v,
+        x: wx,
+        y: wy,
+        targetX: wx,
+        targetY: wy,
+        facing: (i % 2 === 0) ? 1 : -1,
+        breathPhase: Math.random() * Math.PI * 2,
+        stage: 'impact',
+        truthTag: computeTruthTag(v),
+        lsiKind: detectLsiKind(v),
+        playerTag: null,
+        sarGuessTag: null,
+        assessed: { walk: false, resp: false, perf: false, mental: false },
+        lsiDone: false,
+        currentBreathing: v.breathing,
+        evacuated: false,
+        evacDest: null,
+        dead: false,
+        elapsedInState: 0,
+        escalated: false
+      };
+    });
 
     ['btn-global-sort', 'btn-global-sort-drawer', 'btn-sar-sweep', 'btn-sar-sweep-drawer'].forEach(id => {
       const el = document.getElementById(id);
@@ -143,7 +159,7 @@
     closeLeftDrawer();
     closeRightDrawer();
 
-    addLog(`Skenario aktif: ${sc.title}. Klik korban di peta (atau bar bawah) untuk membuka Monitor Klinis!`, 'info');
+    addLog(`Skenario aktif: ${sc.title}. Klik korban atau gunakan Quick Rail di kanan — pop-up otomatis menyingkir saat mouse kembali ke peta!`, 'info');
     renderAll();
   }
 
@@ -156,7 +172,6 @@
     state.logs.push({ time: mStr, msg, type });
     if (state.logs.length > 60) state.logs.shift();
 
-    // Update top floating radio ticker
     const ticker = document.getElementById('radio-ticker');
     const rtTxt = document.getElementById('rt-latest');
     if (ticker && rtTxt) {
@@ -181,13 +196,47 @@
   }
 
   // ==========================================================================
-  // DRAWER & CAMERA CONTROLS (UNOBSTRUCTED FULL-VIEWPORT UX)
+  // DRAWERS, AUTO-HIDE HOVER BEHAVIOR & CAMERA PRESETS
   // ==========================================================================
+  let autoHideTimer = null;
+  let pointerInRightZone = false;
+
+  function cancelAutoHide() {
+    if (autoHideTimer) {
+      clearTimeout(autoHideTimer);
+      autoHideTimer = null;
+    }
+  }
+
+  function scheduleAutoHide(delayMs = 340) {
+    cancelAutoHide();
+    if (state.rightPinned || !state.rightDrawerOpen) return;
+    autoHideTimer = setTimeout(() => {
+      if (!pointerInRightZone && !state.rightPinned && state.rightDrawerOpen) {
+        closeRightDrawer();
+      }
+    }, delayMs);
+  }
+
   function syncDrawerUI() {
     document.getElementById('drawer-left').classList.toggle('open', state.leftDrawerOpen);
     document.getElementById('drawer-right').classList.toggle('open', state.rightDrawerOpen);
-    document.getElementById('btn-toggle-roster').classList.toggle('open', state.leftDrawerOpen);
-    document.getElementById('btn-toggle-inspector').classList.toggle('open', state.rightDrawerOpen);
+    const bRos = document.getElementById('btn-toggle-roster');
+    if (bRos) bRos.classList.toggle('open', state.leftDrawerOpen);
+    const bIns = document.getElementById('btn-toggle-inspector');
+    if (bIns) bIns.classList.toggle('open', state.rightDrawerOpen);
+    const bPin = document.getElementById('btn-pin-right');
+    if (bPin) {
+      bPin.classList.toggle('pinned', state.rightPinned);
+      bPin.textContent = state.rightPinned ? '📌 Pinned' : '📌 Auto';
+    }
+  }
+
+  function toggleRightPin() {
+    AUDIO.click();
+    state.rightPinned = !state.rightPinned;
+    if (state.rightPinned) cancelAutoHide();
+    syncDrawerUI();
   }
 
   function toggleLeftDrawer() {
@@ -205,16 +254,64 @@
     AUDIO.click();
     state.rightDrawerOpen = !state.rightDrawerOpen;
     if (state.rightDrawerOpen && window.innerWidth <= 820) state.leftDrawerOpen = false;
+    cancelAutoHide();
     syncDrawerUI();
   }
   function openRightDrawer() {
     state.rightDrawerOpen = true;
     if (window.innerWidth <= 820) state.leftDrawerOpen = false;
+    cancelAutoHide();
     syncDrawerUI();
   }
   function closeRightDrawer() {
+    cancelAutoHide();
     state.rightDrawerOpen = false;
     syncDrawerUI();
+  }
+
+  // Intuitive mouse hover auto-hide: move mouse back to battlefield -> pop-up smoothly glides away!
+  const rightDrawerEl = document.getElementById('drawer-right');
+  const quickRailEl = document.getElementById('quick-rail');
+  const railMonitorBtn = document.getElementById('btn-toggle-inspector');
+  const railSelBadge = document.getElementById('rail-sel-badge');
+  const canvasStageHover = document.getElementById('canvas-stage');
+
+  [rightDrawerEl, quickRailEl].forEach(el => {
+    if (!el) return;
+    el.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      pointerInRightZone = true;
+      cancelAutoHide();
+    });
+    el.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      pointerInRightZone = false;
+      scheduleAutoHide(320);
+    });
+  });
+
+  // Hovering over the Monitor button or Patient Badge on Right Rail glides open the inspector!
+  [railMonitorBtn, railSelBadge].forEach(el => {
+    if (!el) return;
+    el.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      pointerInRightZone = true;
+      cancelAutoHide();
+      if (!state.rightDrawerOpen && state.started) {
+        openRightDrawer();
+      }
+    });
+  });
+
+  // Moving mouse directly onto the battlefield canvas immediately cues smooth auto-hide!
+  if (canvasStageHover) {
+    canvasStageHover.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      pointerInRightZone = false;
+      if (state.rightDrawerOpen && !state.rightPinned) {
+        scheduleAutoHide(240);
+      }
+    });
   }
 
   function switchLeftTab(tab) {
@@ -242,7 +339,7 @@
     cam.preset = 'custom';
     cam.targetZoom = Math.max(1.0, Math.min(2.25, +(cam.targetZoom + delta).toFixed(2)));
     if (cam.targetZoom <= 1.01) {
-      cam.targetCx = 640;
+      cam.targetCx = 770;
       cam.targetCy = 360;
       cam.preset = 'all';
     }
@@ -266,20 +363,30 @@
     if (next) selectVictim(next.id, true);
   }
 
+  function quickEvacPrompt() {
+    const v = getSelected();
+    if (!v || v.evacuated || v.dead) return;
+    openRightDrawer();
+    setTimeout(() => {
+      const box = document.getElementById('inspector-scroll');
+      if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    }, 60);
+  }
+
   // ==========================================================================
-  // PHYSICAL MOVEMENT ACROSS 4 EMT ZONES
+  // PHYSICAL MOVEMENT ACROSS 4 WIDE EMT ZONES
   // ==========================================================================
   function bringVictimToTriageGate(v) {
     if (!v || v.evacuated || v.dead || v.stage !== 'impact') return;
     v.stage = 'gate';
     const gateCount = state.victims.filter(x => x.stage === 'gate' && !x.evacuated && !x.dead).length;
     const slot = window.GATE_SLOTS[(gateCount - 1) % window.GATE_SLOTS.length];
-    v.targetX = slot.x + ((gateCount > 6) ? 14 : 0);
+    v.targetX = slot.x + ((gateCount > 6) ? 16 : 0);
     v.targetY = slot.y + ((gateCount > 6) ? 12 : 0);
 
     const sar = state.responders[3];
     sar.carryingStretcher = !v.canWalk;
-    sar.targetX = v.targetX - 44;
+    sar.targetX = v.targetX - 50;
     sar.targetY = v.targetY + 8;
     sar.kneeling = false;
   }
@@ -293,13 +400,13 @@
     v.targetY = slot.y;
 
     const bayMedic = state.responders[2];
-    bayMedic.targetX = slot.x - 40;
+    bayMedic.targetX = slot.x - 46;
     bayMedic.targetY = slot.y + 8;
     bayMedic.kneeling = (color === 'red' || color === 'yellow');
   }
 
   // ==========================================================================
-  // PLAYER ACTIONS
+  // PLAYER CLINICAL ACTIONS
   // ==========================================================================
   function setTimeMode(mode) {
     AUDIO.click();
@@ -374,7 +481,7 @@
 
     const sar = state.responders[3];
     sar.carryingStretcher = false;
-    sar.targetX = 160;
+    sar.targetX = 195;
     sar.targetY = 480;
     sar.kneeling = true;
 
@@ -398,8 +505,8 @@
     });
     const sar = state.responders[3];
     sar.carryingStretcher = true;
-    sar.targetX = 398;
-    sar.targetY = 420;
+    sar.targetX = 475;
+    sar.targetY = 435;
     sar.kneeling = false;
     AUDIO.warn();
     addLog(`🦺 Tim SAR membawa ${count} korban ke Pos Triage (label estimasi SAR terpasang — WAJIB verifikasi Nakes!).`, 'warn');
@@ -417,13 +524,13 @@
       }
       if (v.stage === 'gate') {
         const medH = state.responders[0];
-        medH.targetX = v.targetX - 44;
+        medH.targetX = v.targetX - 48;
         medH.targetY = v.targetY + 6;
         medH.kneeling = !v.canWalk;
         medH.facing = 1;
       } else if (v.stage === 'bay') {
         const medM = state.responders[2];
-        medM.targetX = v.targetX - 42;
+        medM.targetX = v.targetX - 46;
         medM.targetY = v.targetY + 6;
         medM.kneeling = !v.canWalk;
         medM.facing = 1;
@@ -484,7 +591,7 @@
 
   function performLSI() {
     const v = getSelected();
-    if (!v || v.lsiDone || state.ended) return;
+    if (!v || !v.lsiNeeded || v.lsiDone || v.evacuated || v.dead || state.ended) return;
 
     if (v.lsiNeeded !== 'airway' && state.supplies <= 0) {
       AUDIO.warn();
@@ -492,24 +599,36 @@
       return;
     }
 
+    if (v.stage === 'impact') bringVictimToTriageGate(v);
+    // Send Nakes right beside the patient kneeling to perform the animated LSI!
+    const medic = v.stage === 'bay' ? state.responders[2] : state.responders[0];
+    medic.targetX = v.targetX - 46;
+    medic.targetY = v.targetY + 6;
+    medic.kneeling = true;
+    medic.facing = 1;
+
     v.lsiDone = true;
     if (v.lsiNeeded !== 'airway') state.supplies--;
 
+    const kind = v.lsiKind || detectLsiKind(v);
+
     if (v.lsiNeeded === 'airway') {
       v.assessed.resp = true;
-      if (v.obstructed || v.rescueBreathsWork) {
+      const ok = !!(v.obstructed || v.rescueBreathsWork);
+      RENDERER.startProcedureAnim(v.id, 'airway', v.lsiLabel, ok);
+      if (ok) {
         v.currentBreathing = true;
         v.rr = v.isChild ? 26 : 22;
         v.spo2 = 95;
         v.redTimer += 10;
         AUDIO.lsiOk();
         addLog(`LSI #${v.id}: Jalan napas dibuka${v.isChild ? ' + 5 napas buatan (JumpSTART)' : ''} → KEMBALI BERNAPAS! (+10 mnt)`, 'good');
-        RENDERER.spawnPopup(v.x, v.y - 70, 'NAPAS KEMBALI! +10m', '#4ade80');
-        RENDERER.spawnSparkle(v.x, v.y - 24, '#4ade80', 12);
+        RENDERER.spawnPopup(v.x, v.y - 108, 'NAPAS KEMBALI! +10m', '#4ade80');
+        RENDERER.spawnSparkle(v.x, v.y - 24, '#4ade80', 14);
       } else {
         AUDIO.warn();
         addLog(`LSI #${v.id}: Jalan napas dibuka, tetap apnea tanpa nadi (0 DECEASED / HITAM).`, 'danger');
-        RENDERER.spawnPopup(v.x, v.y - 70, 'TETAP APNEA (HITAM)', '#94a3b8');
+        RENDERER.spawnPopup(v.x, v.y - 108, 'TETAP APNEA (HITAM)', '#94a3b8');
       }
     } else if (v.lsiNeeded === 'hemorrhage') {
       v.redTimer += 10;
@@ -517,17 +636,19 @@
       v.crt = 2.0;
       v.spo2 = Math.min(97, v.spo2 + 5);
       AUDIO.lsiOk();
+      RENDERER.startProcedureAnim(v.id, kind, v.lsiLabel, true);
       addLog(`LSI #${v.id}: ${v.lsiLabel} berhasil — perdarahan terkontrol (+10 mnt waktu bertahan).`, 'good');
-      RENDERER.spawnPopup(v.x, v.y - 70, 'LSI OK! +10m', '#4ade80');
-      RENDERER.spawnSparkle(v.x, v.y - 24, '#facc15', 12);
+      RENDERER.spawnPopup(v.x, v.y - 108, 'LSI OK! +10m', '#4ade80');
+      RENDERER.spawnSparkle(v.x, v.y - 24, '#facc15', 14);
     } else if (v.lsiNeeded === 'chest') {
       v.rr = 24;
       v.spo2 = 96;
       v.redTimer += 10;
       AUDIO.lsiOk();
+      RENDERER.startProcedureAnim(v.id, 'chest', v.lsiLabel, true);
       addLog(`LSI #${v.id}: ${v.lsiLabel} berhasil — desis udara keluar, distres napas mereda (+10 mnt).`, 'good');
-      RENDERER.spawnPopup(v.x, v.y - 70, 'DEKOMPRESI OK! +10m', '#4ade80');
-      RENDERER.spawnSparkle(v.x, v.y - 24, '#38bdf8', 12);
+      RENDERER.spawnPopup(v.x, v.y - 108, 'DEKOMPRESI OK! +10m', '#38bdf8');
+      RENDERER.spawnSparkle(v.x, v.y - 24, '#38bdf8', 14);
     }
 
     advanceMinute(1);
@@ -596,7 +717,7 @@
     amb.returnIn = dest.travelMin;
 
     addLog(`🚑 ${amb.name} berangkat membawa #${v.id} → ${dest.short} (kembali ${dest.travelMin} mnt).`, 'info');
-    RENDERER.spawnPopup(1164, amb.id === 1 ? 215 : 355, `🚑 #${v.id} EVAK!`, '#38bdf8');
+    RENDERER.spawnPopup(1402, amb.id === 1 ? 215 : 355, `🚑 #${v.id} EVAK!`, '#38bdf8');
     selectNextActiveVictim();
     checkEndCondition();
     renderAll();
@@ -623,7 +744,7 @@
             a.destName = '';
             AUDIO.tag();
             addLog(`🚑 ${a.name} kembali siap di Evacuation Point.`, 'good');
-            RENDERER.spawnPopup(1164, a.id === 1 ? 225 : 365, 'AMBULANS SIAP!', '#4ade80');
+            RENDERER.spawnPopup(1402, a.id === 1 ? 225 : 365, 'AMBULANS SIAP!', '#4ade80');
           }
         }
       });
@@ -789,7 +910,7 @@
   }
 
   // ==========================================================================
-  // UI RENDERERS (HUD, BOTTOM STRIP, LEFT DRAWER, RIGHT INSPECTOR)
+  // UI RENDERERS (HUD, QUICK RAIL, BOTTOM STRIP, LEFT & RIGHT DRAWERS)
   // ==========================================================================
   function renderAll() {
     document.getElementById('hud-proto').innerHTML = `<span>${state.protocol}</span>`;
@@ -812,9 +933,44 @@
     const remCnt = state.victims.filter(v => !v.evacuated && !v.dead).length;
     document.getElementById('rem-counter').textContent = `${remCnt} aktif`;
 
+    renderQuickRail();
     renderBottomStrip();
     renderLeftDrawer();
     renderRightInspector();
+  }
+
+  function renderQuickRail() {
+    const v = getSelected();
+    const badge = document.getElementById('rail-sel-badge');
+    const idEl = document.getElementById('rail-sel-id');
+    const tagEl = document.getElementById('rail-sel-tag');
+    const survBtn = document.getElementById('rail-btn-survey');
+    const lsiBtn = document.getElementById('rail-btn-lsi');
+    const evacBtn = document.getElementById('rail-btn-evac');
+
+    if (!v) return;
+    const isActive = !v.evacuated && !v.dead && !state.ended;
+    idEl.textContent = `#${v.id}${v.isChild ? 'A' : ''}`;
+    tagEl.textContent = v.evacuated ? 'EVAK ✓' : (v.dead ? 'MATI' : (v.playerTag ? v.playerTag.toUpperCase() : 'BELUM'));
+    badge.className = 'rail-sel-badge' + (v.playerTag ? ` tag-${v.playerTag}` : '');
+
+    const allAssessed = v.assessed.walk && (v.canWalk || (v.assessed.resp && (!v.currentBreathing || (v.assessed.perf && v.assessed.mental))));
+    survBtn.disabled = !isActive || allAssessed;
+
+    const canLsi = isActive && !!v.lsiNeeded && !v.lsiDone && (v.assessed.resp || state.protocol === 'SALT');
+    lsiBtn.disabled = !canLsi;
+    lsiBtn.classList.toggle('ready', canLsi);
+    lsiBtn.title = canLsi ? `LSI: ${v.lsiLabel}` : 'Tidak ada LSI aktif untuk pasien ini';
+
+    ['red', 'yellow', 'green', 'black'].forEach(c => {
+      const b = document.getElementById(`rtag-${c}`);
+      if (b) {
+        b.disabled = !isActive;
+        b.classList.toggle('active', v.playerTag === c);
+      }
+    });
+
+    evacBtn.disabled = !isActive || !v.playerTag;
   }
 
   function renderBottomStrip() {
@@ -1204,7 +1360,7 @@
     window._galleryCards = [];
     let html = `<button class="btn-modal-close" title="Tutup" onclick="closeModal()">✕</button>
       <h2>🎨 Galeri Animasi 16-Bit HD & Aset EMT</h2>
-      <p>Gunakan tombol <strong>1·Impact / 2·Triage / 3·Bay / 4·Evac</strong> atau scroll mouse di peta untuk melihat detail animasi karakter 16-bit dari dekat.</p>`;
+      <p>Saat kamu klik <strong>🧰 LSI</strong> pada pasien kritis, animasi prosedur klinis (Needle Thoracostomy, Pelvic Binder, CAT Tourniquet, C-Collar, & 5 Napas Buatan JumpSTART) akan tampil langsung di atas pasien pada medan bencana!</p>`;
 
     groups.forEach(gr => {
       html += `<h3>${gr.title}</h3><div class="gal-grid">`;
@@ -1258,7 +1414,7 @@
   let dragging = false;
   let dragMoved = false;
   let dragStartX = 0, dragStartY = 0;
-  let dragStartCx = 640, dragStartCy = 360;
+  let dragStartCx = 770, dragStartCy = 360;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -1291,7 +1447,7 @@
     }
 
     const pt = RENDERER.screenToLogical(e.clientX, e.clientY, canvas, cam);
-    let nearest = null, minDist = 54;
+    let nearest = null, minDist = 56;
     state.victims.forEach(v => {
       if (v.evacuated) return;
       const d = Math.hypot(v.x - pt.x, (v.y - 24) - pt.y);
@@ -1308,7 +1464,7 @@
     if (dragMoved || state.ended) return;
 
     const pt = RENDERER.screenToLogical(e.clientX, e.clientY, canvas, cam);
-    let nearest = null, minDist = 58;
+    let nearest = null, minDist = 60;
     state.victims.forEach(v => {
       if (v.evacuated) return;
       const d = Math.hypot(v.x - pt.x, (v.y - 24) - pt.y);
@@ -1318,7 +1474,6 @@
     if (nearest) {
       selectVictim(nearest.id, true);
     } else if (state.rightDrawerOpen || state.leftDrawerOpen) {
-      // Tap empty ground to dismiss drawers & enjoy unobstructed full view!
       closeRightDrawer();
       closeLeftDrawer();
     }
@@ -1330,7 +1485,7 @@
     const before = RENDERER.screenToLogical(e.clientX, e.clientY, canvas, cam);
     cam.targetZoom = Math.max(1.0, Math.min(2.25, +(cam.targetZoom + step).toFixed(2)));
     if (cam.targetZoom <= 1.01) {
-      cam.targetCx = 640;
+      cam.targetCx = 770;
       cam.targetCy = 360;
       cam.preset = 'all';
     } else {
@@ -1341,7 +1496,6 @@
     updateCamBarUI();
   }, { passive: false });
 
-  // Keyboard Escape closes open drawers or modal
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!document.getElementById('modal-backdrop').classList.contains('hidden') && state.started) {
@@ -1410,7 +1564,10 @@
     toggleLeftDrawer,
     closeLeftDrawer,
     toggleRightDrawer,
+    openRightDrawer,
     closeRightDrawer,
+    toggleRightPin,
+    quickEvacPrompt,
     switchLeftTab,
     setCameraPreset,
     adjustZoom
