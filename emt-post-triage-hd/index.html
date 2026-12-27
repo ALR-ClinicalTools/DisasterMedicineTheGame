@@ -9,7 +9,7 @@
 </head>
 <body>
 <div id="app">
-  <!-- TOP COMMAND HUD -->
+  <!-- SLIM TOP COMMAND HUD -->
   <header id="hud">
     <div class="hud-group">
       <div class="hud-title">
@@ -17,75 +17,112 @@
         <span>EMT TRIAGE</span>
         <span class="hud-badge-hd">HD 16-BIT</span>
       </div>
-      <div class="pill mode-tb" id="hud-mode">Mode: <span>TURN</span></div>
-      <div class="pill" id="hud-proto">Protokol: <span>SALT</span></div>
-      <div class="pill" id="hud-time">Waktu: <span>00</span>/30m</div>
-      <div class="pill" id="hud-amb">Amb: <span>2</span>/2</div>
-      <div class="pill" id="hud-stok">Kit: <span>6</span></div>
-      <div class="pill" id="hud-evac">Evak: <span>0</span>/12</div>
+      <button class="btn-hud scen-btn" onclick="openBriefingModal()" title="Pilih Skenario & Protokol">🗺 <span id="hud-scen-short">Gempa</span></button>
+      <div class="pill" id="hud-proto"><span>SALT</span></div>
+      <div class="pill" id="hud-time">⏱ <span>00</span>/30m</div>
+      <div class="pill" id="hud-amb">🚑 <span>2</span>/2</div>
+      <div class="pill" id="hud-stok">🧰 <span>6</span></div>
+      <div class="pill" id="hud-evac">✓ <span>0</span>/12</div>
     </div>
+
     <div class="hud-group">
-      <button class="btn-hud scen-btn" onclick="openBriefingModal()">🗺 Skenario</button>
-      <button class="btn-hud active" id="btn-mode-tb" onclick="setTimeMode('turn')">🎯 Turn</button>
-      <button class="btn-hud" id="btn-mode-rt" onclick="setTimeMode('realtime')">⏱ Real</button>
-      <button class="btn-hud turn-btn" id="btn-adv-1" onclick="advanceMinute(1)">+1m</button>
-      <button class="btn-hud turn-btn" id="btn-wait-evt" onclick="waitNextEvent()">⏭ Event</button>
-      <button class="btn-hud" onclick="openSpriteGallery()">🎨 Sprite</button>
-      <button class="btn-hud" id="btn-audio" onclick="toggleAudioMute()">🔊 SFX</button>
+      <button class="btn-hud cmd-pill" id="btn-global-sort" onclick="doGlobalSort()" title="Panggil Korban Berjalan (1 menit)">📢 Sort</button>
+      <button class="btn-hud cmd-pill" id="btn-sar-sweep" onclick="deploySarSweep()" title="Kerahkan Tim SAR ke Hot Zone (3 menit)">🦺 SAR</button>
+      <span class="hud-sep"></span>
+      <button class="btn-hud active" id="btn-mode-tb" onclick="setTimeMode('turn')" title="Mode Turn-Based">🎯 Turn</button>
+      <button class="btn-hud" id="btn-mode-rt" onclick="setTimeMode('realtime')" title="Mode Real-Time (10 detik/menit)">⏱ Real</button>
+      <button class="btn-hud turn-btn" id="btn-adv-1" onclick="advanceMinute(1)" title="Maju 1 menit">+1m</button>
+      <button class="btn-hud turn-btn" id="btn-wait-evt" onclick="waitNextEvent()" title="Lompat ke kedatangan Ambulans/SAR">⏭ Event</button>
+      <span class="hud-sep"></span>
+      <button class="btn-hud drawer-btn" id="btn-toggle-roster" onclick="toggleLeftDrawer()" title="Daftar Korban, RS & Log Radio">📋 Roster & RS</button>
+      <button class="btn-hud drawer-btn" id="btn-toggle-inspector" onclick="toggleRightDrawer()" title="Panel Pemeriksaan Pasien">🩺 Monitor</button>
+      <button class="btn-hud" onclick="openSpriteGallery()" title="Galeri Animasi 16-Bit">🎨</button>
+      <button class="btn-hud" id="btn-audio" onclick="toggleAudioMute()" title="Suara SFX">🔊</button>
       <button class="btn-hud report" id="btn-reopen-report" style="display:none" onclick="reopenReportModal()">📊 Rapor</button>
-      <button class="btn-hud" onclick="restartCurrentScenario()">↺ Reset</button>
+      <button class="btn-hud" onclick="restartCurrentScenario()" title="Ulangi Skenario">↺</button>
     </div>
   </header>
 
-  <!-- 3-COLUMN TACTICAL WORKSPACE (DESKTOP) / SPLIT VIEW (MOBILE) -->
-  <main id="workspace">
-    <!-- LEFT SIDEBAR: COMMANDS, VICTIM ROSTER & REFERRAL HOSPITALS -->
-    <aside class="sidebar left mob-hidden" id="panel-left">
-      <div class="sec-head">
-        <strong>KOMANDO & DAFTAR KORBAN</strong>
-        <span id="rem-counter">12 aktif</span>
-      </div>
-      <div class="cmd-bar">
-        <button class="btn-cmd" id="btn-global-sort" onclick="doGlobalSort()">📢 Global Sort<br><small style="font-weight:400;color:#94a3b8">(Panggil Jalan: 1')</small></button>
-        <button class="btn-cmd" id="btn-sar-sweep" onclick="deploySarSweep()">🦺 Sisir SAR<br><small style="font-weight:400;color:#94a3b8">(Evakuasi SAR: 3')</small></button>
-      </div>
-      <div id="roster-scroll"></div>
-      <div id="hosp-dock"></div>
-    </aside>
+  <!-- FULL-VIEWPORT BATTLEFIELD STAGE WITH FLOATING / SLIDE-OVER DRAWERS -->
+  <main id="stage-wrapper">
+    <!-- FULL-SCREEN 16-BIT CANVAS -->
+    <div id="canvas-stage">
+      <canvas id="mapCanvas"></canvas>
 
-    <!-- CENTER VIEWPORT: HD 16-BIT ANIMATED BATTLEFIELD + RADIO LOG DOCK -->
-    <section id="map-center">
-      <div id="turn-indicator">
-        <span class="ti-text" id="ti-text">🎯 ALUR EMT: 1) Sektor Bencana → 2) Pos Triage → 3) Bay Perawatan → 4) Evacuation Point</span>
-        <span class="ti-scen" id="ti-scen-label">SKENARIO 1 · GEMPA URBAN</span>
+      <!-- FLOATING TOP-LEFT COMPACT RADIO TICKER -->
+      <div id="radio-ticker" onclick="toggleLeftDrawer()" title="Klik untuk melihat riwayat log & kapasitas RS">
+        <span class="rt-dot"></span>
+        <span id="rt-latest">[00'] Unit Kedokteran Bencana siap. Klik korban di peta atau pilih dari bar bawah.</span>
       </div>
-      <div id="canvas-stage">
-        <canvas id="mapCanvas"></canvas>
+
+      <!-- FLOATING CAMERA & ZOOM PRESET CONTROLS (BOTTOM-LEFT) -->
+      <div id="cam-bar">
+        <button class="cam-btn active" id="cam-all" onclick="setCameraPreset('all')" title="Tampilkan Seluruh Medan (1x)">⊞ Semua</button>
+        <button class="cam-btn" id="cam-impact" onclick="setCameraPreset('impact')" title="Zoom ke Zona Bencana">1·Impact</button>
+        <button class="cam-btn" id="cam-triage" onclick="setCameraPreset('triage')" title="Zoom ke Tenda Pos Triage">2·Triage</button>
+        <button class="cam-btn" id="cam-bay" onclick="setCameraPreset('bay')" title="Zoom ke Bay Perawatan">3·Bay</button>
+        <button class="cam-btn" id="cam-evac" onclick="setCameraPreset('evac')" title="Zoom ke Evacuation Point">4·Evac</button>
+        <span class="cam-sep"></span>
+        <button class="cam-btn zoom-step" onclick="adjustZoom(-0.25)" title="Perkecil">−</button>
+        <span class="cam-zoom-lbl" id="cam-zoom-lbl">100%</span>
+        <button class="cam-btn zoom-step" onclick="adjustZoom(0.25)" title="Perbesar">+</button>
       </div>
-      <div id="log-dock">
-        <div class="log-dock-hdr">📻 LOG KOMANDO RADIO EMT</div>
+    </div>
+
+    <!-- SLIDE-OVER LEFT DRAWER: ROSTER, HOSPITAL SURGE & FULL RADIO LOG -->
+    <aside class="drawer drawer-left" id="drawer-left">
+      <div class="drawer-head">
+        <div>
+          <strong>📋 KOMANDO, KORBAN & RS</strong>
+          <span class="drawer-sub" id="rem-counter">12 aktif</span>
+        </div>
+        <button class="btn-close-drawer" onclick="closeLeftDrawer()" title="Tutup Panel">✕</button>
+      </div>
+
+      <div class="drawer-tabs">
+        <button class="dtab active" id="ltab-roster" onclick="switchLeftTab('roster')">👥 Korban (12)</button>
+        <button class="dtab" id="ltab-hosp" onclick="switchLeftTab('hosp')">🏥 RS & Log Radio</button>
+      </div>
+
+      <div class="drawer-body" id="left-tab-roster">
+        <div class="cmd-bar">
+          <button class="btn-cmd" id="btn-global-sort-drawer" onclick="doGlobalSort()">📢 Global Sort<br><small>(Panggil Jalan: 1')</small></button>
+          <button class="btn-cmd" id="btn-sar-sweep-drawer" onclick="deploySarSweep()">🦺 Sisir SAR<br><small>(Evakuasi SAR: 3')</small></button>
+        </div>
+        <div id="roster-scroll"></div>
+      </div>
+
+      <div class="drawer-body hidden" id="left-tab-hosp">
+        <div id="hosp-dock"></div>
+        <div class="log-section-hdr">📻 RIWAYAT LOG RADIO KOMANDO</div>
         <div id="log-overlay"></div>
       </div>
-    </section>
+    </aside>
 
-    <!-- MOBILE QUICK TAB BAR -->
-    <nav id="mobile-nav">
-      <button class="mob-tab active" id="mtab-inspect" onclick="switchMobilePanel('right')">🩺 Pos Triage & Disposisi</button>
-      <button class="mob-tab" id="mtab-roster" onclick="switchMobilePanel('left')">📋 Daftar Korban & RS</button>
-    </nav>
-
-    <!-- RIGHT SIDEBAR: PATIENT INSPECTOR, LIVE PORTRAIT & ECG -->
-    <aside class="sidebar right" id="panel-right">
-      <div class="sec-head">
-        <strong>POS TRIAGE & MONITOR KLINIS</strong>
-        <span style="font-size:10px;color:#38bdf8">[Tap Korban di Peta]</span>
+    <!-- SLIDE-OVER RIGHT DRAWER: PATIENT CLINICAL MONITOR & ACTIONS -->
+    <aside class="drawer drawer-right" id="drawer-right">
+      <div class="drawer-head">
+        <div>
+          <strong>🩺 POS TRIAGE & MONITOR KLINIS</strong>
+          <span class="drawer-sub" id="insp-sub">Pilih pasien di peta</span>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button class="btn-close-drawer" onclick="selectPrevNext(-1)" title="Korban Sebelumnya">◀</button>
+          <button class="btn-close-drawer" onclick="selectPrevNext(1)" title="Korban Berikutnya">▶</button>
+          <button class="btn-close-drawer" onclick="closeRightDrawer()" title="Tutup agar Peta Penuh">✕</button>
+        </div>
       </div>
       <div id="inspector-scroll"></div>
     </aside>
   </main>
+
+  <!-- SLIM BOTTOM QUICK-SELECT VICTIM STRIP -->
+  <footer id="bottom-strip">
+    <div id="victim-pills" aria-label="Pilih Cepat Korban"></div>
+  </footer>
 </div>
 
-<!-- MODAL BACKDROP -->
+<!-- MODAL BACKDROP (BRIEFING, AAR, SPRITE GALLERY) -->
 <div id="modal-backdrop" onclick="if(event.target===this && document.querySelector('.btn-modal-close')) closeModal()">
   <div id="modal-card"></div>
 </div>

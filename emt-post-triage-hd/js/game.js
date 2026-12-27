@@ -1,9 +1,11 @@
 /* ==========================================================================
-   EMT Post Triage HD — Core Clinical Simulation & Game Engine
-   Preserves and expands ALL v8 WHO EMT Post-Triage mechanics across
-   3 full disaster scenarios with SALT/START + JumpSTART, Turn-Based /
-   Real-Time modes, Training / Exam mode, SAR Bias, LSI Supplies,
-   Hospital Surge Capacity, Re-Triage, Minute-18 Hazards, and WHO AAR.
+   EMT Post Triage HD — Core Clinical Simulation & Full-Viewport Controller
+   Features:
+   - Full-viewport battlefield with smooth Camera Zoom/Pan & Zone Presets
+   - Slide-over / Pop-up Left Drawer (Roster, Hospitals, Radio Log)
+   - Slide-over / Pop-up Right Drawer (Clinical Monitor, ECG, LSI, Tags, Evac)
+   - Slim bottom quick-select strip for all 12 casualties
+   - All v8 WHO EMT clinical mechanics across 3 scenarios
    ========================================================================== */
 (function () {
   const AUDIO = window.TACTICAL_AUDIO;
@@ -13,9 +15,9 @@
     scenarioIdx: 0,
     scenario: null,
     started: false,
-    timeMode: 'turn',      // 'turn' | 'realtime'
-    examMode: false,       // false = Latihan (with hints), true = Ujian (no hints)
-    protocol: 'SALT',      // 'SALT' | 'START'
+    timeMode: 'turn',
+    examMode: false,
+    protocol: 'SALT',
     minute: 0,
     accumMs: 0,
     supplies: window.INITIAL_LSI_SUPPLIES,
@@ -31,7 +33,29 @@
     hospitals: [],
     ambulances: [],
     responders: [],
-    victims: []
+    victims: [],
+    leftDrawerOpen: false,
+    rightDrawerOpen: false,
+    leftTab: 'roster'
+  };
+
+  // Interactive Camera State (logical center 640, 360 at 1.0x)
+  const cam = {
+    zoom: 1.0,
+    targetZoom: 1.0,
+    cx: 640,
+    cy: 360,
+    targetCx: 640,
+    targetCy: 360,
+    preset: 'all'
+  };
+
+  const CAMERA_PRESETS = {
+    all:    { zoom: 1.0,  cx: 640,  cy: 360 },
+    impact: { zoom: 1.65, cx: 215,  cy: 430 },
+    triage: { zoom: 1.65, cx: 498,  cy: 380 },
+    bay:    { zoom: 1.50, cx: 828,  cy: 365 },
+    evac:   { zoom: 1.65, cx: 1140, cy: 365 }
   };
 
   function computeTruthTag(v) {
@@ -74,13 +98,12 @@
       { id: 2, name: 'Ambulans Bantuan', status: 'ready', destName: '', returnIn: 0, animX: 1164 }
     ];
 
-    // 5 animated responders (Hijab Nakes, Ponytail Nakes, Male Nakes, SAR Patrol, SAR Stretcher)
     state.responders = [
-      { id: 'nakes_h', role: 'NAKES', variant: 'hijab',    x: 424, y: 365, targetX: 424, targetY: 365, kneeling: false, facing: 1, animOffset: 0.2 },
-      { id: 'nakes_f', role: 'NAKES', variant: 'ponytail', x: 560, y: 455, targetX: 560, targetY: 455, kneeling: false, facing: -1, animOffset: 0.7 },
-      { id: 'nakes_m', role: 'NAKES', variant: 'male',     x: 755, y: 265, targetX: 755, targetY: 265, kneeling: false, facing: 1, animOffset: 1.1 },
-      { id: 'sar_1',   role: 'SAR',   variant: 'sar',      x: 345, y: 390, targetX: 345, targetY: 390, kneeling: false, facing: -1, carryingStretcher: false, animOffset: 0.4 },
-      { id: 'sar_2',   role: 'SAR',   variant: 'sar',      x: 1124, y: 170, targetX: 1124, targetY: 170, kneeling: false, facing: -1, carryingStretcher: true, animOffset: 0.9 }
+      { id: 'nakes_h', role: 'NAKES', variant: 'hijab',    x: 422, y: 425, targetX: 422, targetY: 425, kneeling: false, facing: 1, animOffset: 0.2 },
+      { id: 'nakes_f', role: 'NAKES', variant: 'ponytail', x: 562, y: 495, targetX: 562, targetY: 495, kneeling: false, facing: -1, animOffset: 0.7 },
+      { id: 'nakes_m', role: 'NAKES', variant: 'male',     x: 755, y: 270, targetX: 755, targetY: 270, kneeling: false, facing: 1, animOffset: 1.1 },
+      { id: 'sar_1',   role: 'SAR',   variant: 'sar',      x: 342, y: 400, targetX: 342, targetY: 400, kneeling: false, facing: -1, carryingStretcher: false, animOffset: 0.4 },
+      { id: 'sar_2',   role: 'SAR',   variant: 'sar',      x: 1102, y: 184, targetX: 1102, targetY: 184, kneeling: false, facing: -1, carryingStretcher: true, animOffset: 0.9 }
     ];
 
     state.victims = sc.victims.map((v, i) => ({
@@ -91,7 +114,7 @@
       targetY: v.y,
       facing: (i % 2 === 0) ? 1 : -1,
       breathPhase: Math.random() * Math.PI * 2,
-      stage: 'impact', // 'impact' -> 'gate' -> 'bay' -> 'evacuated'
+      stage: 'impact',
       truthTag: computeTruthTag(v),
       playerTag: null,
       sarGuessTag: null,
@@ -106,12 +129,21 @@
     }));
     state.victims.forEach(v => { v.targetX = v.x; v.targetY = v.y; });
 
-    document.getElementById('btn-global-sort').disabled = false;
-    document.getElementById('btn-sar-sweep').disabled = false;
+    ['btn-global-sort', 'btn-global-sort-drawer', 'btn-sar-sweep', 'btn-sar-sweep-drawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = false;
+    });
     document.getElementById('btn-reopen-report').style.display = 'none';
-    document.getElementById('ti-scen-label').textContent = sc.code;
 
-    addLog(`Skenario aktif: ${sc.title}. Klik korban di zona bahaya atau kerahkan Global Sort / Sisir SAR.`, 'info');
+    const shortNames = { earthquake: 'Gempa', tollroad: 'Jalan Tol', chemplant: 'Pabrik Kimia' };
+    const sn = document.getElementById('hud-scen-short');
+    if (sn) sn.textContent = shortNames[sc.id] || sc.title;
+
+    setCameraPreset('all', true);
+    closeLeftDrawer();
+    closeRightDrawer();
+
+    addLog(`Skenario aktif: ${sc.title}. Klik korban di peta (atau bar bawah) untuk membuka Monitor Klinis!`, 'info');
     renderAll();
   }
 
@@ -123,6 +155,14 @@
     const mStr = String(state.minute).padStart(2, '0');
     state.logs.push({ time: mStr, msg, type });
     if (state.logs.length > 60) state.logs.shift();
+
+    // Update top floating radio ticker
+    const ticker = document.getElementById('radio-ticker');
+    const rtTxt = document.getElementById('rt-latest');
+    if (ticker && rtTxt) {
+      ticker.className = type === 'info' ? '' : type;
+      rtTxt.textContent = `[${mStr}'] ${msg}`;
+    }
     renderLogs();
   }
 
@@ -141,6 +181,92 @@
   }
 
   // ==========================================================================
+  // DRAWER & CAMERA CONTROLS (UNOBSTRUCTED FULL-VIEWPORT UX)
+  // ==========================================================================
+  function syncDrawerUI() {
+    document.getElementById('drawer-left').classList.toggle('open', state.leftDrawerOpen);
+    document.getElementById('drawer-right').classList.toggle('open', state.rightDrawerOpen);
+    document.getElementById('btn-toggle-roster').classList.toggle('open', state.leftDrawerOpen);
+    document.getElementById('btn-toggle-inspector').classList.toggle('open', state.rightDrawerOpen);
+  }
+
+  function toggleLeftDrawer() {
+    AUDIO.click();
+    state.leftDrawerOpen = !state.leftDrawerOpen;
+    if (state.leftDrawerOpen && window.innerWidth <= 820) state.rightDrawerOpen = false;
+    syncDrawerUI();
+  }
+  function closeLeftDrawer() {
+    state.leftDrawerOpen = false;
+    syncDrawerUI();
+  }
+
+  function toggleRightDrawer() {
+    AUDIO.click();
+    state.rightDrawerOpen = !state.rightDrawerOpen;
+    if (state.rightDrawerOpen && window.innerWidth <= 820) state.leftDrawerOpen = false;
+    syncDrawerUI();
+  }
+  function openRightDrawer() {
+    state.rightDrawerOpen = true;
+    if (window.innerWidth <= 820) state.leftDrawerOpen = false;
+    syncDrawerUI();
+  }
+  function closeRightDrawer() {
+    state.rightDrawerOpen = false;
+    syncDrawerUI();
+  }
+
+  function switchLeftTab(tab) {
+    AUDIO.click();
+    state.leftTab = tab;
+    document.getElementById('ltab-roster').classList.toggle('active', tab === 'roster');
+    document.getElementById('ltab-hosp').classList.toggle('active', tab === 'hosp');
+    document.getElementById('left-tab-roster').classList.toggle('hidden', tab !== 'roster');
+    document.getElementById('left-tab-hosp').classList.toggle('hidden', tab !== 'hosp');
+  }
+
+  function setCameraPreset(name, silent = false) {
+    const p = CAMERA_PRESETS[name];
+    if (!p) return;
+    if (!silent) AUDIO.click();
+    cam.preset = name;
+    cam.targetZoom = p.zoom;
+    cam.targetCx = p.cx;
+    cam.targetCy = p.cy;
+    updateCamBarUI();
+  }
+
+  function adjustZoom(delta) {
+    AUDIO.click();
+    cam.preset = 'custom';
+    cam.targetZoom = Math.max(1.0, Math.min(2.25, +(cam.targetZoom + delta).toFixed(2)));
+    if (cam.targetZoom <= 1.01) {
+      cam.targetCx = 640;
+      cam.targetCy = 360;
+      cam.preset = 'all';
+    }
+    updateCamBarUI();
+  }
+
+  function updateCamBarUI() {
+    ['all', 'impact', 'triage', 'bay', 'evac'].forEach(k => {
+      const btn = document.getElementById(`cam-${k}`);
+      if (btn) btn.classList.toggle('active', cam.preset === k);
+    });
+    const lbl = document.getElementById('cam-zoom-lbl');
+    if (lbl) lbl.textContent = `${Math.round(cam.targetZoom * 100)}%`;
+  }
+
+  function selectPrevNext(dir) {
+    const active = state.victims.filter(v => !v.evacuated && !v.dead);
+    if (active.length === 0) return;
+    const idx = active.findIndex(v => v.id === state.selectedId);
+    const next = active[(idx + dir + active.length) % active.length];
+    if (next) selectVictim(next.id, true);
+  }
+
+  // ==========================================================================
   // PHYSICAL MOVEMENT ACROSS 4 EMT ZONES
   // ==========================================================================
   function bringVictimToTriageGate(v) {
@@ -151,10 +277,9 @@
     v.targetX = slot.x + ((gateCount > 6) ? 14 : 0);
     v.targetY = slot.y + ((gateCount > 6) ? 12 : 0);
 
-    // Send SAR responder to escort/extricate visually
     const sar = state.responders[3];
     sar.carryingStretcher = !v.canWalk;
-    sar.targetX = v.targetX - 42;
+    sar.targetX = v.targetX - 44;
     sar.targetY = v.targetY + 8;
     sar.kneeling = false;
   }
@@ -168,7 +293,7 @@
     v.targetY = slot.y;
 
     const bayMedic = state.responders[2];
-    bayMedic.targetX = slot.x - 36;
+    bayMedic.targetX = slot.x - 40;
     bayMedic.targetY = slot.y + 8;
     bayMedic.kneeling = (color === 'red' || color === 'yellow');
   }
@@ -182,18 +307,6 @@
     state.accumMs = 0;
     document.getElementById('btn-mode-tb').classList.toggle('active', mode === 'turn');
     document.getElementById('btn-mode-rt').classList.toggle('active', mode === 'realtime');
-
-    const modePill = document.getElementById('hud-mode');
-    const tiText = document.getElementById('ti-text');
-    if (mode === 'turn') {
-      modePill.className = 'pill mode-tb';
-      modePill.innerHTML = 'Mode: <span>TURN-BASED</span>';
-      tiText.textContent = '🎯 ALUR EMT: 1) Sektor Bencana → 2) Pos Triage → 3) Bay Perawatan → 4) Evacuation Point';
-    } else {
-      modePill.className = 'pill';
-      modePill.innerHTML = 'Mode: <span>REAL-TIME (10d/m)</span>';
-      tiText.textContent = '⏱ MODE REAL-TIME TAKTIS: 1 menit simulasi per 10 detik. Klik Turn-Based kapan saja untuk jeda.';
-    }
   }
 
   function waitNextEvent() {
@@ -217,7 +330,10 @@
     if (state.globalSorted || state.ended) return;
     AUDIO.scan();
     state.globalSorted = true;
-    document.getElementById('btn-global-sort').disabled = true;
+    ['btn-global-sort', 'btn-global-sort-drawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = true;
+    });
 
     let walkers = 0;
     state.victims.forEach(v => {
@@ -228,10 +344,10 @@
         if (state.protocol === 'START') {
           v.playerTag = 'green';
           moveVictimToTreatmentBay(v, 'green');
-          RENDERER.spawnPopup(v.x, v.y - 50, 'HIJAU · JALAN', '#4ade80');
+          RENDERER.spawnPopup(v.x, v.y - 55, 'HIJAU · JALAN', '#4ade80');
         } else {
           bringVictimToTriageGate(v);
-          RENDERER.spawnPopup(v.x, v.y - 50, 'MELAPOR GATE', '#38bdf8');
+          RENDERER.spawnPopup(v.x, v.y - 55, 'MELAPOR GATE', '#38bdf8');
         }
       }
     });
@@ -251,7 +367,10 @@
     AUDIO.scan();
     state.sarDeployed = true;
     state.sarTimer = 3;
-    document.getElementById('btn-sar-sweep').disabled = true;
+    ['btn-sar-sweep', 'btn-sar-sweep-drawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = true;
+    });
 
     const sar = state.responders[3];
     sar.carryingStretcher = false;
@@ -260,7 +379,7 @@
     sar.kneeling = true;
 
     addLog('🦺 Tim SAR menyisir Hot Zone mengevakuasi korban ke Pos Triage (selesai +3 mnt)...', 'info');
-    RENDERER.spawnPopup(sar.x, sar.y - 60, 'SAR SWEEP (3m)', '#fb923c');
+    RENDERER.spawnPopup(sar.x, sar.y - 68, 'SAR SWEEP (3m)', '#fb923c');
     renderAll();
   }
 
@@ -273,8 +392,8 @@
       count++;
       if (v.stage === 'impact') bringVictimToTriageGate(v);
       let guessIdx = order.indexOf(v.truthTag);
-      if (v.id === sc.sarTrapUnderId) guessIdx = 0; // Realistic SAR under-triage bias
-      else if (v.id === sc.sarTrapOverId) guessIdx = 2; // Realistic SAR over-triage bias
+      if (v.id === sc.sarTrapUnderId) guessIdx = 0;
+      else if (v.id === sc.sarTrapOverId) guessIdx = 2;
       v.sarGuessTag = order[guessIdx];
     });
     const sar = state.responders[3];
@@ -286,7 +405,7 @@
     addLog(`🦺 Tim SAR membawa ${count} korban ke Pos Triage (label estimasi SAR terpasang — WAJIB verifikasi Nakes!).`, 'warn');
   }
 
-  function selectVictim(id) {
+  function selectVictim(id, openPanel = true) {
     AUDIO.click();
     state.selectedId = id;
     const v = state.victims.find(x => x.id === id);
@@ -294,23 +413,23 @@
       if (v.stage === 'impact') {
         bringVictimToTriageGate(v);
         addLog(`#${v.id} ${v.name} diekstrikasi ke velbed Tenda Pos Triage.`, 'info');
-        RENDERER.spawnPopup(v.x, v.y - 46, '➔ POS TRIAGE', '#38bdf8');
+        RENDERER.spawnPopup(v.x, v.y - 54, '➔ POS TRIAGE', '#38bdf8');
       }
       if (v.stage === 'gate') {
         const medH = state.responders[0];
-        medH.targetX = v.targetX - 40;
+        medH.targetX = v.targetX - 44;
         medH.targetY = v.targetY + 6;
         medH.kneeling = !v.canWalk;
         medH.facing = 1;
       } else if (v.stage === 'bay') {
         const medM = state.responders[2];
-        medM.targetX = v.targetX - 38;
+        medM.targetX = v.targetX - 42;
         medM.targetY = v.targetY + 6;
         medM.kneeling = !v.canWalk;
         medM.facing = 1;
       }
     }
-    switchMobilePanel('right');
+    if (openPanel) openRightDrawer();
     renderAll();
   }
 
@@ -337,7 +456,7 @@
       advanceMinute(1);
       addLog(`#${v.id}: Kesadaran → ${v.mental.toUpperCase()}.`, (v.mental === 'pain' || v.mental === 'unresponsive') ? 'danger' : 'info');
     }
-    RENDERER.spawnSparkle(v.x, v.y - 20, '#38bdf8', 5);
+    RENDERER.spawnSparkle(v.x, v.y - 24, '#38bdf8', 5);
     renderAll();
   }
 
@@ -358,8 +477,8 @@
     const cost = v.canWalk ? 0 : 1;
     if (cost > 0) advanceMinute(cost);
     addLog(`#${v.id} ${v.name}: Primary Survey lengkap di Pos Triage (${cost} mnt).`, 'info');
-    RENDERER.spawnSparkle(v.x, v.y - 22, '#38bdf8', 7);
-    RENDERER.spawnPopup(v.x, v.y - 54, 'SURVEY OK', '#38bdf8');
+    RENDERER.spawnSparkle(v.x, v.y - 24, '#38bdf8', 8);
+    RENDERER.spawnPopup(v.x, v.y - 62, 'SURVEY OK', '#38bdf8');
     renderAll();
   }
 
@@ -385,12 +504,12 @@
         v.redTimer += 10;
         AUDIO.lsiOk();
         addLog(`LSI #${v.id}: Jalan napas dibuka${v.isChild ? ' + 5 napas buatan (JumpSTART)' : ''} → KEMBALI BERNAPAS! (+10 mnt)`, 'good');
-        RENDERER.spawnPopup(v.x, v.y - 62, 'NAPAS KEMBALI! +10m', '#4ade80');
-        RENDERER.spawnSparkle(v.x, v.y - 20, '#4ade80', 12);
+        RENDERER.spawnPopup(v.x, v.y - 70, 'NAPAS KEMBALI! +10m', '#4ade80');
+        RENDERER.spawnSparkle(v.x, v.y - 24, '#4ade80', 12);
       } else {
         AUDIO.warn();
         addLog(`LSI #${v.id}: Jalan napas dibuka, tetap apnea tanpa nadi (0 DECEASED / HITAM).`, 'danger');
-        RENDERER.spawnPopup(v.x, v.y - 62, 'TETAP APNEA (HITAM)', '#94a3b8');
+        RENDERER.spawnPopup(v.x, v.y - 70, 'TETAP APNEA (HITAM)', '#94a3b8');
       }
     } else if (v.lsiNeeded === 'hemorrhage') {
       v.redTimer += 10;
@@ -399,16 +518,16 @@
       v.spo2 = Math.min(97, v.spo2 + 5);
       AUDIO.lsiOk();
       addLog(`LSI #${v.id}: ${v.lsiLabel} berhasil — perdarahan terkontrol (+10 mnt waktu bertahan).`, 'good');
-      RENDERER.spawnPopup(v.x, v.y - 62, 'LSI OK! +10m', '#4ade80');
-      RENDERER.spawnSparkle(v.x, v.y - 20, '#facc15', 12);
+      RENDERER.spawnPopup(v.x, v.y - 70, 'LSI OK! +10m', '#4ade80');
+      RENDERER.spawnSparkle(v.x, v.y - 24, '#facc15', 12);
     } else if (v.lsiNeeded === 'chest') {
       v.rr = 24;
       v.spo2 = 96;
       v.redTimer += 10;
       AUDIO.lsiOk();
       addLog(`LSI #${v.id}: ${v.lsiLabel} berhasil — desis udara keluar, distres napas mereda (+10 mnt).`, 'good');
-      RENDERER.spawnPopup(v.x, v.y - 62, 'DEKOMPRESI OK! +10m', '#4ade80');
-      RENDERER.spawnSparkle(v.x, v.y - 20, '#38bdf8', 12);
+      RENDERER.spawnPopup(v.x, v.y - 70, 'DEKOMPRESI OK! +10m', '#4ade80');
+      RENDERER.spawnSparkle(v.x, v.y - 24, '#38bdf8', 12);
     }
 
     advanceMinute(1);
@@ -424,7 +543,7 @@
     const bayNames = { red: 'BAY I · MERAH', yellow: 'BAY II · KUNING', green: 'BAY III · HIJAU', black: 'AREA 0 · HITAM' };
     const colHex = { red: '#f87171', yellow: '#fde047', green: '#4ade80', black: '#cbd5e1' };
     addLog(`#${v.id} ${v.name} ditetapkan tag ${color.toUpperCase()} → dipindahkan ke ${bayNames[color]}.`, 'good');
-    RENDERER.spawnPopup(v.x, v.y - 60, `TAG ${color.toUpperCase()}`, colHex[color]);
+    RENDERER.spawnPopup(v.x, v.y - 68, `TAG ${color.toUpperCase()}`, colHex[color]);
     renderAll();
   }
 
@@ -448,7 +567,7 @@
       v.evacDest = destId;
       dest.used++;
       addLog(`#${v.id} dari Bay Hijau didisposisi rawat jalan / ${dest.short} (0 ambulans).`, 'good');
-      RENDERER.spawnPopup(v.x, v.y - 56, 'DISPOSISI JALAN ✓', '#4ade80');
+      RENDERER.spawnPopup(v.x, v.y - 64, 'DISPOSISI JALAN ✓', '#4ade80');
       selectNextActiveVictim();
       checkEndCondition();
       renderAll();
@@ -458,7 +577,7 @@
     const amb = state.ambulances.find(a => a.status === 'ready');
     if (!amb) {
       AUDIO.warn();
-      addLog('Semua ambulans sedang bertugas! Klik "⏭ Tunggu Event" atau stabilisasi pasien lain dulu.', 'warn');
+      addLog('Semua ambulans sedang bertugas! Klik "⏭ Event" atau stabilisasi pasien lain dulu.', 'warn');
       return;
     }
 
@@ -476,12 +595,8 @@
     amb.destName = dest.short.slice(0, 12);
     amb.returnIn = dest.travelMin;
 
-    // Move Evacuation SAR briefly toward ambulance
-    state.responders[4].targetX = 1105;
-    state.responders[4].targetY = amb.id === 1 ? 260 : 385;
-
     addLog(`🚑 ${amb.name} berangkat membawa #${v.id} → ${dest.short} (kembali ${dest.travelMin} mnt).`, 'info');
-    RENDERER.spawnPopup(1156, amb.id === 1 ? 215 : 340, `🚑 #${v.id} EVAK!`, '#38bdf8');
+    RENDERER.spawnPopup(1164, amb.id === 1 ? 215 : 355, `🚑 #${v.id} EVAK!`, '#38bdf8');
     selectNextActiveVictim();
     checkEndCondition();
     renderAll();
@@ -493,7 +608,7 @@
   }
 
   // ==========================================================================
-  // SIMULATION TIME & CLINICAL DETERIORATION ENGINE
+  // TIME & CLINICAL DETERIORATION
   // ==========================================================================
   function advanceMinute(mins = 1) {
     for (let m = 0; m < mins; m++) {
@@ -508,7 +623,7 @@
             a.destName = '';
             AUDIO.tag();
             addLog(`🚑 ${a.name} kembali siap di Evacuation Point.`, 'good');
-            RENDERER.spawnPopup(1156, a.id === 1 ? 225 : 350, 'AMBULANS SIAP!', '#4ade80');
+            RENDERER.spawnPopup(1164, a.id === 1 ? 225 : 365, 'AMBULANS SIAP!', '#4ade80');
           }
         }
       });
@@ -518,25 +633,19 @@
         if (state.sarTimer === 0) completeSarSweep();
       }
 
-      // Minute 18 Scenario-Specific Secondary Disaster Hazard
       if (state.minute === state.scenario.hazardMinute && !state.hazardTriggered) {
         state.hazardTriggered = true;
         AUDIO.hazard();
-        if (state.scenario.effectType === 'earthquake') {
-          RENDERER.triggerShake(1.6, 8);
-        } else {
-          RENDERER.triggerShake(0.9, 4);
-        }
+        RENDERER.triggerShake(state.scenario.effectType === 'earthquake' ? 1.6 : 0.9, state.scenario.effectType === 'earthquake' ? 8 : 4);
         addLog(state.scenario.hazardTitle, 'danger');
         state.victims.forEach(v => {
           if (!v.evacuated && !v.dead && v.stage === 'impact') {
             v.redTimer = Math.max(1, v.redTimer - 3);
-            RENDERER.spawnPopup(v.x, v.y - 52, 'HAZARD -3m!', '#ef4444');
+            RENDERER.spawnPopup(v.x, v.y - 60, 'HAZARD -3m!', '#ef4444');
           }
         });
       }
 
-      // Victim Deterioration & Re-Triage Escalation
       state.victims.forEach(v => {
         if (v.evacuated || v.dead) return;
         v.elapsedInState++;
@@ -550,8 +659,8 @@
           v.crt = 2.9;
           v.elapsedInState = 0;
           AUDIO.warn();
-          addLog(`🚨 RE-TRIASE: #${v.id} (${v.name}) memburuk KUNING → MERAH (RR 34, CRT 2.9s)! Pindahkan ke Bay Merah!`, 'danger');
-          RENDERER.spawnPopup(v.x, v.y - 62, '🚨 RE-TRIASE MERAH!', '#ef4444');
+          addLog(`🚨 RE-TRIASE: #${v.id} (${v.name}) memburuk KUNING → MERAH (RR 34, CRT 2.9s)!`, 'danger');
+          RENDERER.spawnPopup(v.x, v.y - 68, '🚨 RE-TRIASE MERAH!', '#ef4444');
         } else if (v.truthTag === 'red' && v.redTimer > 0 && v.elapsedInState >= v.redTimer) {
           v.dead = true;
           v.truthTag = 'black';
@@ -562,7 +671,7 @@
           if (v.playerTag) moveVictimToTreatmentBay(v, 'black');
           AUDIO.warn();
           addLog(`☠ #${v.id} (${v.name}) meninggal sebelum sempat dirujuk ke RS.`, 'danger');
-          RENDERER.spawnPopup(v.x, v.y - 60, '☠ MENINGGAL', '#ef4444');
+          RENDERER.spawnPopup(v.x, v.y - 66, '☠ MENINGGAL', '#ef4444');
         }
       });
 
@@ -584,7 +693,7 @@
   }
 
   // ==========================================================================
-  // AFTER-ACTION REPORT (WHO EMT 5 GUIDING PRINCIPLES + PER-PATIENT AUDIT)
+  // WHO EMT AFTER-ACTION REPORT
   // ==========================================================================
   function finishScenario(reason) {
     state.ended = true;
@@ -663,7 +772,7 @@
 
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn-hud" style="flex:1;padding:10px" onclick="closeModal()">Lihat Peta</button>
-        <button class="btn-hud" style="flex:1;padding:10px" onclick="restartCurrentScenario()">↺ Ulangi Skenario</button>
+        <button class="btn-hud" style="flex:1;padding:10px" onclick="restartCurrentScenario()">↺ Ulangi</button>
         <button class="btn-primary-wide" style="flex:2;margin-top:0" onclick="startScenarioDirectly(${nextIdx})">➔ Lanjut: ${nextScen.title}</button>
       </div>
     `;
@@ -680,34 +789,56 @@
   }
 
   // ==========================================================================
-  // UI RENDERERS
+  // UI RENDERERS (HUD, BOTTOM STRIP, LEFT DRAWER, RIGHT INSPECTOR)
   // ==========================================================================
   function renderAll() {
-    document.getElementById('hud-proto').innerHTML = `Protokol: <span>${state.protocol}</span>`;
-    document.getElementById('hud-time').innerHTML = `Waktu: <span>${String(state.minute).padStart(2, '0')}</span>/${window.MAX_MINUTES}m`;
+    document.getElementById('hud-proto').innerHTML = `<span>${state.protocol}</span>`;
+    document.getElementById('hud-time').innerHTML = `⏱ <span>${String(state.minute).padStart(2, '0')}</span>/${window.MAX_MINUTES}m`;
 
     const readyAmb = state.ambulances.filter(a => a.status === 'ready').length;
     const ambEl = document.getElementById('hud-amb');
-    ambEl.innerHTML = `Amb: <span>${readyAmb}</span>/${state.ambulances.length}`;
+    ambEl.innerHTML = `🚑 <span>${readyAmb}</span>/${state.ambulances.length}`;
     ambEl.className = 'pill' + (readyAmb === 0 ? ' danger' : '');
 
     const stokEl = document.getElementById('hud-stok');
-    stokEl.innerHTML = `Kit: <span>${state.supplies}</span>`;
+    stokEl.innerHTML = `🧰 <span>${state.supplies}</span>`;
     stokEl.className = 'pill' + (state.supplies <= 1 ? ' danger' : '');
 
     const evacCnt = state.victims.filter(v => v.evacuated).length;
     const evacEl = document.getElementById('hud-evac');
-    evacEl.innerHTML = `Evak: <span>${evacCnt}</span>/${state.victims.length}`;
+    evacEl.innerHTML = `✓ <span>${evacCnt}</span>/${state.victims.length}`;
     evacEl.className = 'pill' + (evacCnt >= 11 ? ' ok' : '');
 
     const remCnt = state.victims.filter(v => !v.evacuated && !v.dead).length;
     document.getElementById('rem-counter').textContent = `${remCnt} aktif`;
 
-    renderLeftSidebar();
+    renderBottomStrip();
+    renderLeftDrawer();
     renderRightInspector();
   }
 
-  function renderLeftSidebar() {
+  function renderBottomStrip() {
+    const el = document.getElementById('victim-pills');
+    if (!el) return;
+    el.innerHTML = state.victims.map(v => {
+      const isDone = v.evacuated || v.dead;
+      const isSel = v.id === state.selectedId;
+      const tagCls = v.playerTag ? `tag-${v.playerTag}` : (v.sarGuessTag ? `tag-${v.sarGuessTag}` : '');
+      const urgent = !isDone && ((v.lsiNeeded && !v.lsiDone && v.assessed.resp) || (v.escalated && v.playerTag !== 'red'));
+      const shortName = v.name.replace(/\s*\(.*\)/, '');
+      const statusTxt = v.evacuated ? '✓ EVAK' : (v.dead ? '☠ MATI' : (v.playerTag ? v.playerTag.toUpperCase() : (v.sarGuessTag ? `SAR:${v.sarGuessTag[0].toUpperCase()}?` : 'BELUM')));
+      return `
+        <button class="vpill ${isSel ? 'selected' : ''} ${isDone ? 'done' : ''} ${tagCls}" onclick="selectVictim(${v.id}, true)">
+          <div class="vpill-top">
+            <span>#${v.id}${v.isChild ? ' 👶' : ''}${urgent ? ' ⚡' : ''}</span>
+            <span style="font-size:9px;opacity:0.85">${statusTxt}</span>
+          </div>
+          <div class="vpill-sub">${shortName}</div>
+        </button>`;
+    }).join('');
+  }
+
+  function renderLeftDrawer() {
     const rosterEl = document.getElementById('roster-scroll');
     rosterEl.innerHTML = state.victims.map(v => {
       const isDone = v.evacuated || v.dead;
@@ -718,7 +849,7 @@
 
       const urgent = !isDone && ((v.lsiNeeded && !v.lsiDone && v.assessed.resp) || (v.escalated && v.playerTag !== 'red'));
       return `
-        <div class="roster-item ${isSel ? 'selected' : ''} ${isDone ? 'done' : ''} ${urgent ? 'urgent-pulse' : ''}" onclick="selectVictim(${v.id})">
+        <div class="roster-item ${isSel ? 'selected' : ''} ${isDone ? 'done' : ''} ${urgent ? 'urgent-pulse' : ''}" onclick="selectVictim(${v.id}, true)">
           <div>
             <div class="roster-name">#${v.id} ${v.name} ${v.isChild ? '<span class="child-pill">ANAK</span>' : ''}</div>
             <div class="roster-sub">${getStageLabel(v)}</div>
@@ -733,42 +864,46 @@
     ).join(' · ');
 
     hospEl.innerHTML = `
-      <div style="font-weight:800;color:#38bdf8;margin-bottom:4px;display:flex;justify-content:space-between;font-size:10.5px">
-        <span>EVACUATION POINT & RS</span>
+      <div style="font-weight:800;color:#38bdf8;margin-bottom:6px;display:flex;justify-content:space-between;font-size:11px">
+        <span>🏥 KAPASITAS RS RUJUKAN</span>
         <span>${ambLine}</span>
       </div>
       ${state.hospitals.map(h => `
         <div class="mini-row">
-          <span style="color:#cbd5e1">${h.short} <small style="color:#64748b">(${h.travelMin}')</small></span>
-          <strong style="color:${h.used>=h.maxCap?'#f87171':'#e2e8f0'}">${h.used}/${h.maxCap}</strong>
+          <span style="color:#e2e8f0">${h.short} <small style="color:#64748b">(${h.travelMin}')</small></span>
+          <strong style="color:${h.used>=h.maxCap?'#f87171':'#4ade80'}">${h.used}/${h.maxCap} Bed</strong>
         </div>`).join('')}
     `;
   }
 
   function renderRightInspector() {
     const el = document.getElementById('inspector-scroll');
+    const subEl = document.getElementById('insp-sub');
     const v = getSelected();
 
     const algoCard = `
-      <div class="algo-cheat" style="margin-top:8px">
-        <h4>Papan Referensi (${state.protocol} + JumpSTART)</h4>
+      <details class="algo-cheat" style="margin-top:8px">
+        <summary>📖 Referensi Cepat (${state.protocol} + JumpSTART) ▾</summary>
         <ul>
-          <li><strong>[III] Bisa berjalan</strong> → <span style="color:#4ade80">HIJAU</span> → Bay Hijau → Rawat Jalan.</li>
+          <li><strong>[III] Bisa berjalan</strong> → <span style="color:#4ade80">HIJAU</span> → Rawat Jalan.</li>
           <li><strong>[0 / I] Apnea</strong> → Buka jalan napas (Anak: +5 napas buatan). Bernapas = <span style="color:#f87171">MERAH</span>, tetap apnea = <span style="color:#94a3b8">HITAM</span>.</li>
           <li><strong>[I] RR &gt; 30 / &lt; 10</strong> (Anak &lt;15 atau &gt;45) → <span style="color:#f87171">MERAH</span>.</li>
           <li><strong>[I] Perfusi buruk</strong> (Nadi radial - / CRT &gt; 2s) → <span style="color:#f87171">MERAH</span>.</li>
           <li><strong>[I] Mental</strong> (Pain / Unresponsive) → <span style="color:#f87171">MERAH</span>.</li>
-          <li><strong>[II] Lainnya</strong> → <span style="color:#facc15">KUNING</span> → Bay Kuning → RS Tipe C/D.</li>
+          <li><strong>[II] Lainnya</strong> → <span style="color:#facc15">KUNING</span> → RS Tipe C/D.</li>
         </ul>
-      </div>`;
+      </details>`;
 
     if (!v) {
-      el.innerHTML = `<div class="hint-strip">Tap korban pada peta untuk membawanya ke Tenda Pos Triage.</div>${algoCard}`;
+      if (subEl) subEl.textContent = 'Klik korban pada peta';
+      el.innerHTML = `<div class="hint-strip">Tap korban pada peta untuk memeriksa & menentukan triase.</div>${algoCard}`;
       return;
     }
 
+    if (subEl) subEl.textContent = `#${v.id} ${v.name} · ${getStageLabel(v)}`;
+
     const activeTag = v.playerTag || v.sarGuessTag || '';
-    let badge = `<span class="tag-chip c-none">BELUM DITAG</span>`;
+    let badge = `<span class="tag-chip c-none">BELUM TAG</span>`;
     if (v.playerTag) badge = `<span class="tag-chip c-${v.playerTag}">TAG: ${v.playerTag.toUpperCase()}</span>`;
     else if (v.sarGuessTag) badge = `<span class="tag-chip c-${v.sarGuessTag}">SAR: ${v.sarGuessTag.toUpperCase()}?</span>`;
 
@@ -782,10 +917,7 @@
         </div>
         <div class="banner-body">
           <div class="banner-top">
-            <div>
-              <div class="banner-title">#${v.id} ${v.name} ${v.isChild ? '<span class="child-pill">JumpSTART</span>' : ''}</div>
-              <div style="font-size:10px;color:#38bdf8;font-weight:700;margin-top:2px">${getStageLabel(v)}</div>
-            </div>
+            <div class="banner-title">#${v.id} ${v.name} ${v.isChild ? '<span class="child-pill">JumpSTART</span>' : ''}</div>
             ${badge}
           </div>
           <div class="banner-injury">${v.injury}</div>
@@ -793,7 +925,7 @@
       </div>
 
       <div class="ecg-strip">
-        <canvas id="ecgCanvas" width="170" height="54"></canvas>
+        <canvas id="ecgCanvas" width="170" height="52"></canvas>
         <div class="ecg-readout">
           <div class="ecg-num"><small>HR (bpm)</small><strong class="${hrDisp==='---'?'unk':(v.hr>125||v.dead?'crit':'')}">${hrDisp}</strong></div>
           <div class="ecg-num"><small>SpO2</small><strong class="${spoDisp==='---'?'unk':(v.spo2<92||v.dead?'crit':'')}">${spoDisp}</strong></div>
@@ -807,7 +939,7 @@
       return;
     }
     if (v.dead) {
-      html += `<div class="hint-strip" style="border-color:#ef4444;color:#fca5a5">☠ Korban meninggal sebelum sempat didisposisi ke fasilitas rujukan.</div>${algoCard}`;
+      html += `<div class="hint-strip" style="border-color:#ef4444;color:#fca5a5">☠ Korban meninggal sebelum sempat didisposisi.</div>${algoCard}`;
       el.innerHTML = html;
       return;
     }
@@ -857,7 +989,7 @@
     html += `</div>`;
 
     if (state.examMode) {
-      html += `<div class="hint-strip exam-mode">🎓 <strong>Mode Ujian Aktif:</strong> Tentukan tag triase & rujukan secara mandiri berdasarkan data survei.</div>`;
+      html += `<div class="hint-strip exam-mode">🎓 <strong>Mode Ujian:</strong> Tentukan tag triase & rujukan secara mandiri.</div>`;
     } else {
       html += `<div class="hint-strip">${buildGuidance(v)}</div>`;
     }
@@ -875,7 +1007,7 @@
       const ambReady = state.ambulances.filter(a => a.status === 'ready').length;
       html += `
         <div class="evac-panel">
-          <div class="evac-title">Langkah 2 — Disposisi Medevac (Ambulans Siap: ${ambReady}/2)</div>
+          <div class="evac-title">Langkah 2 — Disposisi Medevac (Amb Siap: ${ambReady}/2)</div>
           ${state.hospitals.map(h => {
             const isSelf = (v.playerTag === 'green' && v.canWalk && h.id === 'pos');
             const disabled = (h.used >= h.maxCap) || (!isSelf && ambReady === 0);
@@ -893,22 +1025,22 @@
   }
 
   function buildGuidance(v) {
-    if (!v.assessed.walk) return `Pasien di <strong>Pos Triage</strong>. Lakukan Primary Survey sebelum memindahkan ke Bay Perawatan.`;
-    if (v.canWalk) return `Mampu berjalan mandiri → tag <strong>[III] HIJAU</strong> → Bay Hijau → disposisi rawat jalan.`;
-    if (!v.assessed.resp) return `Non-ambulatory → evaluasi jalan napas & RR di Pos Triage.`;
+    if (!v.assessed.walk) return `Lakukan <strong>Primary Survey</strong> sebelum memindahkan ke Bay Perawatan.`;
+    if (v.canWalk) return `Mampu berjalan mandiri → tag <strong>[III] HIJAU</strong> → disposisi rawat jalan.`;
+    if (!v.assessed.resp) return `Non-ambulatory → evaluasi jalan napas & RR.`;
     if (!v.currentBreathing) {
       return !v.lsiDone
-        ? `Apnea terdeteksi! Buka jalan napas${v.isChild ? ' + 5 napas buatan (JumpSTART)' : ''} sebelum menetapkan [0] HITAM.`
-        : `Tetap apnea setelah manuver airway → tag <strong>[0] HITAM</strong> (Area Deceased).`;
+        ? `Apnea! Buka jalan napas${v.isChild ? ' + 5 napas buatan (JumpSTART)' : ''} sebelum menetapkan [0] HITAM.`
+        : `Tetap apnea setelah manuver airway → tag <strong>[0] HITAM</strong>.`;
     }
     if ((v.isChild && (v.rr < 15 || v.rr > 45)) || (!v.isChild && (v.rr > 30 || v.rr < 10))) {
-      return `Distres napas berat (RR ${v.rr}/mnt) → tag <strong>[I] MERAH</strong>, lakukan LSI, rujuk RS Tipe A/B.`;
+      return `Distres napas (RR ${v.rr}/mnt) → tag <strong>[I] MERAH</strong>, kerjakan LSI, rujuk RS Tipe A/B.`;
     }
     if (v.assessed.perf && (!v.pulse || v.crt > 2)) {
-      return `Syok / gangguan perfusi → tag <strong>[I] MERAH</strong> → stabilisasi LSI → RS Tipe A/B.`;
+      return `Syok / perfusi buruk → tag <strong>[I] MERAH</strong> → LSI → RS Tipe A/B.`;
     }
     if (v.assessed.mental && (v.mental === 'pain' || v.mental === 'unresponsive')) {
-      return `Penurunan kesadaran (P/U) → tag <strong>[I] MERAH</strong> (Bay Merah).`;
+      return `Penurunan kesadaran (P/U) → tag <strong>[I] MERAH</strong>.`;
     }
     if (v.assessed.perf && v.assessed.mental) {
       return `Tanda vital stabil namun non-ambulatory → tag <strong>[II] KUNING</strong> → RS Tipe C/D.`;
@@ -923,14 +1055,13 @@
       box.innerHTML = `<div class="log-line">Unit Kedokteran Bencana Indonesia siap menerima korban...</div>`;
       return;
     }
-    box.innerHTML = state.logs.slice(-4).map(l =>
+    box.innerHTML = state.logs.slice().reverse().map(l =>
       `<div class="log-line ${l.type}">[${l.time}'] ${l.msg}</div>`
     ).join('');
-    box.scrollTop = box.scrollHeight;
   }
 
   // ==========================================================================
-  // MODALS: SCENARIO BRIEFING, SPRITE GALLERY, REPORT
+  // MODALS (BRIEFING, SPRITE GALLERY, REPORT)
   // ==========================================================================
   function openBriefingModal() {
     window._galleryCards = null;
@@ -968,7 +1099,7 @@
       <div class="proto-grid">
         <div class="proto-card ${!state.examMode?'selected':''}" id="em-train" onclick="pickExamMode(false)">
           <strong>🩺 Mode Latihan (Dengan Panduan)</strong>
-          <span>Menampilkan strip panduan klinis di panel kanan untuk belajar alur triase & LSI.</span>
+          <span>Menampilkan strip panduan klinis di panel monitor untuk belajar alur triase & LSI.</span>
         </div>
         <div class="proto-card ${state.examMode?'selected':''}" id="em-exam" onclick="pickExamMode(true)">
           <strong>🎓 Mode Ujian (Tanpa Petunjuk)</strong>
@@ -1073,7 +1204,7 @@
     window._galleryCards = [];
     let html = `<button class="btn-modal-close" title="Tutup" onclick="closeModal()">✕</button>
       <h2>🎨 Galeri Animasi 16-Bit HD & Aset EMT</h2>
-      <p>Seluruh karakter dan perlengkapan di-render pada resolusi 16-bit HD dengan siklus animasi langkah kaki, berlutut memeriksa pasien, dan distres napas yang tersinkronisasi dengan RR klinis.</p>`;
+      <p>Gunakan tombol <strong>1·Impact / 2·Triage / 3·Bay / 4·Evac</strong> atau scroll mouse di peta untuk melihat detail animasi karakter 16-bit dari dekat.</p>`;
 
     groups.forEach(gr => {
       html += `<h3>${gr.title}</h3><div class="gal-grid">`;
@@ -1107,29 +1238,11 @@
   function toggleAudioMute() {
     const muted = AUDIO.toggleMute();
     const btn = document.getElementById('btn-audio');
-    if (btn) btn.textContent = muted ? '🔇 Mute' : '🔊 SFX';
-  }
-
-  function switchMobilePanel(side) {
-    const left = document.getElementById('panel-left');
-    const right = document.getElementById('panel-right');
-    const tabIns = document.getElementById('mtab-inspect');
-    const tabRos = document.getElementById('mtab-roster');
-    if (side === 'left') {
-      left.classList.remove('mob-hidden');
-      right.classList.add('mob-hidden');
-      tabRos.classList.add('active');
-      tabIns.classList.remove('active');
-    } else {
-      right.classList.remove('mob-hidden');
-      left.classList.add('mob-hidden');
-      tabIns.classList.add('active');
-      tabRos.classList.remove('active');
-    }
+    if (btn) btn.textContent = muted ? '🔇' : '🔊';
   }
 
   // ==========================================================================
-  // CANVAS INPUT & 60 FPS GAME LOOP
+  // CANVAS INPUT (CLICK TO INSPECT, WHEEL TO ZOOM, DRAG TO PAN)
   // ==========================================================================
   const canvas = document.getElementById('mapCanvas');
   const ctx = canvas.getContext('2d');
@@ -1142,39 +1255,102 @@
   });
   resizeObserver.observe(canvasStageEl);
 
-  function screenToLogical(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const scale = Math.min(rect.width / window.LOGICAL_W, rect.height / window.LOGICAL_H);
-    const offsetX = (rect.width - window.LOGICAL_W * scale) / 2;
-    const offsetY = (rect.height - window.LOGICAL_H * scale) / 2;
-    return {
-      x: (clientX - rect.left - offsetX) / scale,
-      y: (clientY - rect.top - offsetY) / scale
-    };
-  }
+  let dragging = false;
+  let dragMoved = false;
+  let dragStartX = 0, dragStartY = 0;
+  let dragStartCx = 640, dragStartCy = 360;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartCx = cam.targetCx;
+    dragStartCy = cam.targetCy;
+    canvas.setPointerCapture(e.pointerId);
+  });
 
   canvas.addEventListener('pointermove', (e) => {
-    const pt = screenToLogical(e.clientX, e.clientY);
-    let nearest = null, minDist = 48;
+    if (dragging) {
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 6) {
+        dragMoved = true;
+        if (cam.targetZoom > 1.02) {
+          const rect = canvas.getBoundingClientRect();
+          const tf = RENDERER.getCameraTransform(canvas.width, canvas.height, cam);
+          const cssScale = tf.scale / (canvas.width / Math.max(1, rect.width));
+          cam.targetCx = dragStartCx - dx / cssScale;
+          cam.targetCy = dragStartCy - dy / cssScale;
+          cam.preset = 'custom';
+          updateCamBarUI();
+        }
+      }
+      return;
+    }
+
+    const pt = RENDERER.screenToLogical(e.clientX, e.clientY, canvas, cam);
+    let nearest = null, minDist = 54;
     state.victims.forEach(v => {
       if (v.evacuated) return;
-      const d = Math.hypot(v.x - pt.x, (v.y - 22) - pt.y);
+      const d = Math.hypot(v.x - pt.x, (v.y - 24) - pt.y);
       if (d < minDist) { minDist = d; nearest = v; }
     });
     state.hoveredId = nearest ? nearest.id : null;
-    canvas.style.cursor = nearest ? 'pointer' : 'crosshair';
+    canvas.style.cursor = nearest ? 'pointer' : (cam.targetZoom > 1.02 ? 'grab' : 'default');
   });
 
-  canvas.addEventListener('pointerdown', (e) => {
-    if (state.ended) return;
-    const pt = screenToLogical(e.clientX, e.clientY);
-    let nearest = null, minDist = 52;
+  canvas.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (dragMoved || state.ended) return;
+
+    const pt = RENDERER.screenToLogical(e.clientX, e.clientY, canvas, cam);
+    let nearest = null, minDist = 58;
     state.victims.forEach(v => {
       if (v.evacuated) return;
-      const d = Math.hypot(v.x - pt.x, (v.y - 22) - pt.y);
+      const d = Math.hypot(v.x - pt.x, (v.y - 24) - pt.y);
       if (d < minDist) { minDist = d; nearest = v; }
     });
-    if (nearest) selectVictim(nearest.id);
+
+    if (nearest) {
+      selectVictim(nearest.id, true);
+    } else if (state.rightDrawerOpen || state.leftDrawerOpen) {
+      // Tap empty ground to dismiss drawers & enjoy unobstructed full view!
+      closeRightDrawer();
+      closeLeftDrawer();
+    }
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.18 : -0.18;
+    const before = RENDERER.screenToLogical(e.clientX, e.clientY, canvas, cam);
+    cam.targetZoom = Math.max(1.0, Math.min(2.25, +(cam.targetZoom + step).toFixed(2)));
+    if (cam.targetZoom <= 1.01) {
+      cam.targetCx = 640;
+      cam.targetCy = 360;
+      cam.preset = 'all';
+    } else {
+      cam.targetCx += (before.x - cam.targetCx) * 0.28;
+      cam.targetCy += (before.y - cam.targetCy) * 0.28;
+      cam.preset = 'custom';
+    }
+    updateCamBarUI();
+  }, { passive: false });
+
+  // Keyboard Escape closes open drawers or modal
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!document.getElementById('modal-backdrop').classList.contains('hidden') && state.started) {
+        closeModal();
+      } else {
+        closeRightDrawer();
+        closeLeftDrawer();
+      }
+    }
   });
 
   let lastTs = performance.now();
@@ -1192,10 +1368,10 @@
       }
     }
 
-    RENDERER.renderMainMap(canvas, ctx, state, dt, nowSec);
+    RENDERER.renderMainMap(canvas, ctx, state, cam, dt, nowSec);
 
     const sel = getSelected();
-    if (sel) {
+    if (sel && state.rightDrawerOpen) {
       RENDERER.renderPortrait(sel, nowSec);
       RENDERER.renderEcg(sel, nowSec);
     }
@@ -1207,7 +1383,6 @@
     requestAnimationFrame(mainLoop);
   }
 
-  // Expose interactive handlers for HTML onclick bindings
   Object.assign(window, {
     setTimeMode,
     advanceMinute,
@@ -1215,6 +1390,7 @@
     doGlobalSort,
     deploySarSweep,
     selectVictim,
+    selectPrevNext,
     assessStep,
     assessFullSurvey,
     performLSI,
@@ -1231,10 +1407,15 @@
     reopenReportModal,
     closeModal,
     toggleAudioMute,
-    switchMobilePanel
+    toggleLeftDrawer,
+    closeLeftDrawer,
+    toggleRightDrawer,
+    closeRightDrawer,
+    switchLeftTab,
+    setCameraPreset,
+    adjustZoom
   });
 
-  // Boot game
   initScenario(0);
   openBriefingModal();
   requestAnimationFrame(mainLoop);

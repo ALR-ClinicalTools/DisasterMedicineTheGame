@@ -1,12 +1,10 @@
 /* ==========================================================================
-   EMT Post Triage HD — 60 FPS 16-Bit Pixel Art Battlefield Renderer
-   Features:
-   - 3 bespoke 1280x720 16-bit disaster environments
-   - Multi-frame animated Nakes (Male, Female, Hijab) & SAR responders
-   - Multi-frame animated victims (walk strides, seated wince, supine chest heave)
-   - Animated driving ambulances with flashing lightbars & exhaust
-   - Dynamic scenario particles (dust, aftershock shake, car fire, plant flames/smoke)
-   - Live animated inspector portrait & real-time ECG/SpO2 waveform monitor
+   EMT Post Triage HD — 60 FPS Full-Viewport 16-Bit Tactical Renderer (v2)
+   Upgrades:
+   - Smooth spring-interpolated Camera Zoom (1.0x .. 2.25x) & Pan with clamping
+   - ~20% larger, ultra-crisp 16-bit character & prop sprites
+   - High-contrast, large, legible canvas typography across all 4 EMT zones
+   - Dynamic scenario atmospheric particles + live animated portrait & ECG
    ========================================================================== */
 (function () {
   const atlasImg = new Image();
@@ -21,14 +19,13 @@
     bgImages[sc.id] = img;
   });
 
-  // Floating text popups & ambient particles
   const popups = [];
   const particles = [];
   let shakeTimer = 0;
   let shakeIntensity = 0;
 
   function spawnPopup(x, y, text, color = '#4ade80') {
-    popups.push({ x, y, text, color, life: 1.8, maxLife: 1.8 });
+    popups.push({ x, y, text, color, life: 1.9, maxLife: 1.9 });
   }
 
   function triggerShake(duration = 1.4, intensity = 7) {
@@ -40,9 +37,9 @@
     for (let i = 0; i < count; i++) {
       particles.push({
         type: 'dust',
-        x: x + (Math.random() - 0.5) * 14,
-        y: y + (Math.random() - 0.5) * 6,
-        vx: (Math.random() - 0.5) * 24,
+        x: x + (Math.random() - 0.5) * 16,
+        y: y + (Math.random() - 0.5) * 7,
+        vx: (Math.random() - 0.5) * 26,
         vy: -10 - Math.random() * 18,
         size: 3 + Math.random() * 4,
         color,
@@ -52,19 +49,19 @@
     }
   }
 
-  function spawnSparkle(x, y, color = '#38bdf8', count = 8) {
+  function spawnSparkle(x, y, color = '#38bdf8', count = 9) {
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
-      const spd = 24 + Math.random() * 34;
+      const spd = 28 + Math.random() * 36;
       particles.push({
         type: 'spark',
         x, y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 12,
-        size: 3 + Math.random() * 2,
+        vy: Math.sin(ang) * spd - 14,
+        size: 3.5 + Math.random() * 2,
         color,
-        life: 0.5 + Math.random() * 0.3,
-        maxLife: 0.8
+        life: 0.55 + Math.random() * 0.3,
+        maxLife: 0.85
       });
     }
   }
@@ -87,14 +84,11 @@
 
   function pickVictimSpriteKey(v, nowSec, isMoving) {
     const grp = v.animGroup;
-    if (v.dead) {
-      return grp === 'dead_curl' ? 'vic_dead_curl' : 'vic_dead_flat';
-    }
+    if (v.dead) return grp === 'dead_curl' ? 'vic_dead_curl' : 'vic_dead_flat';
     if (grp === 'dead_flat' || grp === 'dead_curl') {
       return grp === 'dead_curl' ? 'vic_dead_curl' : 'vic_dead_flat';
     }
 
-    // Walking wounded (3-frame stride cycle)
     if (grp.startsWith('walk_')) {
       const base = 'vic_' + grp;
       if (isMoving) {
@@ -102,12 +96,10 @@
         const f = seq[Math.floor(nowSec * 7.5 + v.breathPhase) % 4];
         return `${base}_${f}`;
       }
-      // Subtle idle weight shift
       const idleF = Math.floor(nowSec * 1.1 + v.breathPhase) % 2 === 0 ? 1 : 0;
       return `${base}_${idleF}`;
     }
 
-    // Seated delayed (expressive 2-frame breathing/wincing)
     if (grp.startsWith('sit_')) {
       const base = 'vic_' + grp;
       const rate = v.escalated ? 3.4 : 1.15;
@@ -115,12 +107,11 @@
       return `${base}_${f}`;
     }
 
-    // Critical supine (chest heave synced to actual RR / breathing state)
     if (grp.startsWith('red_')) {
       if (grp === 'red_worker') return 'vic_red_worker_0';
       if (grp === 'red_elder') return 'vic_red_elder_0';
       const base = 'vic_' + grp;
-      if (!v.currentBreathing) return `${base}_0`; // apneic = frozen still!
+      if (!v.currentBreathing) return `${base}_0`;
       const rate = v.rr > 30 ? 3.8 : (v.rr < 15 ? 1.0 : 2.1);
       const f = Math.sin(nowSec * rate * Math.PI + v.breathPhase) > 0.1 ? 1 : 0;
       return `${base}_${f}`;
@@ -155,13 +146,53 @@
     return `${prefix}_idle`;
   }
 
+  // Compute exact viewport transform given canvas size & camera state
+  function getCameraTransform(canvasW, canvasH, cam) {
+    const baseScale = Math.min(canvasW / window.LOGICAL_W, canvasH / window.LOGICAL_H);
+    const scale = baseScale * cam.zoom;
+
+    // Clamp camera center so zoomed map stays cleanly inside canvas
+    const viewW = canvasW / scale;
+    const viewH = canvasH / scale;
+    let cx = cam.cx;
+    let cy = cam.cy;
+
+    if (viewW >= window.LOGICAL_W) {
+      cx = window.LOGICAL_W / 2;
+    } else {
+      cx = Math.max(viewW / 2, Math.min(window.LOGICAL_W - viewW / 2, cx));
+    }
+    if (viewH >= window.LOGICAL_H) {
+      cy = window.LOGICAL_H / 2;
+    } else {
+      cy = Math.max(viewH / 2, Math.min(window.LOGICAL_H - viewH / 2, cy));
+    }
+
+    const offsetX = canvasW / 2 - cx * scale;
+    const offsetY = canvasH / 2 - cy * scale;
+    return { scale, offsetX, offsetY, clampedCx: cx, clampedCy: cy };
+  }
+
+  function screenToLogical(clientX, clientY, canvas, cam) {
+    const rect = canvas.getBoundingClientRect();
+    const dprX = canvas.width / Math.max(1, rect.width);
+    const dprY = canvas.height / Math.max(1, rect.height);
+    const px = (clientX - rect.left) * dprX;
+    const py = (clientY - rect.top) * dprY;
+    const tf = getCameraTransform(canvas.width, canvas.height, cam);
+    return {
+      x: (px - tf.offsetX) / tf.scale,
+      y: (py - tf.offsetY) / tf.scale
+    };
+  }
+
   function drawTriageSignBoard(ctx, x, y) {
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 12, 22, 0.92)';
-    ctx.fillRect(x, y, 124, 78);
+    ctx.fillStyle = 'rgba(7, 11, 22, 0.94)';
+    ctx.fillRect(x, y, 154, 96);
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x, y, 124, 78);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, 154, 96);
 
     const rows = [
       ['I', 'IMMEDIATE', '#ef4444', '#ffffff'],
@@ -170,19 +201,19 @@
       ['0', 'DECEASED', '#64748b', '#ffffff']
     ];
     rows.forEach(([num, lbl, bg, fg], i) => {
-      const ry = y + 6 + i * 17;
+      const ry = y + 7 + i * 21;
       ctx.fillStyle = bg;
-      ctx.fillRect(x + 6, ry, 22, 13);
+      ctx.fillRect(x + 7, ry, 28, 17);
       ctx.fillStyle = fg;
-      ctx.font = 'bold 9.5px monospace';
+      ctx.font = '800 12px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(num, x + 17, ry + 7);
+      ctx.fillText(num, x + 21, ry + 9);
 
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = 'bold 9.5px monospace';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 12px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(lbl, x + 34, ry + 7);
+      ctx.fillText(lbl, x + 42, ry + 9);
     });
     ctx.restore();
   }
@@ -191,7 +222,6 @@
     if (!sc) return;
 
     if (sc.effectType === 'earthquake') {
-      // Drifting concrete dust motes over rubble
       ctx.save();
       for (let i = 0; i < 28; i++) {
         const dx = ((nowSec * (14 + (i % 5) * 4) + i * 73) % 460);
@@ -201,35 +231,31 @@
         ctx.fillRect(Math.round(dx), Math.round(dy), i % 3 === 0 ? 4 : 2, i % 3 === 0 ? 4 : 2);
       }
       if (state.hazardTriggered) {
-        // Warm dusty aftershock veil on Impact sector
         const pulse = 0.14 + Math.sin(nowSec * 3) * 0.04;
         ctx.fillStyle = `rgba(217, 119, 6, ${pulse})`;
-        ctx.fillRect(16, 48, 355, 652);
+        ctx.fillRect(14, 48, 358, 656);
       }
       ctx.restore();
     } else if (sc.effectType === 'tollroad') {
       ctx.save();
-      // Pulsing orange LED glow over the "SLOW DOWN" sign on the left
       const ledGlow = 0.12 + Math.sin(nowSec * 6) * 0.08;
       ctx.fillStyle = `rgba(251, 146, 60, ${ledGlow})`;
       ctx.fillRect(14, 215, 180, 125);
 
-      // Vehicle hazard blinkers on wrecked sedans
       const blink = Math.floor(nowSec * 3.2) % 2 === 0;
       if (blink) {
         const blinkPts = [[245, 345], [375, 295], [472, 260], [505, 340]];
         blinkPts.forEach(([bx, by]) => {
-          const gr = ctx.createRadialGradient(bx, by, 1, bx, by, 12);
+          const gr = ctx.createRadialGradient(bx, by, 1, bx, by, 14);
           gr.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
           gr.addColorStop(1, 'rgba(250, 204, 21, 0)');
           ctx.fillStyle = gr;
           ctx.beginPath();
-          ctx.arc(bx, by, 12, 0, Math.PI * 2);
+          ctx.arc(bx, by, 14, 0, Math.PI * 2);
           ctx.fill();
         });
       }
 
-      // Rising subtle smoke wisps from wrecked blue/red engines
       for (let i = 0; i < 12; i++) {
         const prog = ((nowSec * 0.35 + i * 0.19) % 1);
         const sx = 300 + (i % 3) * 45 + Math.sin(nowSec * 2 + i) * 14 + prog * 28;
@@ -241,7 +267,6 @@
         ctx.fill();
       }
 
-      // Minute 18 Secondary Fuel Fire on the overturned yellow SUV!
       if (state.hazardTriggered) {
         const fx = 465, fy = 228;
         const gr = ctx.createRadialGradient(fx, fy, 8, fx, fy, 115);
@@ -265,7 +290,6 @@
       ctx.restore();
     } else if (sc.effectType === 'chemplant') {
       ctx.save();
-      // Pulsing warm orange firelight over the plant explosion area
       const flicker = 0.22 + Math.sin(nowSec * 11) * 0.05 + Math.cos(nowSec * 17) * 0.03;
       const fireGrad = ctx.createRadialGradient(475, 200, 20, 475, 220, 290);
       fireGrad.addColorStop(0, `rgba(254, 240, 138, ${flicker + 0.1})`);
@@ -274,7 +298,6 @@
       ctx.fillStyle = fireGrad;
       ctx.fillRect(140, 0, 680, 480);
 
-      // Animated rising 16-bit pixel flame blocks + floating embers
       for (let i = 0; i < 22; i++) {
         const p = (nowSec * (1.2 + (i % 4) * 0.35) + i * 0.17) % 1;
         const ex = 395 + ((i * 37) % 155) + Math.sin(nowSec * 4 + i) * 18;
@@ -284,7 +307,6 @@
         ctx.fillRect(Math.round(ex), Math.round(ey), sz, sz);
       }
 
-      // Rising dark smoke puffs from smokestack & fireball
       for (let i = 0; i < 14; i++) {
         const p = (nowSec * 0.28 + i * 0.13) % 1;
         const sx = 430 + (i % 4) * 35 + p * 65;
@@ -296,7 +318,6 @@
         ctx.fill();
       }
 
-      // Minute 18 Toxic Chemical Smoke Wave across Hot Zone
       if (state.hazardTriggered) {
         const wave = 0.16 + Math.sin(nowSec * 2.5) * 0.05;
         const toxGrad = ctx.createLinearGradient(0, 260, 420, 680);
@@ -314,105 +335,103 @@
     ctx.save();
 
     // ------------------------------------------------------------------------
-    // ZONE 1: IMPACT ZONE (Left: x 16..372)
+    // ZONE 1: IMPACT ZONE (Left: x 14..372)
     // ------------------------------------------------------------------------
-    ctx.strokeStyle = state.hazardTriggered ? 'rgba(239, 68, 68, 0.85)' : 'rgba(249, 115, 22, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
-    ctx.strokeRect(16, 48, 356, 654);
+    ctx.strokeStyle = state.hazardTriggered ? 'rgba(239, 68, 68, 0.9)' : 'rgba(249, 115, 22, 0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 6]);
+    ctx.strokeRect(14, 46, 358, 658);
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(10, 14, 22, 0.84)';
-    ctx.fillRect(22, 54, 238, 22);
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.92)';
+    ctx.fillRect(22, 54, 272, 28);
     ctx.strokeStyle = state.hazardTriggered ? '#ef4444' : '#f97316';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(22, 54, 238, 22);
-    ctx.fillStyle = state.hazardTriggered ? '#fca5a5' : '#fdba74';
-    ctx.font = 'bold 11px monospace';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(22, 54, 272, 28);
+    ctx.fillStyle = state.hazardTriggered ? '#fecaca' : '#fdba74';
+    ctx.font = '800 13px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(sc ? sc.impactLabel : '1. IMPACT ZONE', 30, 65);
+    ctx.fillText(sc ? sc.impactLabel : '1. IMPACT ZONE', 32, 68);
 
     // ------------------------------------------------------------------------
-    // ZONE 2: POS TRIAGE GATE & FIELD TENT (Center-Left: x 386..610)
+    // ZONE 2: POS TRIAGE GATE & FIELD TENT (x 386..610)
     // ------------------------------------------------------------------------
-    ctx.fillStyle = 'rgba(15, 28, 54, 0.34)';
-    ctx.fillRect(386, 48, 224, 654);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(386, 48, 224, 654);
+    ctx.fillStyle = 'rgba(13, 25, 48, 0.30)';
+    ctx.fillRect(386, 46, 224, 658);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(386, 46, 224, 658);
 
-    ctx.fillStyle = 'rgba(8, 14, 28, 0.9)';
-    ctx.fillRect(398, 56, 200, 24);
+    ctx.fillStyle = 'rgba(7, 12, 24, 0.94)';
+    ctx.fillRect(394, 54, 208, 28);
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(398, 56, 200, 24);
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(394, 54, 208, 28);
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 12px monospace';
+    ctx.font = '800 13.5px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('2. POS TRIAGE (EMT GATE)', 498, 68);
+    ctx.fillText('2. POS TRIAGE (GATE)', 498, 68);
 
-    // Ground shadow under Field Triage Tent
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    // Ground shadow + High-detail EMT Triage Tent
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(498, 226, 98, 24, 0, 0, Math.PI * 2);
+    ctx.ellipse(498, 212, 92, 20, 0, 0, Math.PI * 2);
     ctx.fill();
+    drawAtlasSprite(ctx, 'prop_tent', 498, 222, 0.84, false, 'bottom');
 
-    // High-detail 16-bit EMT Triage Tent sprite
-    drawAtlasSprite(ctx, 'prop_tent', 498, 238, 0.92, false, 'bottom');
-
-    // Triage Classification Board next to tent
-    drawTriageSignBoard(ctx, 436, 246);
+    // Crisp Readable Triage Classification Board cleanly above patient area
+    drawTriageSignBoard(ctx, 421, 228);
 
     // Medic Kit + IV Stand prop at bottom of Triage Zone
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(455, 682, 34, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(450, 682, 36, 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    drawAtlasSprite(ctx, 'prop_medkit_iv', 455, 686, 0.76, false, 'bottom');
+    drawAtlasSprite(ctx, 'prop_medkit_iv', 450, 688, 0.82, false, 'bottom');
 
     // Indonesian EMT Banner badge
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.fillRect(512, 636, 86, 48);
+    ctx.fillStyle = 'rgba(9, 15, 28, 0.94)';
+    ctx.fillRect(504, 634, 96, 52);
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(512, 636, 86, 48);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(504, 634, 96, 52);
     ctx.fillStyle = '#dc2626';
-    ctx.fillRect(516, 670, 78, 5);
+    ctx.fillRect(509, 670, 86, 6);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(516, 675, 78, 5);
+    ctx.fillRect(509, 676, 86, 6);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 9px monospace';
+    ctx.font = '800 11px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('EMT TIPE 1', 555, 649);
+    ctx.fillText('EMT TIPE 1', 552, 648);
     ctx.fillStyle = '#7dd3fc';
-    ctx.font = 'bold 8.5px monospace';
-    ctx.fillText('INDONESIA', 555, 661);
+    ctx.font = '800 10px system-ui, -apple-system, sans-serif';
+    ctx.fillText('INDONESIA', 552, 661);
 
     // ------------------------------------------------------------------------
-    // ZONE 3: EMT TREATMENT BAYS (Center-Right: x 624..1034)
+    // ZONE 3: EMT TREATMENT BAYS (x 624..1034)
     // ------------------------------------------------------------------------
-    ctx.fillStyle = 'rgba(9, 14, 24, 0.56)';
-    ctx.fillRect(624, 48, 410, 654);
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.78)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(624, 48, 410, 654);
+    ctx.fillStyle = 'rgba(8, 13, 24, 0.54)';
+    ctx.fillRect(624, 46, 410, 658);
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.82)';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(624, 46, 410, 658);
 
     ctx.fillStyle = '#1e3a8a';
-    ctx.fillRect(634, 56, 390, 24);
+    ctx.fillRect(634, 54, 390, 28);
     ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(634, 56, 390, 24);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(634, 54, 390, 28);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 12px monospace';
+    ctx.font = '800 13.5px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('3. POS MEDIS EMT — BAY PERAWATAN & STABILISASI', 829, 68);
+    ctx.fillText('3. POS MEDIS EMT — BAY PERAWATAN', 829, 68);
 
     const bayDefs = [
-      { key: 'red',    x: 636, y: 90,  w: 190, h: 332, fill: 'rgba(239,68,68,0.16)',   stroke: '#ef4444', hdr: '#7f1d1d', txt: '#fecaca', title: '[I] BAY MERAH · IMMEDIATE' },
-      { key: 'yellow', x: 834, y: 90,  w: 190, h: 332, fill: 'rgba(234,179,8,0.14)',   stroke: '#eab308', hdr: '#713f12', txt: '#fef08a', title: '[II] BAY KUNING · DELAYED' },
-      { key: 'green',  x: 636, y: 432, w: 190, h: 258, fill: 'rgba(34,197,94,0.14)',   stroke: '#22c55e', hdr: '#14532d', txt: '#bbf7d0', title: '[III] BAY HIJAU · MINOR' },
-      { key: 'black',  x: 834, y: 432, w: 190, h: 258, fill: 'rgba(148,163,184,0.14)', stroke: '#94a3b8', hdr: '#334155', txt: '#e2e8f0', title: '[0] AREA HITAM · DECEASED' }
+      { key: 'red',    x: 636, y: 92,  w: 190, h: 332, fill: 'rgba(239,68,68,0.16)',   stroke: '#ef4444', hdr: '#7f1d1d', txt: '#fecaca', title: '[I] BAY MERAH' },
+      { key: 'yellow', x: 834, y: 92,  w: 190, h: 332, fill: 'rgba(234,179,8,0.14)',   stroke: '#eab308', hdr: '#713f12', txt: '#fef08a', title: '[II] BAY KUNING' },
+      { key: 'green',  x: 636, y: 434, w: 190, h: 258, fill: 'rgba(34,197,94,0.14)',   stroke: '#22c55e', hdr: '#14532d', txt: '#bbf7d0', title: '[III] BAY HIJAU' },
+      { key: 'black',  x: 834, y: 434, w: 190, h: 258, fill: 'rgba(148,163,184,0.14)', stroke: '#94a3b8', hdr: '#334155', txt: '#e2e8f0', title: '[0] AREA HITAM' }
     ];
 
     bayDefs.forEach(b => {
@@ -420,174 +439,168 @@
       ctx.fillStyle = b.fill;
       ctx.fillRect(b.x, b.y, b.w, b.h);
       ctx.strokeStyle = b.stroke;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 2;
       ctx.strokeRect(b.x, b.y, b.w, b.h);
 
       ctx.fillStyle = b.hdr;
-      ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, 20);
+      ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, 24);
       ctx.fillStyle = b.txt;
-      ctx.font = 'bold 10px monospace';
+      ctx.font = '800 12.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(b.title, b.x + 8, b.y + 12);
+      ctx.fillText(b.title, b.x + 9, b.y + 14);
 
-      // Live occupancy counter
       ctx.textAlign = 'right';
-      ctx.fillText(`${count}`, b.x + b.w - 8, b.y + 12);
+      ctx.fillText(`${count}`, b.x + b.w - 9, b.y + 14);
 
-      // Draw empty subtle stretcher outline markers in Red & Yellow bays
       if (b.key === 'red' || b.key === 'yellow') {
         const slots = window.BAY_SLOTS[b.key].slice(0, 4);
         slots.forEach(sl => {
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([4, 4]);
-          ctx.strokeRect(sl.x - 36, sl.y - 18, 72, 34);
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([5, 4]);
+          ctx.strokeRect(sl.x - 38, sl.y - 18, 76, 36);
           ctx.setLineDash([]);
         });
       }
     });
 
     // ------------------------------------------------------------------------
-    // ZONE 4: EVACUATION POINT (Far Right: x 1048..1264)
+    // ZONE 4: EVACUATION POINT (Far Right: x 1048..1266)
     // ------------------------------------------------------------------------
-    ctx.fillStyle = 'rgba(10, 15, 26, 0.62)';
-    ctx.fillRect(1048, 48, 216, 654);
+    ctx.fillStyle = 'rgba(8, 13, 24, 0.62)';
+    ctx.fillRect(1048, 46, 218, 658);
     ctx.strokeStyle = '#f97316';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1048, 48, 216, 654);
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(1048, 46, 218, 658);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.fillRect(1058, 56, 196, 24);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+    ctx.fillRect(1056, 54, 202, 28);
     ctx.strokeStyle = '#f97316';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(1058, 56, 196, 24);
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(1056, 54, 202, 28);
     ctx.fillStyle = '#fb923c';
-    ctx.font = 'bold 11.5px monospace';
+    ctx.font = '800 13px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('4. EVACUATION POINT', 1156, 68);
+    ctx.fillText('4. EVACUATION POINT', 1157, 68);
 
     // Waving Medical Cross Flag
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(1068, 92, 4, 46);
+    ctx.fillRect(1066, 94, 4, 46);
     const wave = Math.sin(nowSec * 5.5) * 2.5;
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(1072, 94 + wave, 26, 18);
+    ctx.fillRect(1070, 96 + wave, 28, 19);
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(1082, 97 + wave, 6, 12);
-    ctx.fillRect(1079, 100 + wave, 12, 6);
+    ctx.fillRect(1081, 99 + wave, 6, 13);
+    ctx.fillRect(1078, 102 + wave, 12, 6);
 
     // Dashed Evac Loading Lane
     ctx.fillStyle = 'rgba(20, 83, 45, 0.30)';
-    ctx.fillRect(1060, 144, 192, 310);
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+    ctx.fillRect(1058, 144, 198, 314);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
     ctx.lineWidth = 2;
     ctx.setLineDash([7, 5]);
-    ctx.strokeRect(1060, 144, 192, 310);
+    ctx.strokeRect(1058, 144, 198, 314);
     ctx.setLineDash([]);
 
     ctx.fillStyle = '#14532d';
-    ctx.fillRect(1148, 152, 96, 22);
+    ctx.fillRect(1148, 152, 100, 24);
     ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(1148, 152, 96, 22);
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(1148, 152, 100, 24);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10.5px monospace';
+    ctx.font = '800 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('MEDEVAC ➔', 1196, 163);
+    ctx.fillText('MEDEVAC ➔', 1198, 164);
 
-    // 2 Animated High-Detail 16-Bit Ambulances cleanly spaced!
+    // 2 Animated High-Detail 16-Bit Ambulances
     state.ambulances.forEach((amb, idx) => {
       const restX = 1164;
       const targetAx = amb.status === 'ready' ? restX : 1405;
       if (typeof amb.animX !== 'number') amb.animX = restX;
       amb.animX += (targetAx - amb.animX) * 0.08;
-      const ay = 278 + idx * 140;
+      const ay = 280 + idx * 140;
 
       if (amb.animX < 1375) {
-        // Ground shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
         ctx.beginPath();
-        ctx.ellipse(amb.animX, ay - 5, 62, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(amb.animX, ay - 5, 66, 15, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        drawAtlasSprite(ctx, 'prop_ambulance', amb.animX, ay, 0.68, false, 'bottom');
+        drawAtlasSprite(ctx, 'prop_ambulance', amb.animX, ay, 0.72, false, 'bottom');
 
-        // Animated Flashing Red/Blue Emergency Lightbar Glow
         const flash = Math.floor(nowSec * 8 + idx) % 2 === 0;
-        const lx = amb.animX + (flash ? 8 : 18);
-        const ly = ay - 76;
-        const lcol = flash ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.85)';
-        const gr = ctx.createRadialGradient(lx, ly, 2, lx, ly, 20);
+        const lx = amb.animX + (flash ? 9 : 20);
+        const ly = ay - 80;
+        const lcol = flash ? 'rgba(239, 68, 68, 0.88)' : 'rgba(56, 189, 248, 0.88)';
+        const gr = ctx.createRadialGradient(lx, ly, 2, lx, ly, 22);
         gr.addColorStop(0, lcol);
         gr.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = gr;
         ctx.beginPath();
-        ctx.arc(lx, ly, 20, 0, Math.PI * 2);
+        ctx.arc(lx, ly, 22, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Status Pill cleanly positioned below each ambulance
-      ctx.fillStyle = 'rgba(9, 14, 24, 0.94)';
-      ctx.fillRect(1068, ay + 4, 176, 20);
+      // Bold, Readable Ambulance Status Pill
+      ctx.fillStyle = 'rgba(7, 11, 22, 0.95)';
+      ctx.fillRect(1066, ay + 4, 182, 24);
       ctx.strokeStyle = amb.status === 'ready' ? '#22c55e' : '#eab308';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(1068, ay + 4, 176, 20);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(1066, ay + 4, 182, 24);
       ctx.fillStyle = amb.status === 'ready' ? '#86efac' : '#fde047';
-      ctx.font = 'bold 9.5px monospace';
+      ctx.font = '800 11.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
-        amb.status === 'ready' ? `Amb ${amb.id}: SIAP BERTUGAS` : `Amb ${amb.id} → ${amb.destName} (${amb.returnIn}m)`,
-        1156, ay + 14
+        amb.status === 'ready' ? `AMB ${amb.id}: SIAP` : `AMB ${amb.id} (${amb.returnIn} mnt)`,
+        1157, ay + 16
       );
     });
 
-    // Referral Hospital Surge Status Box inside Zone 4 bottom
-    ctx.fillStyle = 'rgba(9, 14, 24, 0.90)';
-    ctx.fillRect(1060, 468, 192, 220);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(1060, 468, 192, 220);
+    // Clean, Bold Hospital Surge Capacity Card (Large legible typography)
+    ctx.fillStyle = 'rgba(7, 11, 22, 0.92)';
+    ctx.fillRect(1058, 468, 198, 224);
+    ctx.strokeStyle = '#3b4f73';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(1058, 468, 198, 224);
 
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 10.5px monospace';
+    ctx.font = '800 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('SURGE KAPASITAS RS', 1070, 482);
+    ctx.fillText('KAPASITAS BED RS', 1070, 488);
 
     state.hospitals.forEach((h, i) => {
-      const hy = 504 + i * 56;
+      const hy = 516 + i * 58;
       const pct = h.used / h.maxCap;
       const barCol = pct >= 1 ? '#ef4444' : (pct >= 0.7 ? '#eab308' : '#22c55e');
 
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 10px monospace';
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '800 11.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(h.short.slice(0, 21), 1070, hy);
+      ctx.fillText(h.short, 1070, hy, 142);
+
+      ctx.fillStyle = barCol;
+      ctx.font = '800 12px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${h.used}/${h.maxCap}`, 1244, hy);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '9.5px monospace';
-      ctx.fillText(`Jarak: ${h.travelMin} mnt`, 1070, hy + 15);
-
-      ctx.fillStyle = barCol;
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText(`Bed ${h.used}/${h.maxCap}`, 1242, hy + 15);
+      ctx.font = '700 10.5px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Tempuh ${h.travelMin} menit`, 1070, hy + 16);
 
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(1070, hy + 25, 172, 8);
+      ctx.fillRect(1070, hy + 26, 174, 10);
       ctx.fillStyle = barCol;
-      ctx.fillRect(1070, hy + 25, Math.round(172 * Math.min(1, pct)), 8);
+      ctx.fillRect(1070, hy + 26, Math.round(174 * Math.min(1, pct)), 10);
     });
 
-    // Flow Arrows between the 4 zones
-    const arrows = [
-      [373, 360], [611, 250], [611, 540], [1035, 360]
-    ];
-    arrows.forEach(([ax, ay]) => {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+    // Flow Arrows
+    [[373, 360], [611, 250], [611, 540], [1035, 360]].forEach(([ax, ay]) => {
+      ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.moveTo(ax, ay - 7);
-      ctx.lineTo(ax + 12, ay);
-      ctx.lineTo(ax, ay + 7);
+      ctx.moveTo(ax, ay - 9);
+      ctx.lineTo(ax + 13, ay);
+      ctx.lineTo(ax, ay + 9);
       ctx.closePath();
       ctx.fill();
     });
@@ -613,137 +626,134 @@
     const isSupine = v.animGroup.startsWith('red_') || v.animGroup.startsWith('dead_');
     const isSeated = v.animGroup.startsWith('sit_');
 
-    // 1. High-detail Olive Folding Stretcher (Velbed) under non-ambulatory patients in Gate or Bay
+    // 1. Folding Stretcher under non-ambulatory victims in Gate/Bay
     if ((v.stage === 'gate' || v.stage === 'bay') && !v.canWalk) {
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillStyle = 'rgba(0,0,0,0.44)';
       ctx.beginPath();
-      ctx.ellipse(0, 12, 46, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 14, 52, 14, 0, 0, Math.PI * 2);
       ctx.fill();
-      drawAtlasSprite(ctx, 'prop_stretcher', 0, 18, 0.82, false, 'bottom');
+      drawAtlasSprite(ctx, 'prop_stretcher', 0, 20, 0.92, false, 'bottom');
     }
 
-    // 2. Pulsing Active Arterial Blood Pool before Hemorrhage LSI
+    // 2. Pulsing Arterial Blood Pool before Hemorrhage LSI
     if (v.lsiNeeded === 'hemorrhage' && !v.lsiDone && !v.dead) {
-      const pulse = Math.sin(nowSec * 5.2 + v.id) * 3;
-      ctx.fillStyle = 'rgba(127, 29, 29, 0.78)';
+      const pulse = Math.sin(nowSec * 5.2 + v.id) * 3.5;
+      ctx.fillStyle = 'rgba(127, 29, 29, 0.8)';
       ctx.beginPath();
-      ctx.ellipse(2, 4, 24 + pulse, 8 + pulse * 0.3, 0, 0, Math.PI * 2);
+      ctx.ellipse(2, 5, 28 + pulse, 10 + pulse * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.72)';
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.76)';
       ctx.beginPath();
-      ctx.ellipse(0, 3, 15 + pulse * 0.6, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 18 + pulse * 0.6, 6, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 3. Tactical Selection / Hover / Tag Reticle on Ground
+    // 3. Tactical Selection / Hover / Tag Reticle
     if (isSelected) {
       const ringPulse = 1 + Math.sin(nowSec * 6) * 0.08;
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, (isSupine ? 44 : 26) * ringPulse, (isSupine ? 17 : 11) * ringPulse, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5, (isSupine ? 50 : 30) * ringPulse, (isSupine ? 20 : 12) * ringPulse, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (isHovered) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.ellipse(0, 4, isSupine ? 42 : 24, isSupine ? 16 : 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5, isSupine ? 48 : 28, isSupine ? 18 : 11, 0, 0, Math.PI * 2);
       ctx.stroke();
     } else if (tColor) {
       ctx.strokeStyle = tColor;
-      ctx.lineWidth = 2;
-      if (isSarGuessOnly) ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 2.4;
+      if (isSarGuessOnly) ctx.setLineDash([5, 3]);
       ctx.beginPath();
-      ctx.ellipse(0, 4, isSupine ? 40 : 23, isSupine ? 15 : 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5, isSupine ? 46 : 27, isSupine ? 17 : 10, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
     // 4. Soft Ground Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, isSupine ? 36 : (isSeated ? 24 : 17), isSupine ? 10 : 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, isSupine ? 42 : (isSeated ? 28 : 20), isSupine ? 11 : 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 5. Render Multi-Frame 16-Bit Victim Sprite
+    // 5. Larger, Crisp 16-Bit Victim Sprite (+20% scale!)
     const sprKey = pickVictimSpriteKey(v, nowSec, isMoving);
-    const baseScale = isSupine ? 0.66 : (isSeated ? 0.68 : 0.64);
+    const baseScale = isSupine ? 0.78 : (isSeated ? 0.80 : 0.76);
     const bobY = (v.canWalk && isMoving)
-      ? Math.abs(Math.sin(nowSec * 15 + v.breathPhase)) * -4
-      : (!v.dead && v.currentBreathing && isSupine ? Math.sin(nowSec * (v.rr > 30 ? 7 : 3) + v.breathPhase) * 1.2 : 0);
+      ? Math.abs(Math.sin(nowSec * 15 + v.breathPhase)) * -5
+      : (!v.dead && v.currentBreathing && isSupine ? Math.sin(nowSec * (v.rr > 30 ? 7 : 3) + v.breathPhase) * 1.4 : 0);
 
     const flipX = (!isSupine && v.facing < 0);
-    drawAtlasSprite(ctx, sprKey, 0, (isSupine ? 8 : 5) + bobY, baseScale, flipX, 'bottom');
+    drawAtlasSprite(ctx, sprKey, 0, (isSupine ? 10 : 6) + bobY, baseScale, flipX, 'bottom');
 
-    // 6. Visual Clinical LSI Gear Overlays after Stabilization
+    // 6. Visual Clinical LSI Overlays
     if (v.lsiDone && !v.dead) {
       if (v.lsiNeeded === 'hemorrhage') {
-        // Tourniquet + IV bag icon
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(10, -14, 14, 7);
+        ctx.fillRect(12, -16, 16, 8);
         ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(11, -13, 12, 5);
+        ctx.fillRect(13, -15, 14, 6);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(15, -13, 4, 5);
+        ctx.fillRect(18, -15, 4, 6);
       } else if (v.lsiNeeded === 'chest') {
-        // Needle decompression cyan valve + O2 mist
         ctx.fillStyle = '#0284c7';
-        ctx.fillRect(-10, -24, 9, 9);
+        ctx.fillRect(-12, -28, 11, 11);
         ctx.fillStyle = '#bae6fd';
-        ctx.fillRect(-8, -22, 5, 5);
+        ctx.fillRect(-9, -25, 5, 5);
       } else if (v.lsiNeeded === 'airway' && v.currentBreathing) {
-        // Patency O2 breath puff
-        const ox = Math.sin(nowSec * 5) * 3;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.78)';
+        const ox = Math.sin(nowSec * 5) * 3.5;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
         ctx.beginPath();
-        ctx.arc(-26 + ox, -20, 4, 0, Math.PI * 2);
+        ctx.arc(-30 + ox, -24, 5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // 7. Crisp Floating Victim Number & Triage Tag Badge
-    const badgeY = isSupine ? -44 : (isSeated ? -60 : (v.isChild ? -62 : -76));
+    // 7. Bold, High-Contrast Victim Number & Triage Tag Badge
+    const badgeY = isSupine ? -52 : (isSeated ? -72 : (v.isChild ? -74 : -90));
     const labelTxt = `#${v.id}${v.isChild ? 'A' : ''}`;
-    const badgeW = v.isChild ? 38 : 30;
-    const badgeBg = tColor || '#0f172a';
+    const badgeW = v.isChild ? 44 : 36;
+    const badgeBg = tColor || '#0b1222';
     const badgeFg = (activeTag === 'yellow' || activeTag === 'green') ? '#000000' : '#ffffff';
 
     ctx.fillStyle = badgeBg;
-    ctx.fillRect(-badgeW / 2, badgeY - 9, badgeW, 16);
+    ctx.fillRect(-badgeW / 2, badgeY - 10, badgeW, 19);
     ctx.strokeStyle = isSelected ? '#38bdf8' : '#ffffff';
-    ctx.lineWidth = isSelected ? 2 : 1.1;
+    ctx.lineWidth = isSelected ? 2.4 : 1.3;
     if (isSarGuessOnly) ctx.setLineDash([3, 2]);
-    ctx.strokeRect(-badgeW / 2, badgeY - 9, badgeW, 16);
+    ctx.strokeRect(-badgeW / 2, badgeY - 10, badgeW, 19);
     ctx.setLineDash([]);
 
     ctx.fillStyle = badgeFg;
-    ctx.font = 'bold 10.5px monospace';
+    ctx.font = '800 12.5px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(labelTxt, 0, badgeY - 1);
+    ctx.fillText(labelTxt, 0, badgeY);
 
-    // 8. Urgent LSI Lightning Bolt or Re-Triage Exclamation Alert
+    // 8. Urgent LSI Bolt or Re-Triage Alert
     if (!v.dead && v.lsiNeeded && !v.lsiDone && v.assessed.resp) {
       const bob = Math.sin(nowSec * 7) * 3;
       ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 15px sans-serif';
-      ctx.fillText('⚡', badgeW / 2 + 10, badgeY - 1 + bob);
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('⚡', badgeW / 2 + 12, badgeY + bob);
     } else if (!v.dead && v.escalated && v.playerTag !== 'red') {
       const bob = Math.sin(nowSec * 9) * 3;
       ctx.fillStyle = '#ef4444';
-      ctx.font = 'bold 14px monospace';
-      ctx.fillText('!', badgeW / 2 + 9, badgeY - 1 + bob);
+      ctx.font = '900 17px system-ui, sans-serif';
+      ctx.fillText('!', badgeW / 2 + 11, badgeY + bob);
     }
 
-    // 9. Preventable Death Cross Marker
+    // 9. Preventable Death Cross
     if (v.dead) {
       ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(-14, -18); ctx.lineTo(14, 2);
-      ctx.moveTo(14, -18); ctx.lineTo(-14, 2);
+      ctx.moveTo(-16, -22); ctx.lineTo(16, 4);
+      ctx.moveTo(16, -22); ctx.lineTo(-16, 4);
       ctx.stroke();
     }
 
@@ -759,27 +769,26 @@
     ctx.save();
     ctx.translate(Math.round(r.x), Math.round(r.y));
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, 18, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, 22, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const sprKey = pickResponderSpriteKey(r, nowSec, isMoving);
-    const scale = r.kneeling ? 0.64 : 0.65;
-    const bob = isMoving ? Math.abs(Math.sin(nowSec * 17)) * -4 : 0;
+    const scale = r.kneeling ? 0.76 : 0.78;
+    const bob = isMoving ? Math.abs(Math.sin(nowSec * 17)) * -4.5 : 0;
 
-    drawAtlasSprite(ctx, sprKey, 0, 5 + bob, scale, r.facing < 0, 'bottom');
+    drawAtlasSprite(ctx, sprKey, 0, 6 + bob, scale, r.facing < 0, 'bottom');
 
-    // Role Label Pill
+    // Crisp Role Pill
     const tagBg = r.role === 'NAKES' ? '#1d4ed8' : '#ea580c';
-    const labelY = r.kneeling ? -62 : -76;
+    const labelY = r.kneeling ? -74 : -92;
     ctx.fillStyle = '#070b14';
-    ctx.fillRect(-20, labelY - 7, 40, 13);
+    ctx.fillRect(-25, labelY - 8, 50, 16);
     ctx.fillStyle = tagBg;
-    ctx.fillRect(-19, labelY - 6, 38, 11);
+    ctx.fillRect(-24, labelY - 7, 48, 14);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 8.5px monospace';
+    ctx.font = '800 10.5px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(r.role, 0, labelY);
@@ -787,10 +796,15 @@
     ctx.restore();
   }
 
-  function renderMainMap(canvas, ctx, state, dt, nowSec) {
+  function renderMainMap(canvas, ctx, state, cam, dt, nowSec) {
     if (!canvas.width || !canvas.height) return;
 
-    // Update particles & popups
+    // Smooth spring camera interpolation
+    const camLerp = Math.min(1, dt * 8.5);
+    cam.zoom += (cam.targetZoom - cam.zoom) * camLerp;
+    cam.cx += (cam.targetCx - cam.cx) * camLerp;
+    cam.cy += (cam.targetCy - cam.cy) * camLerp;
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -800,19 +814,20 @@
     }
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i];
-      p.y -= 24 * dt;
+      p.y -= 26 * dt;
       p.life -= dt;
       if (p.life <= 0) popups.splice(i, 1);
     }
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
 
     ctx.save();
-    ctx.fillStyle = '#070a10';
+    ctx.fillStyle = '#06090f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const scale = Math.min(canvas.width / window.LOGICAL_W, canvas.height / window.LOGICAL_H);
-    const offsetX = (canvas.width - window.LOGICAL_W * scale) / 2;
-    const offsetY = (canvas.height - window.LOGICAL_H * scale) / 2;
+    const tf = getCameraTransform(canvas.width, canvas.height, cam);
+    // Keep cam centers clamped cleanly
+    cam.cx = tf.clampedCx;
+    cam.cy = tf.clampedCy;
 
     let shX = 0, shY = 0;
     if (shakeTimer > 0) {
@@ -821,10 +836,10 @@
       shY = (Math.random() - 0.5) * mag * 2;
     }
 
-    ctx.translate(offsetX + shX * scale, offsetY + shY * scale);
-    ctx.scale(scale, scale);
+    ctx.translate(tf.offsetX + shX * tf.scale, tf.offsetY + shY * tf.scale);
+    ctx.scale(tf.scale, tf.scale);
 
-    // 1. Bespoke High-Fidelity 16-Bit Disaster Environment
+    // 1. Bespoke 16-Bit Disaster Environment
     const sc = state.scenario;
     const bg = sc ? bgImages[sc.id] : null;
     if (bg && bg.complete && bg.naturalWidth > 0) {
@@ -834,17 +849,16 @@
       ctx.fillRect(0, 0, window.LOGICAL_W, window.LOGICAL_H);
     }
 
-    // Subtle dark vignette around edges for high readability
-    ctx.fillStyle = 'rgba(5, 8, 15, 0.20)';
+    ctx.fillStyle = 'rgba(5, 8, 15, 0.16)';
     ctx.fillRect(0, 0, window.LOGICAL_W, window.LOGICAL_H);
 
-    // 2. Dynamic Scenario Atmospheric Effects
+    // 2. Dynamic Scenario Atmosphere
     drawScenarioAtmosphere(ctx, sc, state, nowSec);
 
     // 3. Tactical 4-Zone Overlays, EMT Tent, Bays & Animated Ambulances
     drawTacticalZones(ctx, sc, state, nowSec);
 
-    // 4. Smooth Kinematic Interpolation for Victims & Responders
+    // 4. Smooth Kinematic Interpolation
     const moveStep = Math.min(1, dt * 4.5);
     state.victims.forEach(v => {
       if (v.evacuated) return;
@@ -874,7 +888,7 @@
       }
     });
 
-    // 5. Y-Sorted Render of All Characters (Victims + Responders)
+    // 5. Y-Sorted Characters
     const drawList = [];
     state.victims.forEach(v => {
       if (!v.evacuated) drawList.push({ kind: 'victim', y: v.y, obj: v });
@@ -893,7 +907,7 @@
       }
     });
 
-    // 6. Active Particles (dust puffs, clinical LSI sparkles)
+    // 6. Particles & Floating Popups
     particles.forEach(p => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -902,39 +916,40 @@
       ctx.restore();
     });
 
-    // 7. Floating Tactical Text Popups
     popups.forEach(p => {
       ctx.save();
       ctx.globalAlpha = Math.min(1, (p.life / p.maxLife) * 1.4);
-      ctx.font = 'bold 12px monospace';
+      ctx.font = '800 14px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#070a10';
-      ctx.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);
+      ctx.fillText(p.text, Math.round(p.x) + 1.5, Math.round(p.y) + 1.5);
       ctx.fillStyle = p.color;
       ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
       ctx.restore();
     });
 
-    // 8. Hover Tooltip on Map
+    // 7. Crisp Hover Tooltip on Map
     if (state.hoveredId !== null) {
       const hv = state.victims.find(x => x.id === state.hoveredId && !x.evacuated);
       if (hv) {
-        const tw = 196, th = 40;
-        const tx = Math.min(window.LOGICAL_W - tw - 12, Math.max(12, hv.x + 28));
-        const ty = Math.max(54, hv.y - 78);
-        ctx.fillStyle = 'rgba(7, 11, 20, 0.92)';
+        const tw = 224, th = 48;
+        const tx = Math.min(window.LOGICAL_W - tw - 12, Math.max(12, hv.x + 32));
+        const ty = Math.max(54, hv.y - 96);
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.94)';
         ctx.fillRect(tx, ty, tw, th);
         ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.6;
         ctx.strokeRect(tx, ty, tw, th);
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 10.5px monospace';
+        ctx.font = '800 12.5px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`#${hv.id} ${hv.name}`, tx + 8, ty + 14);
+        ctx.fillText(`#${hv.id} ${hv.name}`, tx + 10, ty + 18);
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '9.5px monospace';
-        const stTxt = hv.playerTag ? `Tag: ${hv.playerTag.toUpperCase()}` : (hv.sarGuessTag ? `Estimasi SAR: ${hv.sarGuessTag.toUpperCase()}?` : 'Klik untuk periksa');
-        ctx.fillText(stTxt, tx + 8, ty + 30);
+        ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+        const stTxt = hv.playerTag
+          ? `Tag: ${hv.playerTag.toUpperCase()}`
+          : (hv.sarGuessTag ? `Estimasi SAR: ${hv.sarGuessTag.toUpperCase()}?` : 'Klik untuk buka Monitor Klinis');
+        ctx.fillText(stTxt, tx + 10, ty + 36);
       }
     }
 
@@ -948,7 +963,6 @@
     const w = pCanvas.width, h = pCanvas.height;
     pctx.clearRect(0, 0, w, h);
 
-    // Subtle cot/ground floor in portrait
     pctx.fillStyle = (v.stage === 'gate' || v.stage === 'bay') ? '#14532d' : '#25211c';
     pctx.fillRect(0, h - 24, w, 24);
     pctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -972,15 +986,14 @@
     const w = ecgC.width, h = ecgC.height;
     g.clearRect(0, 0, w, h);
 
-    // Subtle oscilloscope grid
     g.fillStyle = '#0b1829';
     for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 1, h);
     for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 1);
 
     const isAssessed = v.assessed.perf || v.assessed.resp || v.dead;
     if (!isAssessed) {
-      g.fillStyle = '#334155';
-      g.font = 'bold 9.5px monospace';
+      g.fillStyle = '#475569';
+      g.font = 'bold 10px monospace';
       g.textAlign = 'center';
       g.fillText('PASANG SENSOR / SURVEY', w / 2, h / 2 + 3);
       return;
@@ -989,7 +1002,6 @@
     const asystole = v.dead || (!v.pulse && !v.currentBreathing && v.hr === 0);
     const col = asystole ? '#ef4444' : (v.truthTag === 'red' && !v.lsiDone ? '#facc15' : '#22c55e');
 
-    // ECG Lead II trace
     g.strokeStyle = col;
     g.lineWidth = 1.6;
     g.beginPath();
@@ -1007,13 +1019,12 @@
         else if (ph >= 11.2 && ph < 12.6) dy = 6;
         else if (ph > 15 && ph < 18.5) dy = -4;
       }
-      const y = 24 + dy;
+      const y = 23 + dy;
       if (x === 0) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
     g.stroke();
 
-    // SpO2 Pleth trace (cyan)
     if (!asystole && v.currentBreathing) {
       g.strokeStyle = '#38bdf8';
       g.lineWidth = 1.2;
@@ -1021,7 +1032,7 @@
       const amp = v.spo2 < 88 ? 3.5 : 6;
       for (let x = 0; x < w; x++) {
         const s = Math.max(0, Math.sin((x + nowSec * speed * 0.85) * 0.22));
-        const y = 46 - s * amp;
+        const y = 44 - s * amp;
         if (x === 0) g.moveTo(x, y);
         else g.lineTo(x, y);
       }
@@ -1029,7 +1040,7 @@
     }
 
     g.fillStyle = col;
-    g.font = 'bold 9px monospace';
+    g.font = 'bold 9.5px monospace';
     g.textAlign = 'left';
     g.fillText(asystole ? 'ASYSTOLE' : `ECG · HR ${hrVal}`, 5, 10);
   }
@@ -1056,6 +1067,8 @@
     renderPortrait,
     renderEcg,
     renderGalleryAnimations,
+    screenToLogical,
+    getCameraTransform,
     spawnPopup,
     spawnDust,
     spawnSparkle,
