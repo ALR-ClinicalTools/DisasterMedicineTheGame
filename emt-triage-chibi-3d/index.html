@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMT Triage Chibi 3D — Skenario 1: Gedung Runtuh Gempa</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --glass: rgba(10, 17, 32, 0.88);
+    --glass-solid: rgba(11, 18, 34, 0.96);
+    --border: rgba(96, 165, 250, 0.25);
+    --accent: #38bdf8;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --orange: #f97316;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+
+  /* 100% FULL-VIEWPORT 3D CANVAS */
+  #gl-container {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    z-index: 1;
+  }
+  #gl-container canvas { display: block; width: 100%; height: 100%; }
+
+  /* 3D-PROJECTED MINIMAL WORLD OVERLAYS */
+  #world-labels {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden;
+  }
+  .w-badge {
+    position: absolute; transform: translate(-50%, -100%);
+    pointer-events: auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: transform 0.12s ease;
+  }
+  .w-badge:hover { transform: translate(-50%, -108%) scale(1.06); z-index: 12; }
+  .w-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(9, 15, 28, 0.86);
+    border: 1.5px solid rgba(148, 163, 184, 0.4);
+    border-radius: 999px; padding: 2px 8px;
+    font-size: 10.5px; font-weight: 800; color: #f8fafc;
+    white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .w-pill.unit { border-color: #38bdf8; background: rgba(12, 30, 56, 0.90); }
+  .w-pill.unit.sar { border-color: #f97316; background: rgba(54, 24, 10, 0.90); }
+  .w-pill.unit.selected { box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(56, 189, 248, 0.85); }
+  .w-pill.tag-green  { border-color: #22c55e; background: rgba(20, 62, 35, 0.90); }
+  .w-pill.tag-yellow { border-color: #eab308; background: rgba(74, 52, 10, 0.92); }
+  .w-pill.tag-red    { border-color: #ef4444; background: rgba(92, 18, 22, 0.92); }
+  .w-pill.tag-black  { border-color: #64748b; background: rgba(24, 28, 36, 0.92); color: #cbd5e1; }
+  .w-pill.urgent { animation: pulseBorder 1s infinite alternate; }
+  @keyframes pulseBorder {
+    from { box-shadow: 0 0 4px rgba(239, 68, 68, 0.5); }
+    to   { box-shadow: 0 0 16px rgba(239, 68, 68, 0.95); }
+  }
+  .w-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .w-bar-wrap {
+    width: 60px; height: 4px; background: rgba(15, 23, 42, 0.9);
+    border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.18);
+  }
+  .w-bar { height: 100%; background: #22c55e; transition: width 0.2s linear; }
+
+  /* FLOATING TOP HUD BAR */
+  #top-hud {
+    position: fixed; top: 10px; left: 12px; right: 12px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 12px;
+    padding: 7px 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .title-tag { font-weight: 800; font-size: 13px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 7px; }
+  .mode-pill {
+    font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: #0284c7; color: #fff; text-transform: uppercase;
+  }
+  .mode-pill.exam { background: #dc2626; }
+  .stat-chip {
+    font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 7px;
+    background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .btn {
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(30, 41, 59, 0.88);
+    color: #e2e8f0; font-size: 11.5px; font-weight: 700;
+    padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    transition: all 0.14s ease; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: #fff; background: rgba(14, 116, 144, 0.45); }
+  .btn.active { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #7dd3fc; color: #fff; }
+  .btn.salt {
+    background: linear-gradient(135deg, #15803d, #0d9488);
+    border-color: #6ee7b7; color: #fff;
+  }
+  .btn.salt:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.finish { background: linear-gradient(135deg, #7c3aed, #4f46e5); border-color: #c4b5fd; color: #fff; }
+
+  /* LIVE EVENT TOAST */
+  #toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    z-index: 25; pointer-events: none;
+    background: rgba(15, 23, 42, 0.94); border: 1.5px solid #38bdf8;
+    color: #f8fafc; font-size: 12.5px; font-weight: 700;
+    padding: 8px 16px; border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    opacity: 0; transition: opacity 0.25s ease;
+    max-width: 680px; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+  #toast.alert { border-color: #ef4444; background: rgba(69, 10, 10, 0.94); color: #fecaca; }
+
+  /* FLOATING BOTTOM RTS SQUAD & CAMERA BAR */
+  #bottom-bar {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 20;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    max-width: calc(100vw - 24px);
+  }
+  .squad-cards { display: flex; gap: 7px; }
+  .squad-card {
+    position: relative; text-align: left; cursor: pointer;
+    background: rgba(20, 30, 50, 0.88);
+    border: 1.5px solid rgba(148, 163, 184, 0.24);
+    border-radius: 9px; padding: 6px 10px; min-width: 142px;
+    color: var(--text); transition: all 0.14s ease;
+  }
+  .squad-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
+  .squad-card.selected {
+    border-color: #38bdf8;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.36), rgba(30, 58, 95, 0.78));
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.38);
+  }
+  .squad-card.sar.selected {
+    border-color: #f97316;
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.36), rgba(67, 20, 7, 0.78));
+    box-shadow: 0 0 16px rgba(249, 115, 22, 0.42);
+  }
+  .sq-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sq-key {
+    font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 4px;
+    background: rgba(255,255,255,0.14); color: #fff;
+  }
+  .sq-name { font-size: 11.5px; font-weight: 800; }
+  .sq-state { font-size: 10px; color: #94a3b8; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+  .cam-shortcuts {
+    display: flex; flex-direction: column; gap: 4px;
+    border-left: 1px solid rgba(148, 163, 184, 0.22); padding-left: 10px;
+  }
+  .cam-row { display: flex; gap: 4px; }
+  .cam-btn {
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.8); color: #cbd5e1;
+    font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer;
+  }
+  .cam-btn:hover { border-color: #38bdf8; color: #fff; }
+
+  /* RIGHT SLIDE-IN CLINICAL MONITOR DRAWER (AUTO-HIDE ON MOUSE LEAVE!) */
+  #clinical-drawer {
+    position: fixed; top: 64px; right: 12px; bottom: 88px;
+    width: 378px; max-width: calc(100vw - 24px);
+    background: var(--glass-solid);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    box-shadow: -12px 10px 40px rgba(0, 0, 0, 0.65);
+    z-index: 30;
+    display: flex; flex-direction: column; overflow: hidden;
+    transform: translateX(420px);
+    opacity: 0; pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+  }
+  #clinical-drawer.open {
+    transform: translateX(0); opacity: 1; pointer-events: auto;
+  }
+  .cd-head {
+    padding: 10px 12px;
+    background: linear-gradient(135deg, rgba(15, 34, 62, 0.95), rgba(15, 23, 42, 0.95));
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .cd-title h3 { font-size: 15px; color: #fff; display: flex; align-items: center; gap: 6px; }
+  .cd-title small { font-size: 11px; color: #94a3b8; display: block; margin-top: 2px; }
+  .cd-body {
+    flex: 1; overflow-y: auto; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .cd-body::-webkit-scrollbar { width: 5px; }
+  .cd-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 4px; }
+
+  /* LIVE CANVAS ECG / SPO2 MONITOR */
+  .monitor-box {
+    background: #040811; border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 10px; padding: 7px 8px;
+  }
+  #ecg-canvas { width: 100%; height: 68px; display: block; border-radius: 6px; background: #02060e; }
+  .vitals-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px;
+  }
+  .v-cell {
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 6px; padding: 4px 6px;
+  }
+  .v-cell span { display: block; font-size: 9px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+  .v-cell strong { font-size: 12.5px; color: #f8fafc; }
+  .v-cell.bad strong { color: #f87171; }
+  .v-cell.ok  strong { color: #4ade80; }
+
+  .clue-box {
+    background: rgba(30, 41, 59, 0.72); border-left: 3px solid #38bdf8;
+    border-radius: 6px; padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: #e2e8f0;
+  }
+  .clue-box.danger { border-left-color: #ef4444; background: rgba(69, 10, 10, 0.55); color: #fecaca; }
+  .hint-box {
+    background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(52, 211, 153, 0.35);
+    border-radius: 6px; padding: 6px 9px; font-size: 11px; color: #a7f3d0; line-height: 1.38;
+  }
+
+  .sec-lbl {
+    font-size: 10px; font-weight: 800; color: #60a5fa; text-transform: uppercase;
+    letter-spacing: 0.7px; margin-bottom: 4px;
+  }
+  .lsi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .lsi-btn {
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(24, 34, 54, 0.9); color: #e2e8f0;
+    font-size: 11px; font-weight: 700; padding: 6px 7px; border-radius: 7px;
+    cursor: pointer; text-align: left; transition: all 0.12s ease;
+  }
+  .lsi-btn:hover { border-color: #38bdf8; background: rgba(14, 116, 144, 0.35); }
+  .lsi-btn.done { background: rgba(15, 118, 110, 0.55); border-color: #5eead4; color: #ccfbf1; }
+
+  .tag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .tag-btn {
+    border: 1.5px solid transparent; border-radius: 7px; padding: 7px 4px;
+    font-size: 11px; font-weight: 800; cursor: pointer; color: #fff; text-align: center;
+    opacity: 0.78; transition: all 0.14s ease;
+  }
+  .tag-btn:hover { opacity: 1; transform: translateY(-1px); }
+  .tag-btn.active { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+  .tag-btn.green  { background: #15803d; border-color: #4ade80; }
+  .tag-btn.yellow { background: #a16207; border-color: #fde047; }
+  .tag-btn.red    { background: #b91c1c; border-color: #fca5a5; }
+  .tag-btn.black  { background: #1f2937; border-color: #9ca3af; }
+
+  .hosp-list { display: flex; flex-direction: column; gap: 5px; }
+  .hosp-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(20, 30, 50, 0.9); border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 7px; padding: 6px 9px; color: #f1f5f9; cursor: pointer;
+    font-size: 11px; font-weight: 700;
+  }
+  .hosp-btn:hover:not(:disabled) { border-color: #38bdf8; background: rgba(14, 116, 144, 0.35); }
+  .hosp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* BRIEFING & WHO EMT AAR MODALS */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(4, 8, 18, 0.82); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal-card {
+    background: #0d1526; border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 16px; max-width: 720px; width: 100%; max-height: 90vh;
+    overflow-y: auto; padding: 22px 24px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  }
+  .modal-card h1 { font-size: 21px; color: #fff; margin-bottom: 6px; }
+  .modal-card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px; }
+  .brief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 18px; }
+  .brief-box {
+    background: rgba(20, 32, 54, 0.8); border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px; padding: 11px 13px; font-size: 12px; line-height: 1.48; color: #cbd5e1;
+  }
+  .brief-box strong { color: #7dd3fc; display: block; margin-bottom: 4px; font-size: 12.5px; }
+  .mode-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .mode-start {
+    border: 1.5px solid #38bdf8; border-radius: 12px; padding: 14px;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.3), rgba(15, 23, 42, 0.9));
+    color: #fff; cursor: pointer; text-align: left; transition: transform 0.14s ease;
+  }
+  .mode-start:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(56, 189, 248, 0.28); }
+  .mode-start.exam {
+    border-color: #f97316;
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.28), rgba(15, 23, 42, 0.9));
+  }
+  .mode-start h3 { font-size: 15px; margin-bottom: 4px; }
+  .mode-start small { font-size: 11.5px; color: #cbd5e1; display: block; line-height: 1.4; }
+
+  .aar-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .kpi {
+    background: rgba(20, 32, 54, 0.85); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px; padding: 9px; text-align: center;
+  }
+  .kpi span { display: block; font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+  .kpi strong { font-size: 20px; color: #fff; }
+  .aar-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 10px; }
+  .aar-table th, .aar-table td {
+    padding: 6px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); text-align: left;
+  }
+  .aar-table th { color: #7dd3fc; font-size: 10.5px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<div id="gl-container"></div>
+<div id="world-labels"></div>
+
+<!-- FLOATING TOP HUD -->
+<header id="top-hud">
+  <div class="hud-group">
+    <div class="title-tag">
+      <span>🏚️ GEDUNG RUNTUH GEMPA 3D</span>
+      <span id="hud-mode" class="mode-pill">LATIHAN</span>
+    </div>
+    <div class="stat-chip" id="hud-wave">🌊 Gel. 1/2 · ⏱️ 00:00</div>
+    <div class="stat-chip" id="hud-counts">🟢 0 · 🟡 0 · 🔴 0 · ⚫ 0 · 🚑 0/12</div>
+  </div>
+  <div class="hud-group">
+    <button id="btn-salt" class="btn salt" title="Perintah global SALT agar korban mampu berjalan menuju Zona Hijau">📢 SALT: Panggil Korban Berjalan</button>
+    <button id="btn-speed" class="btn">▶️ 1x</button>
+    <button id="btn-pause" class="btn">⏸ Pause</button>
+    <button id="btn-sfx" class="btn active">🔊 SFX</button>
+    <button id="btn-reset-cam" class="btn">🎯 Reset Cam</button>
+    <button id="btn-finish" class="btn finish">📊 Rapor WHO</button>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<!-- FLOATING BOTTOM RTS SQUAD & CAMERA BAR -->
+<footer id="bottom-bar">
+  <div class="squad-cards" id="squad-cards"></div>
+  <div class="cam-shortcuts">
+    <div class="cam-row">
+      <button class="cam-btn" data-cam="rubble">🏚️ Runtuhan</button>
+      <button class="cam-btn" data-cam="triage">⛺ Pos Triage</button>
+    </div>
+    <div class="cam-row">
+      <button class="cam-btn" data-cam="bay">🛏️ Bay Rawat</button>
+      <button class="cam-btn" data-cam="medevac">🚑 Medevac</button>
+    </div>
+  </div>
+</footer>
+
+<!-- RIGHT SLIDE-IN CLINICAL MONITOR DRAWER (AUTO-HIDE) -->
+<aside id="clinical-drawer">
+  <div class="cd-head">
+    <div class="cd-title">
+      <h3 id="cd-name">Pasien</h3>
+      <small id="cd-meta">Usia · Status</small>
+    </div>
+    <div style="display:flex;gap:5px;">
+      <button id="btn-pin" class="btn" title="Kunci panel agar tidak auto-hide saat mouse keluar">📌 Pin</button>
+      <button id="btn-close-drawer" class="btn">✕</button>
+    </div>
+  </div>
+  <div class="cd-body" id="cd-body"></div>
+</aside>
+
+<!-- MISSION BRIEFING & MODE SELECT MODAL -->
+<div class="modal-backdrop" id="modal-start">
+  <div class="modal-card">
+    <h1>🏚️ EMT Triage Chibi 3D — Skenario 1: Gedung Runtuh Gempa</h1>
+    <p>Gempa magnitudo 6,8 meruntuhkan gedung bertingkat di pusat kota menjelang senja. Sebagai <strong>Komandan Lapangan EMT</strong>, pimpin 3 unit Nakes dan 1 Tim SAR Basarnas secara real-time dalam diorama 3D untuk menyelamatkan <strong>12 korban (2 gelombang + gempa susulan)</strong>.</p>
+    <div class="brief-grid">
+      <div class="brief-box">
+        <strong>🎮 Kontrol RTS Taktis Penuh</strong>
+        • Pilih unit lewat tombol <b>[1]–[4]</b>, kartu bawah, atau klik langsung karakter 3D.<br>
+        • Klik <b>Korban</b> untuk dispatch (Tim SAR angkat puing / bawa tandu; Nakes periksa &amp; pasang LSI 3D).<br>
+        • Klik <b>Tanah/Zona</b> untuk memindahkan unit secara taktis. Drag untuk putar 3D &amp; scroll zoom!
+      </div>
+      <div class="brief-box">
+        <strong>🩺 Protokol SALT / START + JumpSTART</strong>
+        • Gunakan <b>📢 SALT</b> agar korban mampu jalan ke Zona Hijau.<br>
+        • Korban <b>🪨 Tertimpa Puing</b> wajib diekstraksi <b>Tim SAR [4]</b> dulu!<br>
+        • Anak apnea + nadi teraba (<b>JumpSTART</b>) → beri <b>5 Napas Buatan / O2</b>.<br>
+        • Waspada <b>Gempa Susulan</b> &amp; pasien Kuning yang memburuk (wajib <b>Re-Triase</b>!).
+      </div>
+    </div>
+    <div class="mode-btns">
+      <button class="mode-start" id="start-practice">
+        <h3>🟢 Mulai Mode Latihan</h3>
+        <small>Menampilkan panduan protokol klinis &amp; hint SALT/START/JumpSTART di monitor pasien. Cocok untuk latihan dan pengenalan kontrol RTS 3D.</small>
+      </button>
+      <button class="mode-start exam" id="start-exam">
+        <h3>🔴 Mulai Mode Ujian (WHO EMT)</h3>
+        <small>Tanpa hint klinis, deteriorasi &amp; gempa susulan penuh, evaluasi ketat Under-Triage (&lt;5%), Over-Triage (&lt;35%), LSI, Re-Triase, &amp; Surge RS.</small>
+      </button>
+    </div>
+    <div style="margin-top:12px;text-align:right;">
+      <a href="showcase.html" style="color:#7dd3fc;font-size:12px;text-decoration:none;">🧊 Buka Lab 360° Model &amp; Cedera →</a>
+    </div>
+  </div>
+</div>
+
+<!-- WHO EMT AFTER-ACTION REPORT (AAR) MODAL -->
+<div class="modal-backdrop hidden" id="modal-aar">
+  <div class="modal-card" id="aar-content"></div>
+</div>
+
+<script type="module">
+  import * as THREE from './vendor/three.module.min.js';
+  import { OrbitControls } from './vendor/OrbitControls.js';
+  import {
+    CHIBI_CATALOG,
+    createChibiCharacter,
+    animateChibi,
+    setChibiInjuries,
+    setChibiLsiSet,
+    setChibiTriageTag,
+    setResponderTool
+  } from './js/chibi-factory.js';
+  import { createEarthquakeWorld } from './js/earthquake-world.js';
+  import {
+    RTS_UNITS_CONFIG,
+    HOSPITALS_INIT,
+    LSI_ACTIONS,
+    EARTHQUAKE_VICTIMS,
+    SoundFX
+  } from './js/scenario-earthquake.js';
+
+  // ==========================================================================
+  // 1. THREE.JS SCENE, CAMERA & WORLD SETUP
+  // ==========================================================================
+  const container = document.getElementById('gl-container');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 140);
+  camera.position.set(1.5, 16.5, 22.5);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.455;
+  controls.minDistance = 4.2;
+  controls.maxDistance = 38;
+  controls.target.set(-1.5, 0.8, 0.0);
+
+  const worldEnv = createEarthquakeWorld(scene);
+  const sfx = new SoundFX();
+
+  // Smooth Camera Swoop State (cancels immediately on manual user drag!)
+  let camSwoop = null;
+  controls.addEventListener('start', () => { camSwoop = null; });
+
+  function swoopCameraTo(pos, target) {
+    camSwoop = {
+      pos: new THREE.Vector3(pos.x, pos.y, pos.z),
+      target: new THREE.Vector3(target.x, target.y, target.z)
+    };
+  }
+
+  const CAM_PRESETS = {
+    overview: { pos: { x: 1.5, y: 16.5, z: 22.5 }, target: { x: -1.5, y: 0.8, z: 0.0 } },
+    rubble:   { pos: { x: -4.2, y: 10.5, z: 12.2 }, target: { x: -7.8, y: 0.8, z: -0.5 } },
+    triage:   { pos: { x: 2.2, y: 10.2, z: 5.5 },  target: { x: 1.8, y: 0.8, z: -5.5 } },
+    bay:      { pos: { x: 4.5, y: 10.0, z: 13.5 }, target: { x: 3.5, y: 0.8, z: 2.2 } },
+    medevac:  { pos: { x: 10.5, y: 10.5, z: 12.8 }, target: { x: 12.5, y: 0.8, z: 0.2 } }
+  };
+
+  // ==========================================================================
+  // 2. GAME SIMULATION STATE
+  // ==========================================================================
+  const state = {
+    started: false,
+    ended: false,
+    mode: 'practice', // 'practice' | 'exam'
+    paused: false,
+    speed: 1,
+    simTime: 0,
+    wave: 1,
+    aftershockDone: false,
+    aftershockShake: 0,
+    saltCalled: false,
+    selectedUnitId: 'unit_nakes_1',
+    inspectedPatientId: null,
+    drawerPinned: false,
+    firstRedTagTime: null,
+    units: [],
+    patients: [],
+    hospitals: HOSPITALS_INIT.map(h => ({ ...h })),
+    ambulances: [
+      { id: 0, busy: false, returnAt: 0, patientName: '' },
+      { id: 1, busy: false, returnAt: 0, patientName: '' }
+    ]
+  };
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg, isAlert = false, dur = 4200) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.toggle('alert', isAlert);
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+  }
+
+  // Clickable mesh registry for raycasting
+  const clickableTargets = [];
+  const labelLayer = document.getElementById('world-labels');
+
+  function createSelectionRing(color, r1 = 0.56, r2 = 0.70) {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(r1, r2, 28),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.04;
+    return m;
+  }
+
+  // ==========================================================================
+  // 3. SPAWN RTS UNITS (3 NAKES + 1 TIM SAR)
+  // ==========================================================================
+  function spawnUnits() {
+    RTS_UNITS_CONFIG.forEach(cfg => {
+      const spec = CHIBI_CATALOG.find(c => c.id === cfg.catalogId);
+      const mesh = createChibiCharacter({ ...spec, defaultTool: cfg.defaultTool });
+      mesh.position.set(cfg.spawn.x, 0, cfg.spawn.z);
+      scene.add(mesh);
+
+      const selRing = createSelectionRing(cfg.color, 0.58, 0.74);
+      selRing.visible = cfg.id === state.selectedUnitId;
+      mesh.add(selRing);
+
+      // Invisible generous click hitbox cylinder so RTS unit selection feels effortless!
+      const hit = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.65, 2.0, 10),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.y = 1.0;
+      hit.userData = { clickType: 'unit', unitId: cfg.id };
+      mesh.add(hit);
+      clickableTargets.push(hit);
+
+      // Floating HTML world pill
+      const badge = document.createElement('div');
+      badge.className = 'w-badge';
+      badge.innerHTML = `<div class="w-pill unit ${cfg.role === 'sar' ? 'sar' : ''}"><span>[${cfg.hotkey}] ${cfg.name.split(' ')[0]} ${cfg.name.split(' ')[1] || ''}</span></div><div class="w-bar-wrap" style="display:none;"><div class="w-bar"></div></div>`;
+      badge.onclick = (e) => { e.stopPropagation(); selectUnit(cfg.id); };
+      labelLayer.appendChild(badge);
+
+      state.units.push({
+        ...cfg,
+        mesh,
+        selRing,
+        badge,
+        pose: 'idle',
+        statusText: 'Siaga',
+        moveTarget: null,
+        task: null, // { type: 'inspect' | 'lsi' | 'extract' | 'carry', patientId, lsiId?, duration, elapsed, destPos? }
+        carryingPatientId: null
+      });
+    });
+    renderSquadCards();
+  }
+
+  // ==========================================================================
+  // 4. SPAWN EARTHQUAKE PATIENTS (WAVE 1 AT START, WAVE 2 AT AFTERSHOCK)
+  // ==========================================================================
+  function spawnWavePatients(waveNum) {
+    EARTHQUAKE_VICTIMS.filter(v => v.wave === waveNum).forEach(v => {
+      const spec = CHIBI_CATALOG.find(c => c.id === v.catalogId);
+      const mesh = createChibiCharacter({
+        ...spec,
+        defaultInjuries: v.injuries,
+        defaultLsiSet: [],
+        defaultTag: null
+      });
+      mesh.position.set(v.spawn.x, 0, v.spawn.z);
+      mesh.rotation.y = Math.PI * 0.42; // Facing generally toward Pos Triage
+      scene.add(mesh);
+
+      const ring = createSelectionRing('#94a3b8', 0.56, 0.68);
+      mesh.add(ring);
+
+      const hit = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.78, 0.78, 1.9, 10),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.y = 0.95;
+      hit.userData = { clickType: 'patient', patientId: v.id };
+      mesh.add(hit);
+      clickableTargets.push(hit);
+
+      const badge = document.createElement('div');
+      badge.className = 'w-badge';
+      badge.innerHTML = `<div class="w-pill"><span class="w-dot" style="background:#38bdf8;"></span><span class="w-txt"></span></div><div class="w-bar-wrap" style="display:none;"><div class="w-bar"></div></div>`;
+      badge.onclick = (e) => { e.stopPropagation(); onPatientClicked(v.id); };
+      labelLayer.appendChild(badge);
+
+      const patient = {
+        ...v,
+        mesh,
+        ring,
+        hit,
+        badge,
+        currentVitals: { ...v.vitals },
+        currentPose: v.pose,
+        injuries: new Set(v.injuries),
+        appliedLsi: new Set(),
+        assignedTag: null,
+        inspected: false,
+        deteriorated: false,
+        reTriagedCorrectly: false,
+        stabilized: false,
+        died: false,
+        evacuated: false,
+        evacHospitalId: null,
+        inBay: false,
+        velbedSlot: null,
+        autonomousWalkTarget: null,
+        survivalRemaining: v.survivalSec || null,
+        survivalMax: v.survivalSec || null
+      };
+      state.patients.push(patient);
+      updatePatientBadge(patient);
+    });
+    updateTopHud();
+  }
+
+  // ==========================================================================
+  // 5. RTS SELECTION, DISPATCH & CLINICAL INTERACTION ENGINE
+  // ==========================================================================
+  function selectUnit(unitId, focusCam = false) {
+    state.selectedUnitId = unitId;
+    sfx.click();
+    state.units.forEach(u => {
+      u.selRing.visible = (u.id === unitId);
+      u.badge.querySelector('.w-pill').classList.toggle('selected', u.id === unitId);
+    });
+    renderSquadCards();
+    if (focusCam) {
+      const u = state.units.find(x => x.id === unitId);
+      if (u) swoopCameraTo({ x: u.mesh.position.x + 3.2, y: 8.5, z: u.mesh.position.z + 7.5 }, u.mesh.position);
+    }
+  }
+
+  function commandUnitMove(unit, x, z) {
+    if (unit.carryingPatientId) {
+      showToast(`${unit.name} sedang membawa pasien di tandu — tunggu sampai tiba di Bay/Velbed.`, false, 2400);
+      return;
+    }
+    unit.task = null;
+    unit.moveTarget = new THREE.Vector3(THREE.MathUtils.clamp(x, -12.5, 13.0), 0, THREE.MathUtils.clamp(z, -10.5, 10.5));
+    unit.statusText = 'Bergerak ke posisi';
+    worldEnv.pulseOrderBeacon(unit.moveTarget.x, unit.moveTarget.z, unit.color);
+    sfx.dispatch();
+    renderSquadCards();
+  }
+
+  function dispatchUnitToPatient(unit, patient, taskType = 'auto', lsiId = null) {
+    if (!unit || !patient || patient.evacuated) return;
+    if (unit.carryingPatientId) {
+      showToast(`${unit.name} sedang mengangkut pasien lain!`, true, 2500);
+      return;
+    }
+
+    // Decide automatic RTS behavior by unit role!
+    let resolved = taskType;
+    if (resolved === 'auto') {
+      if (unit.role === 'sar') {
+        if (patient.trapped) resolved = 'extract';
+        else if (!patient.inBay && !patient.walkingWounded) resolved = 'carry';
+        else resolved = 'inspect';
+      } else {
+        if (patient.trapped) {
+          showToast(`🪨 ${patient.name} masih tertimpa puing beton! Pilih Tim SAR [4] dulu untuk ekstraksi puing!`, true, 4200);
+          openClinicalDrawer(patient.id);
+          return;
+        }
+        resolved = 'inspect';
+      }
+    }
+
+    if (resolved === 'extract' && unit.role !== 'sar') {
+      showToast('Hanya Tim SAR [4] yang mampu mengangkat balok beton reruntuhan!', true, 3200);
+      return;
+    }
+    if (resolved === 'lsi' && unit.role !== 'nakes') {
+      // Auto-select nearest idle Nakes if user clicked an LSI button while SAR was selected!
+      const nakes = findBestUnit('nakes', patient.mesh.position);
+      if (nakes) unit = nakes;
+    }
+
+    const lsiDef = lsiId ? LSI_ACTIONS.find(a => a.id === lsiId) : null;
+    unit.task = {
+      type: resolved,
+      patientId: patient.id,
+      lsiId,
+      lsiDef,
+      duration: resolved === 'extract' ? 4.2 : (resolved === 'lsi' ? (lsiDef?.sec || 3.5) : (resolved === 'inspect' ? 1.0 : 0.8)),
+      elapsed: 0,
+      arrived: false
+    };
+    unit.moveTarget = patient.mesh.position.clone();
+    unit.statusText = resolved === 'extract'
+      ? `Menuju ekstraksi ${patient.name.split(' ')[0]}`
+      : (resolved === 'lsi' ? `Menuju ${lsiDef.label}` : (resolved === 'carry' ? `Jemput tandu ${patient.name.split(' ')[0]}` : `Periksa ${patient.name.split(' ')[0]}`));
+    worldEnv.pulseOrderBeacon(patient.mesh.position.x, patient.mesh.position.z, unit.color);
+    sfx.dispatch();
+    renderSquadCards();
+  }
+
+  function findBestUnit(role, targetPos) {
+    const pool = state.units.filter(u => u.role === role && !u.carryingPatientId);
+    if (!pool.length) return null;
+    pool.sort((a, b) => {
+      const busyA = a.task ? 1 : 0;
+      const busyB = b.task ? 1 : 0;
+      if (busyA !== busyB) return busyA - busyB;
+      return a.mesh.position.distanceTo(targetPos) - b.mesh.position.distanceTo(targetPos);
+    });
+    return pool[0];
+  }
+
+  function onPatientClicked(patientId) {
+    const p = state.patients.find(x => x.id === patientId);
+    if (!p || p.evacuated) return;
+
+    // In Full RTS control: if a unit is selected, dispatch that selected unit toward the patient!
+    const selUnit = state.units.find(u => u.id === state.selectedUnitId);
+    if (selUnit && !selUnit.carryingPatientId) {
+      if (p.trapped && selUnit.role === 'sar') {
+        dispatchUnitToPatient(selUnit, p, 'extract');
+      } else if (!p.trapped && selUnit.role === 'sar' && p.assignedTag && !p.inBay && !p.walkingWounded) {
+        dispatchUnitToPatient(selUnit, p, 'carry');
+      } else if (!p.trapped && selUnit.role === 'nakes') {
+        dispatchUnitToPatient(selUnit, p, 'inspect');
+      } else if (p.trapped && selUnit.role === 'nakes') {
+        showToast(`🪨 ${p.name} tertimpa puing beton! Pilih Tim SAR [4] lalu klik pasien ini untuk mengangkat puing.`, true, 3800);
+      }
+    }
+
+    openClinicalDrawer(patientId);
+    // Smooth 3D cinematic swoop close-up onto the selected patient!
+    swoopCameraTo(
+      { x: p.mesh.position.x + 2.8, y: 5.2, z: p.mesh.position.z + 5.8 },
+      { x: p.mesh.position.x, y: 0.85, z: p.mesh.position.z }
+    );
+  }
+
+  // ==========================================================================
+  // 6. CLINICAL PROCEDURES (LSI, TRIAGE TAG, SAR EXTRACTION, MEDEVAC)
+  // ==========================================================================
+  function completeLsi(patient, lsiId) {
+    patient.appliedLsi.add(lsiId);
+    setChibiLsiSet(patient.mesh, patient.appliedLsi);
+    sfx.lsi();
+
+    // Physiological recovery response on vital signs!
+    if (lsiId === 'tourniquet' && patient.injuries.has('leg_arterial')) {
+      showToast(`🩹 CAT Tourniquet terpasang pada ${patient.name}! Perdarahan arteri berhenti!`);
+    } else if (lsiId === 'chest_decomp' && patient.injuries.has('chest_trauma')) {
+      patient.currentVitals.rr = 26;
+      patient.currentVitals.spo2 = Math.max(patient.currentVitals.spo2, 91);
+      showToast(`💉 Dekompresi dada berhasil! Suara napas ${patient.name} mulai membaik!`);
+    } else if (lsiId === 'o2_mask' && patient.id === 'p7' && patient.currentVitals.rr === 0) {
+      // JumpSTART 5 Rescue Breaths! Spontaneous breathing returns!
+      patient.currentVitals = { ...patient.stabilizedVitals };
+      patient.stabilized = true;
+      showToast(`👶 JumpSTART Berhasil! Setelah 5 Napas Buatan, An. Nisa kembali bernapas spontan (RR 24)! Beri Tag MERAH!`);
+    } else if (lsiId === 'pelvic_binder' && patient.injuries.has('pelvis_trauma')) {
+      showToast(`🛡️ Pelvic Binder terpasang pada ${patient.name}! Pelvis stabil!`);
+    } else {
+      const def = LSI_ACTIONS.find(a => a.id === lsiId);
+      showToast(`✅ ${def?.label || lsiId} selesai dipasang pada ${patient.name}.`);
+    }
+
+    // Check if ALL required LSI for this patient (including deteriorated LSI!) are now completed
+    const reqList = patient.deteriorated ? (patient.deterioratedRequiredLsi || []) : (patient.requiredLsi || []);
+    const allReqDone = reqList.length > 0 && reqList.every(r => patient.appliedLsi.has(r));
+    if (allReqDone && !patient.died) {
+      patient.stabilized = true;
+      if (patient.stabilizedVitals) {
+        patient.currentVitals = { ...patient.stabilizedVitals };
+      } else {
+        patient.currentVitals.rr = Math.min(patient.currentVitals.rr, 24);
+        patient.currentVitals.spo2 = Math.max(patient.currentVitals.spo2, 95);
+        patient.currentVitals.bpSys = Math.max(patient.currentVitals.bpSys, 102);
+        patient.currentVitals.crt = 2.0;
+      }
+      if (patient.survivalRemaining !== null) {
+        patient.survivalRemaining = Math.max(patient.survivalRemaining, patient.survivalMax * 0.85);
+      }
+    }
+
+    updatePatientBadge(patient);
+    if (state.inspectedPatientId === patient.id) renderClinicalDrawer();
+  }
+
+  function assignTriageTag(patientId, tagColor) {
+    const p = state.patients.find(x => x.id === patientId);
+    if (!p || p.evacuated) return;
+
+    p.assignedTag = tagColor;
+    p.inspected = true;
+    setChibiTriageTag(p.mesh, tagColor);
+    const colHex = { green: '#22c55e', yellow: '#eab308', red: '#ef4444', black: '#64748b' }[tagColor];
+    p.ring.material.color.set(colHex);
+    sfx.tag();
+
+    if (tagColor === 'red' && state.firstRedTagTime === null) {
+      state.firstRedTagTime = state.simTime;
+    }
+    if (p.deteriorated && tagColor === 'red') {
+      p.reTriagedCorrectly = true;
+      showToast(`🚨 Re-Triase Tepat! ${p.name} dinaikkan ke MERAH (Immediate)!`);
+    } else {
+      showToast(`🏷️ Tag ${tagColor.toUpperCase()} terpasang di pergelangan ${p.name}.`);
+    }
+
+    // Walking wounded tagged Green walk neatly to the Green Zone mat!
+    if (tagColor === 'green' && p.walkingWounded && !p.inBay) {
+      const idx = state.patients.filter(x => x.assignedTag === 'green' && x.walkingWounded).indexOf(p);
+      p.autonomousWalkTarget = new THREE.Vector3(6.2 + (idx % 2) * 1.25, 0, -6.8 + Math.floor(idx / 2) * 1.2);
+    }
+
+    updatePatientBadge(p);
+    updateTopHud();
+    if (state.inspectedPatientId === p.id) renderClinicalDrawer();
+    checkAutoMissionComplete();
+  }
+
+  function dispatchMedevac(patientId, hospitalId) {
+    const p = state.patients.find(x => x.id === patientId);
+    const h = state.hospitals.find(x => x.id === hospitalId);
+    const amb = state.ambulances.find(a => !a.busy);
+    if (!p || !h || !amb || p.evacuated || p.trapped) return;
+    if (h.used >= h.cap) {
+      showToast(`${h.name} penuh! Pilih RS rujukan lain untuk menghindari overload.`, true, 3200);
+      return;
+    }
+
+    amb.busy = true;
+    amb.returnAt = state.simTime + h.tripSec;
+    amb.patientName = p.name;
+    h.used++;
+
+    p.evacuated = true;
+    p.evacHospitalId = h.id;
+    if (p.velbedSlot) { p.velbedSlot.occupiedBy = null; p.velbedSlot = null; }
+    p.mesh.visible = false;
+    p.badge.style.display = 'none';
+
+    sfx.siren();
+    showToast(`🚑 Ambulans ${amb.id + 1} membawa ${p.name} ke ${h.name} (kembali dlm ${h.tripSec} dtk).`);
+
+    if (state.inspectedPatientId === p.id) closeClinicalDrawer();
+    updateTopHud();
+    checkAutoMissionComplete();
+  }
+
+  // ==========================================================================
+  // 7. SALT GLOBAL SORT & DYNAMIC AFTERSHOCK EVENT
+  // ==========================================================================
+  document.getElementById('btn-salt').onclick = () => {
+    if (!state.started || state.ended) return;
+    state.saltCalled = true;
+    sfx.dispatch();
+    let moved = 0;
+    state.patients.forEach((p, idx) => {
+      if (p.walkingWounded && !p.evacuated && !p.inBay) {
+        p.autonomousWalkTarget = new THREE.Vector3(6.1 + (moved % 2) * 1.3, 0, -6.9 + Math.floor(moved / 2) * 1.25);
+        moved++;
+      }
+    });
+    showToast(`📢 Perintah SALT disuarakan! ${moved} korban mampu berjalan bergerak menuju Zona Hijau untuk dinilai.`);
+  };
+
+  function triggerAftershock() {
+    state.aftershockDone = true;
+    state.wave = 2;
+    state.aftershockShake = 2.6;
+    sfx.quake();
+
+    // Spawn Wave 2 (4 new victims!)
+    spawnWavePatients(2);
+
+    // Deteriorate Nn. Maya (Yellow -> Red Re-Triage test!) if not yet evacuated!
+    const maya = state.patients.find(p => p.deterioratesAtAftershock && !p.evacuated);
+    if (maya) {
+      maya.deteriorated = true;
+      maya.currentVitals = { ...maya.deterioratedVitals };
+      maya.currentPose = 'lying_fetal';
+      maya.expectedTag = maya.deterioratedTag;
+      maya.survivalRemaining = 155;
+      maya.survivalMax = 155;
+      maya.stabilized = false;
+      updatePatientBadge(maya);
+      if (state.inspectedPatientId === maya.id) renderClinicalDrawer();
+    }
+
+    showToast('⚠️ GEMPA SUSULAN M 5,6! 4 korban baru ditemukan di reruntuhan & Nn. Maya mengalami syok berat (WAJIB RE-TRIASE ke MERAH)!', true, 6500);
+    updateTopHud();
+  }
+
+  // ==========================================================================
+  // 8. CLINICAL MONITOR DRAWER (AUTO-HIDE + LIVE 60 FPS ECG/SPO2 WAVEFORMS)
+  // ==========================================================================
+  const drawerEl = document.getElementById('clinical-drawer');
+  let autoHideTimer = null;
+
+  drawerEl.addEventListener('mouseenter', () => {
+    clearTimeout(autoHideTimer);
+  });
+  drawerEl.addEventListener('mouseleave', () => {
+    if (!state.drawerPinned && drawerEl.classList.contains('open')) {
+      clearTimeout(autoHideTimer);
+      autoHideTimer = setTimeout(() => {
+        if (!state.drawerPinned) closeClinicalDrawer();
+      }, 650);
+    }
+  });
+
+  document.getElementById('btn-pin').onclick = (e) => {
+    state.drawerPinned = !state.drawerPinned;
+    e.currentTarget.classList.toggle('active', state.drawerPinned);
+    e.currentTarget.textContent = state.drawerPinned ? '📌 Pinned' : '📌 Pin';
+  };
+  document.getElementById('btn-close-drawer').onclick = closeClinicalDrawer;
+
+  function openClinicalDrawer(patientId) {
+    state.inspectedPatientId = patientId;
+    clearTimeout(autoHideTimer);
+    renderClinicalDrawer();
+    drawerEl.classList.add('open');
+  }
+
+  function closeClinicalDrawer() {
+    drawerEl.classList.remove('open');
+    state.inspectedPatientId = null;
+  }
+
+  function renderClinicalDrawer() {
+    const p = state.patients.find(x => x.id === state.inspectedPatientId);
+    if (!p) return;
+
+    const v = p.currentVitals;
+    document.getElementById('cd-name').innerHTML = `${p.name} ${p.isPediatric ? '<span style="font-size:10px;background:#7c3aed;padding:2px 6px;border-radius:999px;">JumpSTART ANAK</span>' : ''}`;
+    document.getElementById('cd-meta').textContent = `Usia ${p.age} th · ${p.trapped ? '🪨 TERTIMPA PUING BETON' : (p.inBay ? '🛏️ Di Bay Perawatan' : '🏚️ Di Zona Runtuhan')} · Tag: ${p.assignedTag ? p.assignedTag.toUpperCase() : 'BELUM DITRIASE'}`;
+
+    const body = document.getElementById('cd-body');
+    const cluesText = p.deteriorated ? p.deterioratedClues : p.clues;
+    const isDangerClue = p.trapped || p.deteriorated || p.expectedTag === 'red';
+
+    const availAmb = state.ambulances.filter(a => !a.busy).length;
+
+    body.innerHTML = `
+      <div class="monitor-box">
+        <canvas id="ecg-canvas" width="330" height="68"></canvas>
+        <div class="vitals-grid">
+          <div class="v-cell ${(v.rr === 0 || v.rr > 30) ? 'bad' : 'ok'}"><span>RR (/mnt)</span><strong>${v.rr}</strong></div>
+          <div class="v-cell ${(v.hr === 0 || v.hr > 125) ? 'bad' : 'ok'}"><span>HR (bpm)</span><strong>${v.hr}</strong></div>
+          <div class="v-cell ${v.spo2 < 92 ? 'bad' : 'ok'}"><span>SpO2 (%)</span><strong>${v.spo2}%</strong></div>
+          <div class="v-cell ${v.bpSys < 90 ? 'bad' : 'ok'}"><span>TD (mmHg)</span><strong>${v.bpSys}/${v.bpDia}</strong></div>
+          <div class="v-cell ${v.crt > 2.5 ? 'bad' : 'ok'}"><span>CRT (dtk)</span><strong>${v.crt > 5 ? '>5s' : v.crt + 's'}</strong></div>
+          <div class="v-cell ${v.avpu !== 'Alert' ? 'bad' : 'ok'}"><span>AVPU / Nadi</span><strong>${v.avpu}</strong></div>
+        </div>
+      </div>
+
+      <div class="clue-box ${isDangerClue ? 'danger' : ''}">${cluesText}</div>
+      ${state.mode === 'practice' ? `<div class="hint-box">💡 <b>Panduan Latihan:</b> ${p.hint}</div>` : ''}
+
+      ${p.trapped ? `
+        <button class="btn" id="btn-sar-extract-now" style="background:linear-gradient(135deg,#ea580c,#c2410c);border-color:#fdba74;padding:8px;width:100%;">
+          🪨 Kirim Tim SAR [4] Angkat Puing Beton (4 dtk)
+        </button>
+      ` : ''}
+
+      <div>
+        <div class="sec-lbl">1. Intervensi Penyelamatan Jiwa (LSI 3D)</div>
+        <div class="lsi-grid">
+          ${LSI_ACTIONS.map(a => `
+            <button class="lsi-btn ${p.appliedLsi.has(a.id) ? 'done' : ''}" data-lsi="${a.id}" ${p.trapped || p.died ? 'disabled' : ''} title="${a.desc}">
+              ${p.appliedLsi.has(a.id) ? '✅ ' : ''}${a.label}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">2. Tetapkan Tag Triase (${p.isPediatric ? 'JumpSTART' : 'SALT / START'})</div>
+        <div class="tag-grid">
+          <button class="tag-btn green  ${p.assignedTag === 'green' ? 'active' : ''}"  data-tag="green">HIJAU<br><small>Minor</small></button>
+          <button class="tag-btn yellow ${p.assignedTag === 'yellow' ? 'active' : ''}" data-tag="yellow">KUNING<br><small>Delayed</small></button>
+          <button class="tag-btn red    ${p.assignedTag === 'red' ? 'active' : ''}"    data-tag="red">MERAH<br><small>Immediate</small></button>
+          <button class="tag-btn black  ${p.assignedTag === 'black' ? 'active' : ''}"  data-tag="black">HITAM<br><small>Expectant</small></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">3. Pemindahan Bay &amp; Rujukan Medevac (Ambulans Siap: ${availAmb}/2)</div>
+        ${(!p.trapped && !p.inBay && !p.walkingWounded) ? `
+          <button class="btn" id="btn-sar-carry" style="width:100%;margin-bottom:6px;border-color:#fb923c;background:rgba(154,52,18,0.55);">
+            🛟 Kirim Tim SAR [4] Bawa Pasien ke Velbed / Bay Perawatan
+          </button>
+        ` : ''}
+        <div class="hosp-list">
+          ${state.hospitals.map(h => `
+            <button class="hosp-btn" data-hosp="${h.id}" ${(p.trapped || !p.assignedTag || availAmb === 0 || h.used >= h.cap) ? 'disabled' : ''}>
+              <span>🚑 ${h.name} <small style="color:#94a3b8;">(${h.tier})</small></span>
+              <span style="color:${h.used >= h.cap ? '#f87171' : '#4ade80'};">${h.used}/${h.cap} Bed</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    // Wire drawer action buttons
+    const extBtn = document.getElementById('btn-sar-extract-now');
+    if (extBtn) {
+      extBtn.onclick = () => {
+        const sar = state.units.find(u => u.role === 'sar');
+        selectUnit(sar.id);
+        dispatchUnitToPatient(sar, p, 'extract');
+      };
+    }
+
+    const carryBtn = document.getElementById('btn-sar-carry');
+    if (carryBtn) {
+      carryBtn.onclick = () => {
+        const sar = state.units.find(u => u.role === 'sar');
+        selectUnit(sar.id);
+        dispatchUnitToPatient(sar, p, 'carry');
+      };
+    }
+
+    body.querySelectorAll('[data-lsi]').forEach(btn => {
+      btn.onclick = () => {
+        if (p.appliedLsi.has(btn.dataset.lsi)) return;
+        const sel = state.units.find(u => u.id === state.selectedUnitId && u.role === 'nakes' && !u.carryingPatientId);
+        const unit = sel || findBestUnit('nakes', p.mesh.position);
+        if (!unit) return;
+        selectUnit(unit.id);
+        dispatchUnitToPatient(unit, p, 'lsi', btn.dataset.lsi);
+      };
+    });
+
+    body.querySelectorAll('[data-tag]').forEach(btn => {
+      btn.onclick = () => assignTriageTag(p.id, btn.dataset.tag);
+    });
+
+    body.querySelectorAll('[data-hosp]').forEach(btn => {
+      btn.onclick = () => dispatchMedevac(p.id, btn.dataset.hosp);
+    });
+  }
+
+  // Live 60 FPS Canvas ECG + SpO2 Plethysmograph Renderer
+  let ecgPhase = 0;
+  function drawLiveEcg(dt) {
+    const canvas = document.getElementById('ecg-canvas');
+    if (!canvas || !drawerEl.classList.contains('open')) return;
+    const p = state.patients.find(x => x.id === state.inspectedPatientId);
+    if (!p) return;
+
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const hr = p.currentVitals.hr || 0;
+    const spo2 = p.currentVitals.spo2 || 0;
+    ecgPhase += dt * (hr > 0 ? (hr / 60) * 1.4 : 0.6);
+
+    ctx.fillStyle = '#02060e';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle monitor grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 22) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 17) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    // Top Green ECG QRS Wave
+    ctx.strokeStyle = hr === 0 ? '#ef4444' : '#22c55e';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 2) {
+      let y = 22;
+      if (hr > 0) {
+        const ph = ((x / 68) - ecgPhase) % 1;
+        const t = ph < 0 ? ph + 1 : ph;
+        if (t > 0.12 && t < 0.20) y -= Math.sin((t - 0.12) / 0.08 * Math.PI) * 4;
+        else if (t > 0.26 && t < 0.29) y += 5;
+        else if (t >= 0.29 && t < 0.33) y -= 18 * Math.sin((t - 0.29) / 0.04 * Math.PI);
+        else if (t >= 0.33 && t < 0.37) y += 7;
+        else if (t > 0.45 && t < 0.60) y -= Math.sin((t - 0.45) / 0.15 * Math.PI) * 5;
+      }
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Bottom Cyan SpO2 Plethysmograph
+    ctx.strokeStyle = spo2 < 90 ? '#f59e0b' : '#38bdf8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 2) {
+      let y = 52;
+      if (hr > 0 && spo2 > 0) {
+        const ph = ((x / 68) - ecgPhase + 0.18) % 1;
+        const t = ph < 0 ? ph + 1 : ph;
+        const amp = (spo2 / 100) * 11;
+        y -= Math.pow(Math.max(0, Math.sin(t * Math.PI)), 2) * amp;
+      }
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // ==========================================================================
+  // 9. HUD & FLOATING BADGE UPDATES
+  // ==========================================================================
+  function renderSquadCards() {
+    const wrap = document.getElementById('squad-cards');
+    wrap.innerHTML = state.units.map(u => `
+      <button class="squad-card ${u.role === 'sar' ? 'sar' : ''} ${u.id === state.selectedUnitId ? 'selected' : ''}" data-unit="${u.id}">
+        <div class="sq-top">
+          <span class="sq-name">${u.name}</span>
+          <span class="sq-key">${u.hotkey}</span>
+        </div>
+        <div class="sq-state">${u.statusText}</div>
+      </button>
+    `).join('');
+    wrap.querySelectorAll('.squad-card').forEach(btn => {
+      btn.onclick = () => selectUnit(btn.dataset.unit);
+      btn.ondblclick = () => selectUnit(btn.dataset.unit, true);
+    });
+  }
+
+  function updatePatientBadge(p) {
+    const pill = p.badge.querySelector('.w-pill');
+    const dot = p.badge.querySelector('.w-dot');
+    const txt = p.badge.querySelector('.w-txt');
+    const barWrap = p.badge.querySelector('.w-bar-wrap');
+    const bar = p.badge.querySelector('.w-bar');
+
+    pill.className = 'w-pill';
+    if (p.assignedTag) pill.classList.add(`tag-${p.assignedTag}`);
+
+    const dotCols = { green: '#22c55e', yellow: '#eab308', red: '#ef4444', black: '#64748b' };
+    dot.style.background = p.assignedTag ? dotCols[p.assignedTag] : '#38bdf8';
+
+    let extra = '';
+    if (p.died) extra = ' ☠️';
+    else if (p.trapped) extra = ' 🪨PUING!';
+    else if (p.deteriorated && p.assignedTag !== 'red') extra = ' ⚠️RE-TRIASE!';
+    else if (p.injuries.has('leg_arterial') && !p.appliedLsi.has('tourniquet')) extra = ' 🩸ARTERI!';
+    else if (p.isPediatric) extra = ' 👶';
+
+    txt.textContent = `${p.name.split(' ').slice(0, 2).join(' ')}${extra}`;
+    if (!p.died && (p.trapped || (p.deteriorated && p.assignedTag !== 'red') || (p.expectedTag === 'red' && !p.stabilized))) {
+      pill.classList.add('urgent');
+    }
+
+    if (p.survivalMax && !p.died && !p.evacuated) {
+      barWrap.style.display = 'block';
+      const pct = Math.max(0, Math.min(100, (p.survivalRemaining / p.survivalMax) * 100));
+      bar.style.width = `${pct}%`;
+      bar.style.background = p.stabilized ? '#22c55e' : (pct < 35 ? '#ef4444' : '#f59e0b');
+    } else {
+      barWrap.style.display = 'none';
+    }
+  }
+
+  function updateTopHud() {
+    const mins = String(Math.floor(state.simTime / 60)).padStart(2, '0');
+    const secs = String(Math.floor(state.simTime % 60)).padStart(2, '0');
+    document.getElementById('hud-wave').textContent = `🌊 Gel. ${state.wave}/2 · ⏱️ ${mins}:${secs}`;
+
+    const cG = state.patients.filter(p => p.assignedTag === 'green').length;
+    const cY = state.patients.filter(p => p.assignedTag === 'yellow').length;
+    const cR = state.patients.filter(p => p.assignedTag === 'red').length;
+    const cB = state.patients.filter(p => p.assignedTag === 'black').length;
+    const ev = state.patients.filter(p => p.evacuated).length;
+    document.getElementById('hud-counts').textContent = `🟢 ${cG} · 🟡 ${cY} · 🔴 ${cR} · ⚫ ${cB} · 🚑 ${ev}/12`;
+  }
+
+  // ==========================================================================
+  // 10. WHO EMT AFTER-ACTION REPORT (AAR) SCORING & COMPLETION
+  // ==========================================================================
+  function checkAutoMissionComplete() {
+    if (!state.aftershockDone) return;
+    const allDone = state.patients.length === 12 && state.patients.every(p =>
+      p.evacuated || p.died || (p.assignedTag === 'black' && p.expectedTag === 'black')
+    );
+    if (allDone && !state.ended) {
+      setTimeout(openAarReport, 1200);
+    }
+  }
+
+  function openAarReport() {
+    state.ended = true;
+    state.paused = true;
+    closeClinicalDrawer();
+
+    const rank = { green: 1, yellow: 2, red: 3, black: 0 };
+    let correctTags = 0, overTriage = 0, underTriage = 0, lsiTotal = 0, lsiDone = 0;
+    let alive = 0, trappedFreed = 0, trappedTotal = 0;
+
+    state.patients.forEach(p => {
+      if (!p.died && p.expectedTag !== 'black') alive++;
+      if (p.injuries.has('trapped_rubble') || p.id === 'p8' || p.id === 'p11') {
+        trappedTotal++;
+        if (!p.trapped) trappedFreed++;
+      }
+      if (p.assignedTag === p.expectedTag) correctTags++;
+      else if (p.assignedTag) {
+        if (p.expectedTag === 'red' && p.assignedTag !== 'red') underTriage++;
+        else if (rank[p.assignedTag] > rank[p.expectedTag]) overTriage++;
+        else underTriage++;
+      } else {
+        underTriage++;
+      }
+      const req = p.deteriorated ? (p.deterioratedRequiredLsi || []) : (p.requiredLsi || []);
+      req.forEach(r => { lsiTotal++; if (p.appliedLsi.has(r)) lsiDone++; });
+    });
+
+    const total = Math.max(1, state.patients.length);
+    const accPct = Math.round((correctTags / total) * 100);
+    const overPct = Math.round((overTriage / total) * 100);
+    const underPct = Math.round((underTriage / total) * 100);
+    const lsiPct = lsiTotal > 0 ? Math.round((lsiDone / lsiTotal) * 100) : 100;
+    const score = Math.round(accPct * 0.45 + lsiPct * 0.35 + (alive / Math.max(1, total - 1)) * 20);
+    const grade = score >= 90 ? 'S (WHO EMT GOLD)' : (score >= 78 ? 'A (SIAGA PENUH)' : (score >= 62 ? 'B (BAIK)' : 'C (PERLU LATIHAN)'));
+
+    const card = document.getElementById('aar-content');
+    card.innerHTML = `
+      <h1>📊 Rapor Akhir WHO EMT — Skenario 1: Gedung Runtuh Gempa</h1>
+      <p>Mode: <b>${state.mode === 'exam' ? 'UJIAN WHO EMT' : 'LATIHAN'}</b> · Waktu Operasi: <b>${Math.floor(state.simTime/60)}m ${Math.floor(state.simTime%60)}d</b> · Predikat: <b style="color:#38bdf8;">${grade} (${score}/100)</b></p>
+      <div class="aar-kpis">
+        <div class="kpi"><span>Akurasi Triase</span><strong style="color:${accPct>=80?'#4ade80':'#fbbf24'}">${accPct}%</strong></div>
+        <div class="kpi"><span>Under-Triage (&lt;5%)</span><strong style="color:${underPct<=5?'#4ade80':'#f87171'}">${underPct}%</strong></div>
+        <div class="kpi"><span>Over-Triage (&lt;35%)</span><strong style="color:${overPct<=35?'#4ade80':'#fbbf24'}">${overPct}%</strong></div>
+        <div class="kpi"><span>Akurasi LSI 3D</span><strong style="color:${lsiPct>=80?'#4ade80':'#fbbf24'}">${lsiPct}%</strong></div>
+      </div>
+      <table class="aar-table">
+        <thead><tr><th>Pasien</th><th>Seharusnya</th><th>Tag Kamu</th><th>LSI Terpasang</th><th>Status</th></tr></thead>
+        <tbody>
+          ${state.patients.map(p => `
+            <tr>
+              <td><b>${p.name}</b> ${p.isPediatric ? '👶' : ''} ${p.deteriorated ? '⚠️' : ''}</td>
+              <td><b>${p.expectedTag.toUpperCase()}</b></td>
+              <td style="color:${p.assignedTag === p.expectedTag ? '#4ade80' : '#f87171'}">${p.assignedTag ? p.assignedTag.toUpperCase() : '—'}</td>
+              <td>${Array.from(p.appliedLsi).join(', ') || '—'}</td>
+              <td>${p.died ? '☠️ Gugur' : (p.evacuated ? '🚑 Dirujuk RS' : (p.expectedTag === 'black' ? '⚫ Expectant' : '⏳ Di Lapangan'))}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn" id="btn-resume-aar">↩️ Kembali ke Simulasi</button>
+        <button class="btn active" onclick="location.reload()">🔄 Main Ulang Skenario 1</button>
+        <a href="showcase.html" class="btn" style="text-decoration:none;">🧊 Lab Model 3D</a>
+      </div>
+    `;
+    document.getElementById('btn-resume-aar').onclick = () => {
+      state.ended = false;
+      state.paused = false;
+      document.getElementById('modal-aar').classList.add('hidden');
+    };
+    document.getElementById('modal-aar').classList.remove('hidden');
+  }
+
+  // ==========================================================================
+  // 11. POINTER RAYCASTING (RTS CLICK-TO-COMMAND) & KEYBOARD HOTKEYS
+  // ==========================================================================
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downPos = { x: 0, y: 0 };
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    downPos = { x: e.clientX, y: e.clientY };
+  });
+
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!state.started || state.ended) return;
+    // Distinguish crisp click vs camera orbit drag!
+    if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+
+    const hits = raycaster.intersectObjects(clickableTargets, false);
+    if (hits.length > 0) {
+      const ud = hits[0].object.userData;
+      if (ud.clickType === 'unit') {
+        selectUnit(ud.unitId);
+        return;
+      }
+      if (ud.clickType === 'patient') {
+        onPatientClicked(ud.patientId);
+        return;
+      }
+    }
+
+    // Clicked open 3D ground -> RTS Move Command for selected unit + auto-close unpinned drawer!
+    const groundHit = raycaster.intersectObject(worldEnv.ground, false);
+    if (groundHit.length > 0) {
+      if (!state.drawerPinned) closeClinicalDrawer();
+      const pt = groundHit[0].point;
+      const selUnit = state.units.find(u => u.id === state.selectedUnitId);
+      if (selUnit) commandUnitMove(selUnit, pt.x, pt.z);
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (!state.started || state.ended) return;
+    if (['1', '2', '3', '4'].includes(e.key)) {
+      const u = state.units.find(x => x.hotkey === e.key);
+      if (u) selectUnit(u.id);
+    } else if (e.key === 'Escape') {
+      closeClinicalDrawer();
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      togglePause();
+    }
+  });
+
+  // Top HUD & Camera Controls
+  function togglePause() {
+    state.paused = !state.paused;
+    document.getElementById('btn-pause').textContent = state.paused ? '▶️ Lanjut' : '⏸ Pause';
+    document.getElementById('btn-pause').classList.toggle('active', state.paused);
+  }
+  document.getElementById('btn-pause').onclick = togglePause;
+
+  document.getElementById('btn-speed').onclick = (e) => {
+    state.speed = state.speed === 1 ? 2 : 1;
+    e.currentTarget.textContent = state.speed === 2 ? '⏩ 2x' : '▶️ 1x';
+    e.currentTarget.classList.toggle('active', state.speed === 2);
+  };
+
+  document.getElementById('btn-sfx').onclick = (e) => {
+    sfx.muted = !sfx.muted;
+    e.currentTarget.textContent = sfx.muted ? '🔇 Muted' : '🔊 SFX';
+    e.currentTarget.classList.toggle('active', !sfx.muted);
+  };
+
+  document.getElementById('btn-reset-cam').onclick = () => {
+    swoopCameraTo(CAM_PRESETS.overview.pos, CAM_PRESETS.overview.target);
+  };
+
+  document.getElementById('btn-finish').onclick = openAarReport;
+
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.onclick = () => {
+      const pr = CAM_PRESETS[btn.dataset.cam];
+      if (pr) swoopCameraTo(pr.pos, pr.target);
+    };
+  });
+
+  // Start Mission Mode Buttons
+  function startGame(mode) {
+    state.mode = mode;
+    state.started = true;
+    document.getElementById('modal-start').classList.add('hidden');
+    const mp = document.getElementById('hud-mode');
+    mp.textContent = mode === 'exam' ? 'UJIAN WHO' : 'LATIHAN';
+    mp.classList.toggle('exam', mode === 'exam');
+    sfx.dispatch();
+    showToast('🚨 Gempa M 6,8! Pilih unit [1]–[4] lalu klik korban untuk triase, ekstraksi puing SAR, atau klik 📢 SALT!', false, 5200);
+  }
+  document.getElementById('start-practice').onclick = () => startGame('practice');
+  document.getElementById('start-exam').onclick = () => startGame('exam');
+
+  // ==========================================================================
+  // 12. MAIN 60 FPS SIMULATION & ANIMATION LOOP
+  // ==========================================================================
+  spawnUnits();
+  spawnWavePatients(1);
+
+  const clock = new THREE.Clock();
+  const projVec = new THREE.Vector3();
+
+  function stepSimulation(dt, elapsed) {
+    if (!state.started || state.paused || state.ended) return;
+    const simDt = dt * state.speed;
+    state.simTime += simDt;
+
+    // Trigger Aftershock at t = 90s OR once 5 Wave-1 victims are triaged!
+    if (!state.aftershockDone) {
+      const triagedW1 = state.patients.filter(p => p.assignedTag).length;
+      if (state.simTime >= 90 || triagedW1 >= 5) {
+        triggerAftershock();
+      }
+    }
+
+    // Check Ambulance Return Timers
+    state.ambulances.forEach(a => {
+      if (a.busy && state.simTime >= a.returnAt) {
+        a.busy = false;
+        showToast(`🚑 Ambulans ${a.id + 1} kembali ke Pos Medevac dan siap membawa pasien berikutnya!`);
+        if (state.inspectedPatientId) renderClinicalDrawer();
+      }
+    });
+
+    // Update RTS Units (Movement, Task Execution, SAR Carry)
+    state.units.forEach(u => {
+      const barWrap = u.badge.querySelector('.w-bar-wrap');
+      const bar = u.badge.querySelector('.w-bar');
+
+      if (u.moveTarget) {
+        const dx = u.moveTarget.x - u.mesh.position.x;
+        const dz = u.moveTarget.z - u.mesh.position.z;
+        const dist = Math.hypot(dx, dz);
+        const stopDist = (u.task && !u.carryingPatientId) ? 1.15 : 0.25;
+
+        if (dist > stopDist) {
+          const step = Math.min(dist, u.speed * simDt);
+          u.mesh.position.x += (dx / dist) * step;
+          u.mesh.position.z += (dz / dist) * step;
+          u.mesh.rotation.y = Math.atan2(dx, dz);
+          u.pose = u.carryingPatientId ? 'stretcher' : (u.task ? 'run' : 'walk');
+
+          // Move carried patient along with SAR stretcher!
+          if (u.carryingPatientId) {
+            const cp = state.patients.find(x => x.id === u.carryingPatientId);
+            if (cp) {
+              cp.mesh.position.set(u.mesh.position.x, 0.48, u.mesh.position.z);
+              cp.mesh.rotation.y = u.mesh.rotation.y;
+            }
+          }
+          barWrap.style.display = 'none';
+          return;
+        } else {
+          u.moveTarget = null;
+          // Arrived with carried patient at Velbed / Staging Bay!
+          if (u.carryingPatientId) {
+            const cp = state.patients.find(x => x.id === u.carryingPatientId);
+            if (cp) {
+              cp.inBay = true;
+              const slot = cp.velbedSlot;
+              cp.mesh.position.set(slot ? slot.x : u.mesh.position.x, slot ? 0.34 : 0, slot ? slot.z : u.mesh.position.z);
+              cp.mesh.rotation.y = 0;
+              updatePatientBadge(cp);
+              showToast(`🛏️ Tim SAR menempatkan ${cp.name} di Bay Perawatan / Velbed!`);
+            }
+            u.carryingPatientId = null;
+            u.task = null;
+            u.pose = 'idle';
+            u.statusText = 'Siaga';
+            renderSquadCards();
+            return;
+          }
+        }
+      }
+
+      // Execute arrived task on target patient!
+      if (u.task) {
+        const p = state.patients.find(x => x.id === u.task.patientId);
+        if (!p || p.evacuated) { u.task = null; u.pose = 'idle'; u.statusText = 'Siaga'; renderSquadCards(); return; }
+
+        // Face patient smoothly
+        u.mesh.rotation.y = Math.atan2(p.mesh.position.x - u.mesh.position.x, p.mesh.position.z - u.mesh.position.z);
+        u.task.elapsed += simDt;
+        const pct = Math.min(100, (u.task.elapsed / u.task.duration) * 100);
+        barWrap.style.display = 'block';
+        bar.style.width = `${pct}%`;
+        bar.style.background = u.role === 'sar' ? '#f97316' : '#38bdf8';
+
+        if (u.task.type === 'extract') {
+          u.pose = 'sar_extract';
+          u.statusText = `Angkat Puing ${Math.round(pct)}%`;
+        } else if (u.task.type === 'lsi') {
+          u.pose = u.task.lsiDef?.pose || 'kneel';
+          u.statusText = `LSI ${Math.round(pct)}%`;
+        } else if (u.task.type === 'inspect') {
+          u.pose = u.id === 'unit_nakes_1' ? 'action_triage' : (u.id === 'unit_nakes_3' ? 'squat' : 'kneel');
+          u.statusText = `Periksa ${Math.round(pct)}%`;
+        } else if (u.task.type === 'carry') {
+          u.pose = 'squat';
+          u.statusText = 'Muat ke Tandu...';
+        }
+
+        if (u.task.elapsed >= u.task.duration) {
+          const doneTask = u.task;
+          u.task = null;
+          barWrap.style.display = 'none';
+
+          if (doneTask.type === 'extract') {
+            p.trapped = false;
+            p.injuries.delete('trapped_rubble');
+            setChibiInjuries(p.mesh, p.injuries);
+            sfx.lsi();
+            updatePatientBadge(p);
+            showToast(`🪨 Puing terangkat! ${p.name} kini bebas dan siap ditangani Nakes!`);
+            if (state.inspectedPatientId === p.id) renderClinicalDrawer();
+            u.pose = 'idle'; u.statusText = 'Siaga';
+          } else if (doneTask.type === 'lsi') {
+            completeLsi(p, doneTask.lsiId);
+            u.pose = 'idle'; u.statusText = 'Siaga';
+          } else if (doneTask.type === 'inspect') {
+            p.inspected = true;
+            openClinicalDrawer(p.id);
+            u.pose = 'idle'; u.statusText = 'Siaga';
+          } else if (doneTask.type === 'carry') {
+            // Find an open velbed or triage mat destination!
+            let dest = null;
+            const freeSlot = worldEnv.velbedSlots.find(s => !s.occupiedBy);
+            if (freeSlot && (p.assignedTag === 'red' || p.assignedTag === 'yellow' || !p.assignedTag)) {
+              freeSlot.occupiedBy = p.id;
+              p.velbedSlot = freeSlot;
+              dest = new THREE.Vector3(freeSlot.x, 0, freeSlot.z);
+            } else {
+              const matObj = worldEnv.zoneMats[p.assignedTag || 'yellow'];
+              dest = matObj.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.4, 0, (Math.random() - 0.5) * 1.1));
+            }
+            u.carryingPatientId = p.id;
+            u.moveTarget = dest;
+            u.statusText = 'Bawa ke Bay/Velbed';
+          }
+          renderSquadCards();
+        }
+      } else {
+        u.pose = 'idle';
+        barWrap.style.display = 'none';
+      }
+    });
+
+    // Update Patients (Autonomous SALT Walk + Critical Survival Timers)
+    state.patients.forEach(p => {
+      if (p.evacuated) return;
+      if (p.autonomousWalkTarget) {
+        const dx = p.autonomousWalkTarget.x - p.mesh.position.x;
+        const dz = p.autonomousWalkTarget.z - p.mesh.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.2) {
+          const step = Math.min(dist, 2.1 * simDt);
+          p.mesh.position.x += (dx / dist) * step;
+          p.mesh.position.z += (dz / dist) * step;
+          p.mesh.rotation.y = Math.atan2(dx, dz);
+          p.currentPose = 'limp_walk';
+        } else {
+          p.autonomousWalkTarget = null;
+          p.inBay = true;
+          p.currentPose = 'idle';
+          p.mesh.rotation.y = 0;
+        }
+      }
+
+      // Critical Red Survival Countdown (slows drastically once stabilized!)
+      if (p.survivalRemaining !== null && !p.died && !p.evacuated) {
+        const drain = p.stabilized ? 0.14 : 1.0;
+        p.survivalRemaining = Math.max(0, p.survivalRemaining - simDt * drain);
+        if (p.survivalRemaining <= 0) {
+          p.died = true;
+          p.currentPose = 'deceased';
+          p.currentVitals = { rr: 0, hr: 0, spo2: 0, bpSys: 0, bpDia: 0, crt: 9.9, avpu: 'Unresponsive', pulse: 'Tidak Teraba' };
+          sfx.alert();
+          showToast(`☠️ ${p.name} mengalami henti jantung akibat terlambat stabilisasi/evakuasi!`, true, 5000);
+          if (state.inspectedPatientId === p.id) renderClinicalDrawer();
+        }
+        updatePatientBadge(p);
+      }
+    });
+
+    updateTopHud();
+  }
+
+  function updateScreenLabels() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const projectToBadge = (mesh, badge, yOff) => {
+      if (!mesh.visible) { badge.style.display = 'none'; return; }
+      projVec.set(mesh.position.x, mesh.position.y + yOff, mesh.position.z);
+      projVec.project(camera);
+      if (projVec.z > 1) { badge.style.display = 'none'; return; }
+      badge.style.display = 'flex';
+      badge.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
+      badge.style.top  = `${(-projVec.y * 0.5 + 0.5) * h}px`;
+    };
+    state.units.forEach(u => projectToBadge(u.mesh, u.badge, 2.22));
+    state.patients.forEach(p => {
+      if (p.evacuated) { p.badge.style.display = 'none'; return; }
+      const yOff = (p.currentPose === 'supine_critical' || p.currentPose === 'deceased' || p.currentPose === 'lying_fetal') ? 1.05 : 2.05;
+      projectToBadge(p.mesh, p.badge, yOff);
+    });
+  }
+
+  function animateLoop() {
+    requestAnimationFrame(animateLoop);
+    const dt = Math.min(0.05, clock.getDelta());
+    const t = clock.elapsedTime;
+
+    stepSimulation(dt, t);
+
+    // Animate 3D Environment (beacons, fire, dust, ambulance drive-out)
+    worldEnv.updateEnvironment(t, dt, state.ambulances);
+
+    // Animate all Chibi 3D Units & Patients at 60 FPS!
+    state.units.forEach((u, i) => animateChibi(u.mesh, u.pose, t + i * 0.4, { rr: 18 }));
+    state.patients.forEach((p, i) => {
+      if (!p.evacuated) animateChibi(p.mesh, p.currentPose, t + i * 0.55, { rr: p.currentVitals.rr });
+    });
+
+    // Smooth camera swoop lerp
+    if (camSwoop) {
+      camera.position.lerp(camSwoop.pos, Math.min(1, dt * 4.5));
+      controls.target.lerp(camSwoop.target, Math.min(1, dt * 5.0));
+      if (camera.position.distanceTo(camSwoop.pos) < 0.08 && controls.target.distanceTo(camSwoop.target) < 0.08) {
+        camSwoop = null;
+      }
+    }
+
+    // Earthquake Aftershock Camera Shake!
+    if (state.aftershockShake > 0) {
+      state.aftershockShake = Math.max(0, state.aftershockShake - dt);
+      const mag = (state.aftershockShake / 2.6) * 0.35;
+      camera.position.x += (Math.random() - 0.5) * mag;
+      camera.position.y += (Math.random() - 0.5) * mag * 0.7;
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+    updateScreenLabels();
+    drawLiveEcg(dt);
+  }
+  animateLoop();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>
