@@ -1,21 +1,21 @@
 /* ==========================================================================
-   EMT Triage Chibi 3D — High-Detail Stylized Tactical Chibi & Prop Factory
-   Reference-calibrated ~2.85-head tactical chibi proportions:
-   - Sculpted oval-jaw chibi head (tapered chin, soft cheeks, defined neck)
-   - Crisp anime/JRPG facial decals (expressive vertical eyes, sharp brows,
-     subtle nose shadow, bandages/bruises/soot/tears)
-   - Multi-layered sculpted hair locks, folded Indonesian medical hijab with
-     inner ciput & diagonal shoulder drape, and detailed SAR rescue helmet
-     with ridge crest, brow goggles, glowing headlamp, "SAR" plate & chinstrap
-   - Canvas-painted 512x512 outfit textures + 3D layered vests, pockets, belts,
-     pouches, stethoscopes, ID lanyards, open hoodies, and lug-sole boots
-   - Two-segment articulated limbs (shoulder+elbow, hip+knee) for realistic
-     walking, SAR one-knee kneeling, medic crouching/squatting, seated wince,
-     and supine critical RR breathing animations.
+   EMT Triage Chibi 3D — Modular Clinical, Trauma & Action Factory (v3)
+   Reference-calibrated ~2.85-head Tactical Chibi 3D Engine:
+   - Sculpted oval-jaw chibi head + expressive anime/JRPG facial decals
+   - 10 Hair/Headgear styles (spiky, messy, ponytail, bob, curly, cap, hood_up,
+     folded Indonesian hijab, elder, detailed SAR helmet) + optional 3D glasses
+   - Modular Anatomical Injury System (mix-and-match per body region:
+     head_bleed, c_spine, chest_trauma, abdomen_trauma, pelvis_trauma,
+     arm_fracture, leg_arterial with live pulsing blood pool, leg_fracture,
+     burn_soot, trapped_rubble concrete slab + rebar)
+   - Modular Clinical LSI & Triage Tag System (tourniquet, pelvic_binder,
+     chest_decomp, o2_mask, c_collar, arm_sling, leg_splint, iv_fluid + 3D
+     color-coded triage tag ribbon)
+   - Responder 3D Handheld Gear (clipboard, medbag, radio, stretcher, rubble)
+   - 17 Procedural 60 FPS Two-Segment Animations (Responder + Victim poses)
    ========================================================================== */
 import * as THREE from '../vendor/three.module.min.js';
 
-// Shared matte-satin vinyl/diorama material helper
 function mat(color, roughness = 0.62, metalness = 0.05, extra = {}) {
   return new THREE.MeshStandardMaterial({
     color,
@@ -32,8 +32,6 @@ let cachedHeadGeo = null;
 
 function getSculptedHeadGeometry() {
   if (cachedHeadGeo) return cachedHeadGeo;
-  // Base sphere; in Three.js SphereGeometry u=0.5 (front face center) is +X,
-  // left/right width is Z, vertical is Y (then head mesh rotates Y by -PI/2 so +X -> +Z)
   const geo = new THREE.SphereGeometry(0.34, 34, 28);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -45,36 +43,23 @@ function getSculptedHeadGeometry() {
     const ny = y / r;
     const nz = z / r;
 
-    // 1. Gently elongate vertical head silhouette slightly (~1.02) & round cranium
     y *= 1.02;
-
-    // 2. Sculpt soft chibi cheeks and gently tapered anime jawline below equator
     if (ny < 0) {
       const t = Math.min(1, -ny);
-      // Taper jaw width smoothly toward chin
-      const jawTaper = 1.0 - 0.18 * (t * t);
-      z *= jawTaper;
-      // Softly round cheeks around ny = -0.25 on the front face
+      z *= 1.0 - 0.18 * (t * t);
       if (nx > 0.15) {
         const cheekBell = Math.exp(-Math.pow((ny + 0.24) / 0.24, 2)) * Math.exp(-Math.pow((Math.abs(nz) - 0.52) / 0.35, 2));
         x += cheekBell * 0.018;
         z += Math.sign(nz) * cheekBell * 0.014;
       }
-      // Subtle chin point forward slightly
       const chinBell = Math.exp(-Math.pow((ny + 0.85) / 0.25, 2)) * Math.max(0, nx);
       x += chinBell * 0.014;
       y -= chinBell * 0.010;
     }
-
-    // 3. Slightly flatten extreme front face curvature so facial decals read cleanly
     if (nx > 0.35) {
-      const flat = (nx - 0.35) * 0.09;
-      x *= (1.0 - flat);
+      x *= 1.0 - (nx - 0.35) * 0.09;
     }
-
-    // 4. Slightly wider side-to-side for appealing stylized chibi head fullness
     z *= 1.03;
-
     pos.setXYZ(i, x, y, z);
   }
   geo.computeVertexNormals();
@@ -83,7 +68,7 @@ function getSculptedHeadGeometry() {
 }
 
 // ============================================================================
-// 2. HIGH-DETAIL TACTICAL CHIBI FACE TEXTURE GENERATOR (512x256)
+// 2. EXPRESSIVE TACTICAL CHIBI FACE TEXTURE GENERATOR (512x256)
 // ============================================================================
 const faceTextureCache = new Map();
 
@@ -108,11 +93,9 @@ function createChibiFaceTexture(opts = {}) {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
-  // Base warm skin fill
   ctx.fillStyle = skin;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Subtle sculpted face shading (forehead warmth + soft jawline depth)
   const rad = ctx.createRadialGradient(256, 126, 22, 256, 134, 125);
   rad.addColorStop(0, 'rgba(255,248,240,0.10)');
   rad.addColorStop(0.68, 'rgba(0,0,0,0)');
@@ -124,17 +107,15 @@ function createChibiFaceTexture(opts = {}) {
   const eyeY = 134;
   const eyeSpan = 26;
 
-  // Optional disaster soot, scrapes & bruise marks (matching concept art victims!)
   if (soot) {
-    ctx.fillStyle = 'rgba(42, 34, 28, 0.34)';
+    ctx.fillStyle = 'rgba(42, 34, 28, 0.36)';
     ctx.beginPath(); ctx.ellipse(cx - 34, eyeY + 18, 15, 7, 0.25, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(cx + 30, eyeY + 23, 12, 6, -0.25, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(55, 44, 36, 0.24)';
+    ctx.fillStyle = 'rgba(55, 44, 36, 0.26)';
     ctx.beginPath(); ctx.ellipse(cx + 16, eyeY - 22, 13, 5, 0.12, 0, Math.PI * 2); ctx.fill();
   }
   if (bruise) {
-    // Realistic stylized cheek scrape & small crimson graze like reference sheet
-    ctx.fillStyle = 'rgba(136, 54, 72, 0.32)';
+    ctx.fillStyle = 'rgba(136, 54, 72, 0.34)';
     ctx.beginPath(); ctx.ellipse(cx + 31, eyeY + 15, 11, 6, -0.2, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#b91c1c';
     ctx.lineWidth = 2.6;
@@ -145,7 +126,6 @@ function createChibiFaceTexture(opts = {}) {
     ctx.stroke();
   }
 
-  // Subtle refined cheek warmth (not exaggerated circles)
   if (blush && expression !== 'deceased') {
     ctx.fillStyle = expression === 'pain' || expression === 'gasping'
       ? 'rgba(225, 92, 92, 0.16)'
@@ -154,7 +134,6 @@ function createChibiFaceTexture(opts = {}) {
     ctx.beginPath(); ctx.ellipse(cx + 36, eyeY + 17, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
   }
 
-  // ---- EXPRESSIVE TACTICAL ANIME-CHIBI EYES & BROWS ----
   if (expression === 'unconscious' || expression === 'deceased') {
     ctx.strokeStyle = '#1b1822';
     ctx.lineWidth = 4.6;
@@ -165,7 +144,6 @@ function createChibiFaceTexture(opts = {}) {
       ctx.moveTo(ex - 11, eyeY + 2);
       ctx.quadraticCurveTo(ex, eyeY + 8, ex + 11, eyeY + 2);
       ctx.stroke();
-      // Tired sloped brows
       ctx.lineWidth = 3.6;
       ctx.beginPath();
       ctx.moveTo(ex - s * 10, eyeY - 14);
@@ -178,7 +156,6 @@ function createChibiFaceTexture(opts = {}) {
     ctx.lineWidth = 4.8;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    // Tightly wincing > < eyes
     ctx.beginPath();
     ctx.moveTo(cx - eyeSpan - 10, eyeY - 7);
     ctx.lineTo(cx - eyeSpan + 8, eyeY + 1);
@@ -189,13 +166,11 @@ function createChibiFaceTexture(opts = {}) {
     ctx.lineTo(cx + eyeSpan - 8, eyeY + 1);
     ctx.lineTo(cx + eyeSpan + 10, eyeY + 8);
     ctx.stroke();
-    // Furrowed distressed brows
     ctx.lineWidth = 4.0;
     ctx.beginPath();
     ctx.moveTo(cx - eyeSpan - 10, eyeY - 15); ctx.lineTo(cx - eyeSpan + 10, eyeY - 22);
     ctx.moveTo(cx + eyeSpan + 10, eyeY - 15); ctx.lineTo(cx + eyeSpan - 10, eyeY - 22);
     ctx.stroke();
-    // Sweat drop
     ctx.fillStyle = '#bae6fd';
     ctx.beginPath();
     ctx.moveTo(cx + 46, eyeY - 20);
@@ -203,41 +178,28 @@ function createChibiFaceTexture(opts = {}) {
     ctx.quadraticCurveTo(cx + 40, eyeY - 8, cx + 46, eyeY - 20);
     ctx.fill();
   } else {
-    // Crisp JRPG / Tactical Chibi vertical oval eyes (matching reference art!)
     [-1, 1].forEach(s => {
       const ex = cx + s * eyeSpan;
       const isTired = expression === 'worried' || expression === 'gasping';
 
-      // Clean white sclera crescent at sides/bottom
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY + 1, 11.2, 13.8, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex, eyeY + 1, 11.2, 13.8, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Deep expressive charcoal-brown iris (vertical oval, crisp & serious-cute)
       ctx.fillStyle = '#18141e';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY + 1, 8.6, 12.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex, eyeY + 1, 8.6, 12.2, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Subtle warm chestnut lower iris highlight
       ctx.fillStyle = '#473028';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY + 6.5, 5.8, 4.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex, eyeY + 6.5, 5.8, 4.2, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Crisp anime top-left white catchlight + tiny lower glint
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(ex - 3.2, eyeY - 4.2, 3.3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(ex + 2.8, eyeY + 4.8, 1.4, 0, Math.PI * 2); ctx.fill();
 
-      // Upper eyelid crease / heavy dark lash line
       ctx.strokeStyle = '#0e0c14';
       ctx.lineWidth = eyelashes ? 4.8 : 4.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       if (isTired) {
-        // Half-drooped worried upper lid
         ctx.moveTo(ex - 11.5, eyeY - 5 - s * 2);
         ctx.quadraticCurveTo(ex, eyeY - 10, ex + 11.5, eyeY - 5 + s * 2);
       } else {
@@ -245,7 +207,6 @@ function createChibiFaceTexture(opts = {}) {
       }
       ctx.stroke();
 
-      // Subtle female outer lash flick
       if (eyelashes) {
         ctx.lineWidth = 2.8;
         ctx.beginPath();
@@ -254,22 +215,16 @@ function createChibiFaceTexture(opts = {}) {
         ctx.stroke();
       }
 
-      // Expressive Eyebrows (determined / worried / calm)
       ctx.strokeStyle = beard ? '#94a3b8' : '#241a15';
       ctx.lineWidth = 4.0;
       ctx.lineCap = 'round';
       ctx.beginPath();
       if (expression === 'focused') {
-        // Confident heroic angled brows (Nakes & SAR!)
-        ctx.moveTo(ex - s * 10, eyeY - 18);
-        ctx.lineTo(ex + s * 10, eyeY - 22);
+        ctx.moveTo(ex - s * 10, eyeY - 18); ctx.lineTo(ex + s * 10, eyeY - 22);
       } else if (expression === 'worried' || expression === 'gasping') {
-        // Sloped empathetic/distressed victim brows
-        ctx.moveTo(ex - s * 10, eyeY - 23);
-        ctx.lineTo(ex + s * 10, eyeY - 16);
+        ctx.moveTo(ex - s * 10, eyeY - 23); ctx.lineTo(ex + s * 10, eyeY - 16);
       } else {
-        ctx.moveTo(ex - 9.5, eyeY - 20);
-        ctx.quadraticCurveTo(ex, eyeY - 23.5, ex + 9.5, eyeY - 20);
+        ctx.moveTo(ex - 9.5, eyeY - 20); ctx.quadraticCurveTo(ex, eyeY - 23.5, ex + 9.5, eyeY - 20);
       }
       ctx.stroke();
     });
@@ -281,7 +236,6 @@ function createChibiFaceTexture(opts = {}) {
     }
   }
 
-  // Refined subtle anime nose shadow (L-tick shadow like concept art)
   ctx.strokeStyle = 'rgba(128, 70, 44, 0.55)';
   ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
@@ -290,72 +244,44 @@ function createChibiFaceTexture(opts = {}) {
   ctx.lineTo(cx + 2.2, eyeY + 15);
   ctx.stroke();
 
-  // Elderly silver beard/mustache (before mouth)
   if (beard) {
     ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath();
-    ctx.ellipse(cx, eyeY + 34, 30, 19, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, eyeY + 34, 30, 19, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#94a3b8';
-    ctx.beginPath();
-    ctx.ellipse(cx, eyeY + 22, 16, 5.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, eyeY + 22, 16, 5.5, 0, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Expressive Mouth
   ctx.strokeStyle = '#5c2b29';
   ctx.lineWidth = 3.4;
   ctx.lineCap = 'round';
   if (expression === 'calm') {
-    ctx.beginPath();
-    ctx.arc(cx, eyeY + 21, 7.5, 0.18 * Math.PI, 0.82 * Math.PI);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, eyeY + 21, 7.5, 0.18 * Math.PI, 0.82 * Math.PI); ctx.stroke();
   } else if (expression === 'focused') {
-    ctx.beginPath();
-    ctx.moveTo(cx - 7.5, eyeY + 25.5);
-    ctx.quadraticCurveTo(cx, eyeY + 27, cx + 7.5, eyeY + 24.5);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 7.5, eyeY + 25.5); ctx.quadraticCurveTo(cx, eyeY + 27, cx + 7.5, eyeY + 24.5); ctx.stroke();
   } else if (expression === 'worried') {
-    ctx.beginPath();
-    ctx.arc(cx, eyeY + 31, 7.5, 1.18 * Math.PI, 1.82 * Math.PI);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, eyeY + 31, 7.5, 1.18 * Math.PI, 1.82 * Math.PI); ctx.stroke();
   } else if (expression === 'pain') {
     ctx.fillStyle = '#7f1d1d';
-    ctx.beginPath();
-    ctx.roundRect(cx - 9, eyeY + 21, 18, 9, 4);
-    ctx.fill();
+    ctx.beginPath(); ctx.roundRect(cx - 9, eyeY + 21, 18, 9, 4); ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(cx - 7, eyeY + 22, 14, 3.5);
   } else if (expression === 'gasping') {
     ctx.fillStyle = '#7f1d1d';
-    ctx.beginPath();
-    ctx.ellipse(cx, eyeY + 26, 8.5, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#450a0a';
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, eyeY + 26, 8.5, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 2.4; ctx.stroke();
   } else {
-    ctx.beginPath();
-    ctx.moveTo(cx - 6.5, eyeY + 26);
-    ctx.lineTo(cx + 6.5, eyeY + 26);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 6.5, eyeY + 26); ctx.lineTo(cx + 6.5, eyeY + 26); ctx.stroke();
   }
 
-  // Painted gauze strip on upper forehead for wounded victims
   if (headBandage) {
     ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(0, 66, 512, 22);
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(0, 86, 512, 4);
-    // Crisp blood seep stain on bandage (like reference sprites)
     ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.ellipse(cx + 22, 77, 10, 6, 0.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 22, 77, 10, 6, 0.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#991b1b';
-    ctx.beginPath();
-    ctx.ellipse(cx + 24, 78, 5, 3.5, 0.1, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 24, 78, 5, 3.5, 0.1, 0, Math.PI * 2); ctx.fill();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -366,7 +292,7 @@ function createChibiFaceTexture(opts = {}) {
 }
 
 // ============================================================================
-// 3. CANVAS-PAINTED OUTFIT & BADGE TEXTURES (Adds Crisp Pockets, Collars, SAR)
+// 3. CANVAS-PAINTED OUTFIT & BADGE TEXTURES (512x256)
 // ============================================================================
 const outfitTexCache = new Map();
 
@@ -374,9 +300,10 @@ function createTorsoTexture(opts = {}) {
   const {
     baseColor = '#2563eb',
     innerShirt = null,
-    style = 'scrub', // 'scrub' | 'vest' | 'sar' | 'jacket' | 'casual'
+    style = 'scrub',
     bloodStain = false,
-    dirt = false
+    dirt = false,
+    torn = false
   } = opts;
 
   const key = JSON.stringify(opts);
@@ -387,11 +314,9 @@ function createTorsoTexture(opts = {}) {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
-  // Base cloth color
   ctx.fillStyle = baseColor;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Subtle fabric weave & vertical fold shadows
   for (let x = 0; x < 512; x += 64) {
     const g = ctx.createLinearGradient(x, 0, x + 64, 0);
     g.addColorStop(0, 'rgba(0,0,0,0.08)');
@@ -400,29 +325,21 @@ function createTorsoTexture(opts = {}) {
     ctx.fillStyle = g;
     ctx.fillRect(x, 0, 64, 256);
   }
-  // Bottom hem ambient occlusion
   const hemGrad = ctx.createLinearGradient(0, 200, 0, 256);
   hemGrad.addColorStop(0, 'rgba(0,0,0,0)');
   hemGrad.addColorStop(1, 'rgba(0,0,0,0.22)');
   ctx.fillStyle = hemGrad;
   ctx.fillRect(0, 200, 512, 56);
 
-  // CylinderGeometry UV: front center (+Z) is u = 0.5 -> x = 256 (after rotation.y = 0? Wait: CylinderGeometry seam is at +Z or -Z!
-  // In Three.js CylinderGeometry: theta=0 is (x=0, z=+R) -> u=0 and u=1! theta=PI is (x=0, z=-R) -> u=0.5!
-  // So we rotate torsoMesh.rotation.y = Math.PI so u=0.5 (x=256) is directly at FRONT (+Z) and u=0/1 is BACK (-Z)!)
-  const fx = 256; // Front center
+  const fx = 256;
 
   if (style === 'vest' || style === 'scrub') {
-    // Crisp V-neck / collared shirt opening at front
     ctx.fillStyle = innerShirt || '#e2e8f0';
     ctx.beginPath();
-    ctx.moveTo(fx - 40, 0);
-    ctx.lineTo(fx + 40, 0);
-    ctx.lineTo(fx, 68);
+    ctx.moveTo(fx - 40, 0); ctx.lineTo(fx + 40, 0); ctx.lineTo(fx, 68);
     ctx.closePath();
     ctx.fill();
 
-    // Collar trim lines
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -430,21 +347,15 @@ function createTorsoTexture(opts = {}) {
     ctx.stroke();
 
     if (style === 'vest') {
-      // Front center zipper line
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(fx, 66); ctx.lineTo(fx, 256);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx, 66); ctx.lineTo(fx, 256); ctx.stroke();
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(fx, 68); ctx.lineTo(fx, 252);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx, 68); ctx.lineTo(fx, 252); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Back crisp white medical cross (u=0 and u=1 wrap -> drawn at x=0 and x=512)
       [0, 512].forEach(bx => {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(bx - 12, 62, 24, 72);
@@ -452,18 +363,15 @@ function createTorsoTexture(opts = {}) {
       });
     }
   } else if (style === 'sar') {
-    // Front tactical zipper + high-vis reflective stripes + dark "SAR" chest & back patches!
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 6;
     ctx.beginPath(); ctx.moveTo(fx, 0); ctx.lineTo(fx, 256); ctx.stroke();
 
-    // Reflective silver horizontal chest stripe
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(0, 146, 512, 22);
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(0, 166, 512, 4);
 
-    // Front "SAR" black tactical chest plate (like image_(6).jpg & image_(13).jpg!)
     ctx.fillStyle = '#111827';
     ctx.beginPath(); ctx.roundRect(fx - 46, 62, 92, 48, 6); ctx.fill();
     ctx.strokeStyle = '#fb923c';
@@ -475,7 +383,6 @@ function createTorsoTexture(opts = {}) {
     ctx.textBaseline = 'middle';
     ctx.fillText('SAR', fx, 87);
 
-    // Back "SAR" label (at seam x=0 / 512)
     [0, 512].forEach(bx => {
       ctx.fillStyle = '#111827';
       ctx.fillRect(bx - 42, 66, 84, 42);
@@ -484,10 +391,8 @@ function createTorsoTexture(opts = {}) {
       ctx.fillText('SAR', bx, 88);
     });
   } else if (style === 'jacket') {
-    // Open front zip-jacket revealing inner crew-neck tee (like image_(1).jpg!)
     ctx.fillStyle = innerShirt || '#e2e8f0';
     ctx.fillRect(fx - 36, 0, 72, 256);
-    // Jacket lapels & zipper trim
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.fillRect(fx - 42, 0, 8, 256);
     ctx.fillRect(fx + 34, 0, 8, 256);
@@ -495,27 +400,31 @@ function createTorsoTexture(opts = {}) {
     ctx.fillRect(fx - 37, 20, 3, 220);
     ctx.fillRect(fx + 34, 20, 3, 220);
   } else {
-    // Casual shirt / tunic collar & subtle chest seam
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath();
-    ctx.arc(fx, 0, 34, 0, Math.PI);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, 0, 34, 0, Math.PI); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(fx, 0, 38, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx, 0, 38, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
   }
 
-  // Optional disaster grime / rubble dust smudges on victim clothes
   if (dirt) {
-    ctx.fillStyle = 'rgba(54, 46, 38, 0.34)';
+    ctx.fillStyle = 'rgba(54, 46, 38, 0.36)';
     ctx.beginPath(); ctx.ellipse(fx - 48, 175, 28, 18, 0.3, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(fx + 52, 130, 22, 15, -0.4, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(fx + 10, 215, 34, 14, 0.1, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Trauma crimson blood marks on torso
+  if (torn) {
+    // Stylized torn rubble scuffs & jagged rips along lower hem (matching image_(13).jpg victim!)
+    ctx.fillStyle = 'rgba(25, 20, 18, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(fx - 35, 118); ctx.lineTo(fx - 12, 128); ctx.lineTo(fx - 26, 136); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(fx + 28, 182); ctx.lineTo(fx + 54, 176); ctx.lineTo(fx + 44, 194); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(130, 86, 62, 0.55)';
+    ctx.beginPath(); ctx.ellipse(fx - 24, 126, 8, 4, 0.2, 0, Math.PI * 2); ctx.fill();
+  }
+
   if (bloodStain) {
     ctx.fillStyle = 'rgba(153, 27, 27, 0.85)';
     ctx.beginPath(); ctx.ellipse(fx + 18, 165, 28, 22, 0.25, 0, Math.PI * 2); ctx.fill();
@@ -531,7 +440,6 @@ function createTorsoTexture(opts = {}) {
   return tex;
 }
 
-// Small crisp canvas label texture for SAR helmet plate & Pos Triage sign (auto-fits width cleanly!)
 function createPlateTexture(text, bg = '#111827', fg = '#f8fafc', border = '#f97316') {
   const c = document.createElement('canvas');
   c.width = 384;
@@ -554,13 +462,12 @@ function createPlateTexture(text, bg = '#111827', fg = '#f8fafc', border = '#f97
 }
 
 // ============================================================================
-// 4. MULTI-LAYERED SCULPTED HAIR, FOLDED INDONESIAN HIJAB & SAR HELMET
+// 4. 10 SCULPTED HAIR, HIJAB, HOOD, CAP & SAR HELMET STYLES + 3D GLASSES
 // ============================================================================
-function addHairStyle(headGroup, style, colorHex) {
+function addHairStyle(headGroup, style, colorHex, capColor = '#16a34a') {
   const hairMat = mat(colorHex, 0.68, 0.05);
 
   if (style === 'short_spiky' || style === 'child_messy') {
-    // Main sculpted cranium hair volume (cleanly above brows in front, wrapping down to nape in back)
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.368, 26, 20, 0, Math.PI * 2, 0, Math.PI * 0.54),
       hairMat
@@ -570,13 +477,11 @@ function addHairStyle(headGroup, style, colorHex) {
     cap.castShadow = true;
     headGroup.add(cap);
 
-    // Back nape hair layer for fuller silhouette from side/rear
     const nape = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 14), hairMat);
     nape.scale.set(0.96, 0.84, 0.72);
     nape.position.set(0, -0.04, -0.14);
     headGroup.add(nape);
 
-    // Multi-layered sculpted jagged front fringe (like content_(1).png & image_(7).jpg!)
     const bangs = [
       { x: -0.24, y: 0.21, z: 0.21, rx: 2.75, rz: 0.58, r: 0.068, h: 0.14 },
       { x: -0.14, y: 0.24, z: 0.26, rx: 2.72, rz: 0.30, r: 0.072, h: 0.15 },
@@ -593,7 +498,6 @@ function addHairStyle(headGroup, style, colorHex) {
       headGroup.add(tuft);
     });
 
-    // Sculpted spiky crown silhouette tufts (visible from all 360°!)
     const spikes = [
       { x: -0.16, y: 0.34, z: 0.06, rx: 0.15, rz: 0.55 },
       { x:  0.02, y: 0.37, z: 0.04, rx: 0.10, rz: -0.18 },
@@ -608,7 +512,6 @@ function addHairStyle(headGroup, style, colorHex) {
       headGroup.add(cone);
     });
 
-    // Tapered cheek-framing sideburns
     [-1, 1].forEach(s => {
       const sb = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.15, 7), hairMat);
       sb.position.set(s * 0.32, 0.04, 0.11);
@@ -616,14 +519,13 @@ function addHairStyle(headGroup, style, colorHex) {
       headGroup.add(sb);
     });
 
-    // Extra playful cowlick for JumpSTART pediatric kids!
     if (style === 'child_messy') {
       const ahoge = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.16, 7), hairMat);
       ahoge.position.set(0.05, 0.42, 0.04);
       ahoge.rotation.z = -0.48;
       headGroup.add(ahoge);
     }
-  } else if (style === 'ponytail') {
+  } else if (style === 'ponytail' || style === 'bob') {
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.368, 26, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
       hairMat
@@ -633,13 +535,11 @@ function addHairStyle(headGroup, style, colorHex) {
     cap.castShadow = true;
     headGroup.add(cap);
 
-    // Fuller rounded back hair bun base
     const backVol = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), hairMat);
     backVol.scale.set(0.98, 0.92, 0.80);
     backVol.position.set(0, -0.02, -0.12);
     headGroup.add(backVol);
 
-    // Sleek flush-curved parted anime bangs (smoothly hugging forehead contour!)
     const leftSweep = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), hairMat);
     leftSweep.scale.set(1.15, 0.46, 0.42);
     leftSweep.position.set(-0.14, 0.21, 0.25);
@@ -652,42 +552,119 @@ function addHairStyle(headGroup, style, colorHex) {
     rightSweep.rotation.set(0.18, -0.38, -0.34);
     headGroup.add(rightSweep);
 
-    // Soft side temple strands framing cheeks cleanly
     [-1, 1].forEach(s => {
-      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.17, 6, 10), hairMat);
-      lock.position.set(s * 0.31, 0.01, 0.12);
-      lock.rotation.set(0.10, 0, s * 0.12);
+      const len = style === 'bob' ? 0.30 : 0.17;
+      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, len, 6, 10), hairMat);
+      lock.position.set(s * 0.31, style === 'bob' ? -0.06 : 0.01, 0.11);
+      lock.rotation.set(0.10, 0, s * 0.10);
       headGroup.add(lock);
     });
 
-    // Articulated bouncy teardrop ponytail pivot!
-    const ponyPivot = new THREE.Group();
-    ponyPivot.position.set(0, 0.04, -0.35);
+    if (style === 'bob') {
+      // Curved shoulder-length rear bob curtain
+      const curtain = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.34, 0.37, 0.34, 18, 1, false, Math.PI * 0.45, Math.PI * 1.1),
+        hairMat
+      );
+      curtain.position.set(0, -0.16, -0.05);
+      curtain.castShadow = true;
+      headGroup.add(curtain);
+    } else {
+      const ponyPivot = new THREE.Group();
+      ponyPivot.position.set(0, 0.04, -0.35);
 
-    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.026, 8, 16), mat('#38bdf8', 0.35));
-    tie.rotation.x = Math.PI / 2;
-    ponyPivot.add(tie);
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.026, 8, 16), mat('#38bdf8', 0.35));
+      tie.rotation.x = Math.PI / 2;
+      ponyPivot.add(tie);
 
-    const tailUpper = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), hairMat);
-    tailUpper.scale.set(0.95, 1.25, 0.95);
-    tailUpper.position.set(0, -0.12, -0.09);
-    tailUpper.rotation.x = 0.35;
-    tailUpper.castShadow = true;
-    ponyPivot.add(tailUpper);
+      const tailUpper = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), hairMat);
+      tailUpper.scale.set(0.95, 1.25, 0.95);
+      tailUpper.position.set(0, -0.12, -0.09);
+      tailUpper.rotation.x = 0.35;
+      tailUpper.castShadow = true;
+      ponyPivot.add(tailUpper);
 
-    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.24, 10), hairMat);
-    tailTip.position.set(0, -0.28, -0.14);
-    tailTip.rotation.set(Math.PI - 0.22, 0, 0);
-    ponyPivot.add(tailTip);
+      const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.24, 10), hairMat);
+      tailTip.position.set(0, -0.28, -0.14);
+      tailTip.rotation.set(Math.PI - 0.22, 0, 0);
+      ponyPivot.add(tailTip);
 
-    headGroup.add(ponyPivot);
-    headGroup.userData.ponytail = ponyPivot;
+      headGroup.add(ponyPivot);
+      headGroup.userData.ponytail = ponyPivot;
+    }
+  } else if (style === 'afro_curly') {
+    // Sculpted layered curly/puff clusters (matching image_(1).jpg diversity!)
+    const puffs = [
+      [0, 0.26, -0.02, 0.25], [-0.20, 0.22, 0.02, 0.19], [0.20, 0.22, 0.02, 0.19],
+      [-0.28, 0.06, -0.05, 0.17], [0.28, 0.06, -0.05, 0.17],
+      [0, 0.12, -0.24, 0.24], [-0.18, -0.02, -0.22, 0.18], [0.18, -0.02, -0.22, 0.18],
+      [0, 0.36, -0.12, 0.18]
+    ];
+    puffs.forEach(([px, py, pz, pr]) => {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(pr, 14, 12), hairMat);
+      p.position.set(px, py, pz);
+      p.castShadow = true;
+      headGroup.add(p);
+    });
+  } else if (style === 'cap') {
+    const capMat = mat(capColor, 0.62, 0.05);
+    const hairUnder = new THREE.Mesh(
+      new THREE.SphereGeometry(0.352, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.50),
+      hairMat
+    );
+    hairUnder.rotation.x = -0.58;
+    headGroup.add(hairUnder);
+
+    const nape = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), hairMat);
+    nape.scale.set(0.95, 0.80, 0.72);
+    nape.position.set(0, -0.04, -0.13);
+    headGroup.add(nape);
+
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.378, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.43),
+      capMat
+    );
+    dome.position.y = 0.13;
+    dome.castShadow = true;
+    headGroup.add(dome);
+
+    const button = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), capMat);
+    button.position.y = 0.51;
+    headGroup.add(button);
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.035, 20, 1, false, -Math.PI * 0.36, Math.PI * 0.72), capMat);
+    brim.position.set(0, 0.18, 0.18);
+    brim.rotation.x = -0.10;
+    headGroup.add(brim);
+  } else if (style === 'hood_up') {
+    // Pulled-up casual hoodie hood framing face cleanly (matching image.jpg red-hoodie victim!)
+    const hoodMat = mat(colorHex, 0.76, 0.02, { side: THREE.DoubleSide });
+    const hood = new THREE.Mesh(
+      new THREE.SphereGeometry(0.395, 28, 22, 0, Math.PI * 2, Math.PI * 0.33, Math.PI * 0.67),
+      hoodMat
+    );
+    hood.rotation.x = Math.PI / 2;
+    hood.scale.set(1.06, 1.05, 1.08);
+    hood.position.set(0, 0.015, -0.025);
+    hood.castShadow = true;
+    headGroup.add(hood);
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.052, 12, 26), hoodMat);
+    rim.position.set(0, 0.01, 0.185);
+    rim.scale.set(1.02, 1.04, 0.78);
+    headGroup.add(rim);
+
+    // Messy dark bangs peeking slightly inside top of hood
+    [-0.10, 0.0, 0.10].forEach((bx, idx) => {
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 7), mat('#1f1b18', 0.7));
+      tuft.position.set(bx, 0.25 + (idx % 2) * 0.015, 0.24);
+      tuft.rotation.x = Math.PI + 0.38;
+      headGroup.add(tuft);
+    });
   } else if (style === 'hijab') {
-    // Authentic Folded Indonesian Medical Hijab (matching content_(3).png!)
     const hijabMat = mat(colorHex, 0.72, 0.02, { side: THREE.DoubleSide });
     const innerCiputMat = mat(new THREE.Color(colorHex).multiplyScalar(0.84), 0.78, 0.02);
 
-    // 1. Subtle inner underscarf (ciput) peeking neatly across upper forehead
     const ciput = new THREE.Mesh(
       new THREE.TorusGeometry(0.305, 0.032, 10, 26, Math.PI * 1.15),
       innerCiputMat
@@ -696,7 +673,6 @@ function addHairStyle(headGroup, style, colorHex) {
     ciput.rotation.z = -0.08;
     headGroup.add(ciput);
 
-    // 2. Graceful open-front sculpted hijab hood (open cutout faces +Z!)
     const hood = new THREE.Mesh(
       new THREE.SphereGeometry(0.388, 30, 24, 0, Math.PI * 2, Math.PI * 0.31, Math.PI * 0.69),
       hijabMat
@@ -707,19 +683,16 @@ function addHairStyle(headGroup, style, colorHex) {
     hood.castShadow = true;
     headGroup.add(hood);
 
-    // 3. Soft folded hijab face-framing cowl rim (snug around cheeks & chin, 0% eye occlusion)
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.048, 12, 28), hijabMat);
     rim.position.set(0, 0.005, 0.185);
     rim.scale.set(1.01, 1.04, 0.78);
     headGroup.add(rim);
 
-    // 4. Chin-tuck fold band wrapping neatly under the jawline
     const chinWrap = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.046, 10, 20, Math.PI * 1.1), hijabMat);
     chinWrap.rotation.set(Math.PI / 2 + 0.35, 0, Math.PI * 0.95);
     chinWrap.position.set(0, -0.24, 0.06);
     headGroup.add(chinWrap);
 
-    // 5. Layered diagonal shoulder drape shawl (stays tucked neatly above vest emblems!)
     const drapeBack = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.33, 0.22, 22), hijabMat);
     drapeBack.position.set(0, -0.34, -0.05);
     drapeBack.scale.set(1.02, 1.0, 0.84);
@@ -748,12 +721,10 @@ function addHairStyle(headGroup, style, colorHex) {
     beardMesh.position.set(0, -0.25, 0.19);
     headGroup.add(beardMesh);
   } else if (style === 'sar_helmet') {
-    // High-Detail Basarnas Orange Safety Helmet (matching image_(6).jpg, image_(13).jpg, content_(3).png!)
     const helmMat = mat('#f97316', 0.32, 0.16);
     const darkMat = mat('#1e293b', 0.48, 0.25);
     const underHairMat = mat('#1e1b24', 0.72, 0.04);
 
-    // Back-only nape hair & sideburns under helmet (NEVER crosses front face/eyes!)
     const backNape = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), underHairMat);
     backNape.scale.set(1.02, 0.88, 0.78);
     backNape.position.set(0, -0.02, -0.13);
@@ -765,7 +736,6 @@ function addHairStyle(headGroup, style, colorHex) {
       headGroup.add(sb);
     });
 
-    // Main sculpted orange rescue helmet shell (sits cleanly above brows!)
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(0.398, 26, 20, 0, Math.PI * 2, 0, Math.PI * 0.49),
       helmMat
@@ -774,13 +744,11 @@ function addHairStyle(headGroup, style, colorHex) {
     dome.castShadow = true;
     headGroup.add(dome);
 
-    // Smooth rounded structural center ridge crest
     const ridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.46, 8, 12), helmMat);
     ridge.rotation.x = Math.PI / 2;
     ridge.position.set(0, 0.465, -0.02);
     headGroup.add(ridge);
 
-    // Beveled perimeter rim + front sun visor brim
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.388, 0.032, 8, 26), helmMat);
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.115;
@@ -791,7 +759,6 @@ function addHairStyle(headGroup, style, colorHex) {
     visor.rotation.x = 0.14;
     headGroup.add(visor);
 
-    // Crisp "SAR" front helmet badge plate (positioned cleanly BELOW goggles & strap, 100% legible!)
     const sarPlateMat = new THREE.MeshStandardMaterial({
       map: createPlateTexture('SAR', '#111827', '#f8fafc', '#fb923c'),
       roughness: 0.4,
@@ -802,7 +769,6 @@ function addHairStyle(headGroup, style, colorHex) {
     sarPlate.rotation.x = -0.15;
     headGroup.add(sarPlate);
 
-    // Mounted black safety goggles resting cleanly on upper helmet brow (above SAR plate!)
     const gogStrap = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.020, 8, 26), darkMat);
     gogStrap.rotation.x = Math.PI / 2 + 0.16;
     gogStrap.position.set(0, 0.295, -0.01);
@@ -821,7 +787,6 @@ function addHairStyle(headGroup, style, colorHex) {
       headGroup.add(gRim, gLens);
     });
 
-    // Side tactical LED headlamp glowing bright warm-yellow!
     const lampBody = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.075, 0.10), darkMat);
     lampBody.position.set(0.36, 0.23, 0.12);
     const led = new THREE.Mesh(
@@ -832,7 +797,6 @@ function addHairStyle(headGroup, style, colorHex) {
     led.position.set(0.36, 0.23, 0.175);
     headGroup.add(lampBody, led);
 
-    // Black helmet chin strap wrapping neatly around the jaw!
     const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.25, 0.036), darkMat);
     strapL.position.set(-0.29, -0.06, 0.08);
     strapL.rotation.z = 0.24;
@@ -846,15 +810,88 @@ function addHairStyle(headGroup, style, colorHex) {
   }
 }
 
+function addChibiGlasses(headGroup) {
+  const frameMat = mat('#111827', 0.35, 0.4);
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: '#bae6fd', transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.6
+  });
+  [-0.105, 0.105].forEach(gx => {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.014, 8, 18), frameMat);
+    rim.position.set(gx, -0.02, 0.335);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.066, 16), lensMat);
+    lens.position.set(gx, -0.02, 0.332);
+    headGroup.add(rim, lens);
+  });
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.016, 0.016), frameMat);
+  bridge.position.set(0, -0.01, 0.338);
+  headGroup.add(bridge);
+}
+
 // ============================================================================
-// 5. CORE HIGH-DETAIL ARTICULATED CHIBI 3D CHARACTER BUILDER (~2.85 HEADS)
+// 5. MODULAR INJURY, LSI, TRIAGE TAG & RESPONDER PROP BUILDERS
+// ============================================================================
+function buildConcreteRubbleSlab() {
+  const g = new THREE.Group();
+  const concMat = mat('#64748b', 0.92, 0.04);
+  const darkConc = mat('#475569', 0.94, 0.05);
+  const rebarMat = mat('#7c2d12', 0.65, 0.6);
+
+  const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 0.62), concMat);
+  mainSlab.rotation.set(0.08, 0.18, -0.14);
+  mainSlab.castShadow = true;
+  mainSlab.receiveShadow = true;
+  g.add(mainSlab);
+
+  const chunkA = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), darkConc);
+  chunkA.position.set(-0.36, 0.12, 0.16);
+  chunkA.scale.set(1.2, 0.7, 1.0);
+  chunkA.castShadow = true;
+  const chunkB = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), concMat);
+  chunkB.position.set(0.38, -0.04, -0.18);
+  chunkB.scale.set(1.1, 0.65, 0.9);
+  g.add(chunkA, chunkB);
+
+  // Exposed rusted steel rebar rods poking out of earthquake rubble!
+  [-0.14, 0.10].forEach((rz, idx) => {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.65, 6), rebarMat);
+    bar.rotation.z = Math.PI / 2 - 0.16 + idx * 0.12;
+    bar.position.set(0.55, 0.06, rz);
+    g.add(bar);
+  });
+  return g;
+}
+
+function buildMedicBagProp() {
+  const g = new THREE.Group();
+  const bagMat = mat('#1d4ed8', 0.55, 0.08);
+  const trimMat = mat('#0f172a', 0.65, 0.15);
+  const white = mat('#f8fafc', 0.45, 0.05);
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.16), bagMat);
+  body.castShadow = true;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 14, Math.PI), trimMat);
+  handle.position.y = 0.13;
+  const strap1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.27, 0.17), trimMat);
+  strap1.position.x = -0.10;
+  const strap2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.27, 0.17), trimMat);
+  strap2.position.x = 0.10;
+  const cv = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.13, 0.02), white);
+  cv.position.z = 0.085;
+  const ch = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.02), white);
+  ch.position.z = 0.085;
+  g.add(body, handle, strap1, strap2, cv, ch);
+  return g;
+}
+
+// ============================================================================
+// 6. CORE MODULAR CHIBI 3D CHARACTER BUILDER (~2.85 HEADS)
 // ============================================================================
 export function createChibiCharacter(spec) {
   const {
     id = 'char',
     name = 'Chibi',
-    role = 'victim',        // 'nakes' | 'sar' | 'victim'
-    scale = 1.0,            // 0.72–0.76 for pediatric JumpSTART kids
+    role = 'victim',
+    scale = 1.0,
     skin = '#f0be96',
     shirt = '#2563eb',
     innerShirt = null,
@@ -864,16 +901,18 @@ export function createChibiCharacter(spec) {
     shoeSole = '#334155',
     hairStyle = 'short_spiky',
     hairColor = '#1f1d24',
+    capColor = '#16a34a',
+    glasses = false,
     expression = 'calm',
     eyelashes = false,
     headBandage = false,
     armBandage = false,
-    armSling = false,
     legSplint = false,
     bloodStain = false,
     soot = false,
     bruise = false,
     tears = false,
+    torn = false,
     beard = false,
     medicalVest = false,
     stethoscope = false,
@@ -882,11 +921,22 @@ export function createChibiCharacter(spec) {
     sarGear = false,
     modestTunic = false,
     openJacket = false,
-    hoodie = false
+    hoodie = false,
+    defaultInjuries = [],
+    defaultLsiSet = [],
+    defaultTag = null,
+    defaultTool = null
   } = spec;
 
   const root = new THREE.Group();
-  root.userData = { id, name, role, spec, pose: 'idle', lsiGear: null };
+  root.userData = {
+    id, name, role, spec,
+    pose: 'idle',
+    injuries: new Set(defaultInjuries),
+    lsiSet: new Set(defaultLsiSet),
+    triageTag: defaultTag,
+    responderTool: defaultTool
+  };
 
   const rig = new THREE.Group();
   root.add(rig);
@@ -898,15 +948,18 @@ export function createChibiCharacter(spec) {
   const whiteMat = mat('#f8fafc', 0.55, 0.02);
   const darkBeltMat = mat('#1e293b', 0.52, 0.22);
   const redCrossMat = mat('#ef4444', 0.42, 0.05);
+  const bloodMat = mat('#991b1b', 0.28, 0.08);
+  const brightBloodMat = mat('#dc2626', 0.22, 0.10, { emissive: '#7f1d1d', emissiveIntensity: 0.25 });
+  const burnMat = mat('#29211d', 0.88, 0.02);
   const sleeveMat = mat(sleeveColor || shirt, 0.66, 0.04);
 
-  // Canvas-textured torso material (with V-neck, pockets, zippers, "SAR", grime, blood!)
   const torsoTex = createTorsoTexture({
     baseColor: shirt,
     innerShirt: innerShirt || (medicalVest ? '#f1f5f9' : '#e2e8f0'),
     style: sarGear ? 'sar' : (medicalVest ? 'vest' : (openJacket ? 'jacket' : (role === 'nakes' ? 'scrub' : 'casual'))),
     bloodStain,
-    dirt: soot
+    dirt: soot,
+    torn
   });
   const torsoMat = new THREE.MeshStandardMaterial({
     map: torsoTex,
@@ -914,7 +967,7 @@ export function createChibiCharacter(spec) {
     metalness: 0.04
   });
 
-  // ---- HIPS / PELVIS (y = 0.72 so detailed boots rest cleanly on y = 0.00) ----
+  // ---- HIPS / PELVIS ----
   const pelvis = new THREE.Group();
   pelvis.position.y = 0.72;
   rig.add(pelvis);
@@ -924,7 +977,7 @@ export function createChibiCharacter(spec) {
   hipMesh.position.y = 0.01;
   pelvis.add(hipMesh);
 
-  // ---- TORSO (Tapered anatomical chibi torso, flattened slightly front-to-back) ----
+  // ---- TORSO ----
   const torsoPivot = new THREE.Group();
   torsoPivot.position.y = 0.04;
   pelvis.add(torsoPivot);
@@ -933,7 +986,6 @@ export function createChibiCharacter(spec) {
     ? new THREE.CylinderGeometry(0.215, 0.295, 0.62, 22)
     : new THREE.CylinderGeometry(0.225, 0.215, 0.52, 22);
   const torsoMesh = new THREE.Mesh(torsoGeo, torsoMat);
-  // Rotate PI so cylinder UV center u=0.5 faces +Z (front)!
   torsoMesh.rotation.y = Math.PI;
   torsoMesh.scale.set(1.06, 1.0, 0.78);
   torsoMesh.position.y = modestTunic ? 0.22 : 0.26;
@@ -941,18 +993,15 @@ export function createChibiCharacter(spec) {
   torsoMesh.receiveShadow = true;
   torsoPivot.add(torsoMesh);
 
-  // Rounded broad-chibi shoulder yoke
   const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), mat(shirt, 0.66, 0.04));
   shoulderCap.scale.set(1.18, 0.44, 0.78);
   shoulderCap.position.y = 0.49;
   torsoPivot.add(shoulderCap);
 
-  // Defined chibi neck connecting torso to sculpted head
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.098, 0.14, 14), skinMat);
   neck.position.y = 0.56;
   torsoPivot.add(neck);
 
-  // Belt for civilian trousers / vests / SAR
   if (!modestTunic || medicalVest || sarGear) {
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.224, 0.228, 0.068, 20), darkBeltMat);
     belt.scale.set(1.06, 1.0, 0.80);
@@ -963,19 +1012,14 @@ export function createChibiCharacter(spec) {
     torsoPivot.add(buckle);
   }
 
-  // ---- 3D INDONESIAN MEDICAL VEST DETAILS (matching image_(13).jpg & content_(3).png!) ----
   if (medicalVest) {
     const vestTrimMat = mat(new THREE.Color(shirt).multiplyScalar(0.82), 0.62, 0.06);
-
-    // Sculpted vest collar lapels
     [-1, 1].forEach(s => {
       const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.045), vestTrimMat);
       lapel.position.set(s * 0.095, 0.45, 0.155);
       lapel.rotation.z = s * 0.28;
       torsoPivot.add(lapel);
     });
-
-    // 4 Beveled 3D Tactical Utility Pockets (2 lower hip, 2 chest)
     [-0.105, 0.105].forEach(px => {
       const lowPock = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 0.042), vestTrimMat);
       lowPock.position.set(px, 0.16, 0.175);
@@ -983,8 +1027,6 @@ export function createChibiCharacter(spec) {
       flap.position.set(px, 0.205, 0.178);
       torsoPivot.add(lowPock, flap);
     });
-
-    // Crisp White Medical Cross Emblem on Left Chest (just like content_(3).png & image_(13).jpg!)
     const crossBg = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.02), mat('#1d4ed8', 0.5));
     crossBg.position.set(-0.105, 0.34, 0.18);
     const cv = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.068, 0.026), whiteMat);
@@ -993,13 +1035,11 @@ export function createChibiCharacter(spec) {
     ch.position.set(-0.105, 0.34, 0.186);
     torsoPivot.add(crossBg, cv, ch);
 
-    // Side tactical medic hip pouch
     const hipPouch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.09), darkBeltMat);
     hipPouch.position.set(-0.23, 0.06, 0.03);
     torsoPivot.add(hipPouch);
   }
 
-  // Laminated Nakes ID Badge + Clip
   if (idBadge) {
     const badge = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.108, 0.018), whiteMat);
     badge.position.set(0.105, 0.33, 0.188);
@@ -1010,7 +1050,6 @@ export function createChibiCharacter(spec) {
     torsoPivot.add(badge, photo, clip);
   }
 
-  // Detailed 3D Stethoscope draped around collar
   if (stethoscope) {
     const stethMat = mat('#1e293b', 0.38, 0.3);
     const arc = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.016, 8, 20, Math.PI * 1.2), stethMat);
@@ -1028,14 +1067,13 @@ export function createChibiCharacter(spec) {
     torsoPivot.add(bell);
   }
 
-  // Open Jacket / Hoodie Collar & Back Hood
   if (hoodie || openJacket) {
     const hoodMat = mat(shirt, 0.72, 0.04);
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.042, 8, 18), hoodMat);
     collar.rotation.x = Math.PI / 2 + 0.15;
     collar.position.set(0, 0.51, -0.02);
     torsoPivot.add(collar);
-    if (hoodie) {
+    if (hoodie && hairStyle !== 'hood_up') {
       const backHood = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hoodMat);
       backHood.scale.set(1.25, 0.65, 0.75);
       backHood.position.set(0, 0.46, -0.16);
@@ -1043,23 +1081,17 @@ export function createChibiCharacter(spec) {
     }
   }
 
-  // ---- DETAILED SAR BASARNAS TACTICAL HARNESS, POUCHES & BACKPACK ----
   if (sarGear) {
-    // 3D black harness shoulder straps
     [-0.12, 0.12].forEach(sx => {
       const strap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.46, 0.36), darkBeltMat);
       strap.position.set(sx, 0.29, -0.01);
       torsoPivot.add(strap);
     });
-
-    // Side utility belt pouches
     [-0.21, -0.11, 0.11, 0.21].forEach(px => {
       const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.09, 0.07), darkBeltMat);
       pouch.position.set(px, 0.06, Math.abs(px) > 0.15 ? 0.06 : 0.175);
       torsoPivot.add(pouch);
     });
-
-    // Sculpted 3D Tactical Rescue Backpack with rounded top & white medical cross
     const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.18), darkBeltMat);
     pack.position.set(0, 0.29, -0.25);
     pack.castShadow = true;
@@ -1075,7 +1107,6 @@ export function createChibiCharacter(spec) {
     crH.position.set(0, 0.30, -0.345);
     torsoPivot.add(crV, crH);
 
-    // Shoulder walkie-talkie radio & whip antenna
     const radio = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.10, 0.04), mat('#0f172a', 0.4, 0.3));
     radio.position.set(0.14, 0.44, 0.15);
     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.24, 6), darkBeltMat);
@@ -1083,7 +1114,7 @@ export function createChibiCharacter(spec) {
     torsoPivot.add(radio, ant);
   }
 
-  // ---- SCULPTED ANIME-CHIBI HEAD (y = 0.86 -> ~2.85 heads tall!) ----
+  // ---- SCULPTED HEAD ----
   const headGroup = new THREE.Group();
   headGroup.position.y = 0.86;
   torsoPivot.add(headGroup);
@@ -1102,8 +1133,7 @@ export function createChibiCharacter(spec) {
   headMesh.receiveShadow = true;
   headGroup.add(headMesh);
 
-  // Sculpted Chibi Ears (tucked cleanly when not covered by hijab)
-  if (hairStyle !== 'hijab') {
+  if (hairStyle !== 'hijab' && hairStyle !== 'hood_up') {
     [-1, 1].forEach(s => {
       const ear = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 10), skinMat);
       ear.scale.set(0.55, 1.05, 0.72);
@@ -1112,28 +1142,29 @@ export function createChibiCharacter(spec) {
     });
   }
 
-  // Layered Hair / Folded Hijab / Detailed SAR Helmet
-  addHairStyle(headGroup, hairStyle, hairColor);
+  addHairStyle(headGroup, hairStyle, hairColor, capColor);
+  if (glasses) addChibiGlasses(headGroup);
 
-  // 3D Raised White Forehead Bandage Wrap with rear knot tails (like content_(1).png!)
-  if (headBandage) {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.322, 0.032, 8, 26), whiteMat);
-    band.rotation.x = Math.PI / 2 - 0.14;
-    band.position.set(0, 0.16, 0.01);
-    headGroup.add(band);
-    // Crimson seep dot on 3D bandage
-    const spot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mat('#dc2626', 0.4));
-    spot.scale.set(1.2, 0.7, 0.5);
-    spot.position.set(0.11, 0.15, 0.32);
-    headGroup.add(spot);
-  }
+  // ---- MODULAR HEAD BLEED / BANDAGE OVERLAY (toggleable live!) ----
+  const injHeadBleed = new THREE.Group();
+  const hBand = new THREE.Mesh(new THREE.TorusGeometry(0.322, 0.032, 8, 26), whiteMat);
+  hBand.rotation.x = Math.PI / 2 - 0.14;
+  hBand.position.set(0, 0.16, 0.01);
+  const hSpot = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), brightBloodMat);
+  hSpot.scale.set(1.25, 0.75, 0.55);
+  hSpot.position.set(0.11, 0.15, 0.322);
+  const hTrickle = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.08, 4, 6), brightBloodMat);
+  hTrickle.position.set(0.14, 0.09, 0.325);
+  hTrickle.rotation.z = -0.18;
+  injHeadBleed.add(hBand, hSpot, hTrickle);
+  injHeadBleed.visible = !!headBandage;
+  headGroup.add(injHeadBleed);
 
-  // ---- TWO-SEGMENT ARTICULATED ARMS (Shoulder Pivot -> Elbow Pivot -> Hand) ----
+  // ---- TWO-SEGMENT ARTICULATED ARMS ----
   function makeArm(side) {
     const armPivot = new THREE.Group();
     armPivot.position.set(side * 0.285, 0.44, 0);
 
-    // Shoulder puff & upper arm sleeve
     const shCap = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), sleeveMat);
     shCap.castShadow = true;
     armPivot.add(shCap);
@@ -1143,23 +1174,20 @@ export function createChibiCharacter(spec) {
     upperArm.castShadow = true;
     armPivot.add(upperArm);
 
-    // Medical Cross Patch on Nakes & SAR upper sleeves (matching image_(6).jpg & content_(3).png!)
     if ((role === 'nakes' || role === 'sar') && side === 1) {
-      const badgeC = role === 'sar' ? whiteMat : whiteMat;
       const patchBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.076, 0.076, 0.075, 12, 1, false, side > 0 ? 0.8 : -2.2, 1.4),
+        new THREE.CylinderGeometry(0.076, 0.076, 0.075, 12, 1, false, 0.8, 1.4),
         role === 'sar' ? darkBeltMat : mat('#1d4ed8', 0.5)
       );
       patchBase.position.y = -0.09;
       armPivot.add(patchBase);
-      const cr1 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.062, 0.022), role === 'sar' ? redCrossMat : badgeC);
-      cr1.position.set(side * 0.076, -0.09, 0);
-      const cr2 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.022, 0.062), role === 'sar' ? redCrossMat : badgeC);
-      cr2.position.set(side * 0.076, -0.09, 0);
+      const cr1 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.062, 0.022), role === 'sar' ? redCrossMat : whiteMat);
+      cr1.position.set(0.076, -0.09, 0);
+      const cr2 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.022, 0.062), role === 'sar' ? redCrossMat : whiteMat);
+      cr2.position.set(0.076, -0.09, 0);
       armPivot.add(cr1, cr2);
     }
 
-    // Elbow Pivot for crisp bending in walk, kneel, crouch, carry, and sling poses!
     const elbowPivot = new THREE.Group();
     elbowPivot.position.y = -0.21;
     armPivot.add(elbowPivot);
@@ -1181,16 +1209,42 @@ export function createChibiCharacter(spec) {
       elbowPivot.add(cuff);
     }
 
-    if (armBandage && side === 1) {
-      const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.11, 12), whiteMat);
+    // Arm forearm gauze / injury wrap (right arm)
+    const armWrap = new THREE.Group();
+    if (side === 1) {
+      const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.067, 0.067, 0.12, 12), whiteMat);
       wrap.position.y = -0.095;
-      elbowPivot.add(wrap);
-      const bDot = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.035, 0.025), mat('#dc2626', 0.4));
-      bDot.position.set(0.055, -0.095, 0.02);
-      elbowPivot.add(bDot);
+      const bDot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.04, 0.028), brightBloodMat);
+      bDot.position.set(0.058, -0.095, 0.02);
+      armWrap.add(wrap, bDot);
     }
+    armWrap.visible = !!armBandage && side === 1;
+    elbowPivot.add(armWrap);
 
-    // Sculpted hand with thumb nub (blue nitrile gloves for Nakes, black rescue gloves for SAR!)
+    // Burn / soot sleeve marks (both forearms)
+    const armBurn = new THREE.Mesh(new THREE.CylinderGeometry(0.061, 0.061, 0.11, 10), burnMat);
+    armBurn.position.y = -0.10;
+    armBurn.visible = false;
+    elbowPivot.add(armBurn);
+
+    // IV Cannula + Fluid line on Left Forearm
+    const ivMesh = new THREE.Group();
+    if (side === -1) {
+      const tape = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.065), whiteMat);
+      tape.position.set(-0.05, -0.13, 0.02);
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.015, 0.05, 8),
+        mat('#38bdf8', 0.2, 0.5, { emissive: '#0284c7', emissiveIntensity: 0.6 })
+      );
+      hub.position.set(-0.072, -0.12, 0.03);
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6), mat('#bae6fd', 0.2, 0.1, { transparent: true, opacity: 0.78 }));
+      line.position.set(-0.095, -0.02, 0.05);
+      line.rotation.z = 0.22;
+      ivMesh.add(tape, hub, line);
+    }
+    ivMesh.visible = false;
+    elbowPivot.add(ivMesh);
+
     const handMat = sarGear
       ? mat('#1e293b', 0.52, 0.1)
       : (latexGloves ? mat('#7dd3fc', 0.35, 0.05) : skinMat);
@@ -1204,7 +1258,59 @@ export function createChibiCharacter(spec) {
     thumb.position.set(-side * 0.044, -0.195, 0.032);
     elbowPivot.add(thumb);
 
-    armPivot.userData.elbow = elbowPivot;
+    // 3D Color-Coded Triage Tag Ribbon on Right Wrist!
+    let tagMesh = null;
+    if (side === 1) {
+      tagMesh = new THREE.Group();
+      const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.035, 12), mat('#ef4444', 0.35));
+      ribbon.position.y = -0.16;
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.11, 0.014), mat('#ef4444', 0.35, 0.05, { emissive: '#ef4444', emissiveIntensity: 0.35 }));
+      card.position.set(0.065, -0.20, 0.03);
+      card.rotation.z = -0.25;
+      tagMesh.add(ribbon, card);
+      tagMesh.userData.ribbon = ribbon;
+      tagMesh.userData.card = card;
+      tagMesh.visible = false;
+      elbowPivot.add(tagMesh);
+    }
+
+    // Responder handheld props attached to hands!
+    let propClipboard = null;
+    let propMedbag = null;
+    let propRadio = null;
+    if (side === -1) {
+      propClipboard = new THREE.Group();
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.022), darkBeltMat);
+      const paper = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.195, 0.026), whiteMat);
+      const clipTop = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.032), mat('#94a3b8', 0.3, 0.8));
+      clipTop.position.y = 0.105;
+      propClipboard.add(board, paper, clipTop);
+      propClipboard.position.set(0.02, -0.23, 0.10);
+      propClipboard.rotation.set(-0.65, 0.25, 0.15);
+      propClipboard.visible = false;
+      elbowPivot.add(propClipboard);
+    }
+    if (side === 1) {
+      propMedbag = buildMedicBagProp();
+      propMedbag.position.set(0.04, -0.34, 0.02);
+      propMedbag.rotation.y = Math.PI / 2;
+      propMedbag.visible = false;
+      elbowPivot.add(propMedbag);
+
+      propRadio = new THREE.Group();
+      const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.13, 0.045), darkBeltMat);
+      const rAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.18, 6), darkBeltMat);
+      rAnt.position.set(0.018, 0.14, 0);
+      const rLed = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), mat('#22c55e', 0.2, 0.1, { emissive: '#22c55e', emissiveIntensity: 2.0 }));
+      rLed.position.set(-0.015, 0.045, 0.025);
+      propRadio.add(rBody, rAnt, rLed);
+      propRadio.position.set(-0.02, -0.22, 0.06);
+      propRadio.rotation.x = 0.35;
+      propRadio.visible = false;
+      elbowPivot.add(propRadio);
+    }
+
+    armPivot.userData = { elbow: elbowPivot, armWrap, armBurn, ivMesh, tagMesh, propClipboard, propMedbag, propRadio };
     return armPivot;
   }
 
@@ -1212,15 +1318,7 @@ export function createChibiCharacter(spec) {
   const rightArm = makeArm(1);
   torsoPivot.add(leftArm, rightArm);
 
-  // Optional white triangular arm sling for injured victim (like image_(13).jpg!)
-  if (armSling) {
-    const sling = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.11), whiteMat);
-    sling.position.set(0.04, 0.18, 0.22);
-    sling.rotation.z = 0.18;
-    torsoPivot.add(sling);
-  }
-
-  // ---- TWO-SEGMENT ARTICULATED LEGS (Hip Pivot -> Knee Pivot -> Detailed Boot) ----
+  // ---- TWO-SEGMENT ARTICULATED LEGS ----
   function makeLeg(side) {
     const legPivot = new THREE.Group();
     legPivot.position.set(side * 0.125, -0.01, 0);
@@ -1230,14 +1328,43 @@ export function createChibiCharacter(spec) {
     thigh.castShadow = true;
     legPivot.add(thigh);
 
-    // Tactical cargo thigh pocket for SAR / Nakes
     if (sarGear || medicalVest) {
       const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.11, 0.09), mat(new THREE.Color(pants).multiplyScalar(0.85), 0.7));
       pocket.position.set(side * 0.085, -0.16, 0.01);
       legPivot.add(pocket);
     }
 
-    // Knee Pivot for realistic kneeling, crouching, sitting & walking!
+    // Arterial Thigh Wound + Pulsing Blood Spurt (Right Thigh)
+    let thighArterial = null;
+    if (side === 1) {
+      thighArterial = new THREE.Group();
+      const wound = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), brightBloodMat);
+      wound.scale.set(1.0, 1.35, 0.45);
+      wound.position.set(0.03, -0.17, 0.075);
+      const spurt1 = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.14, 7), brightBloodMat);
+      spurt1.position.set(0.04, -0.17, 0.15);
+      spurt1.rotation.x = Math.PI / 2;
+      const spurt2 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), brightBloodMat);
+      spurt2.position.set(0.06, -0.19, 0.22);
+      thighArterial.add(wound, spurt1, spurt2);
+      thighArterial.userData = { spurt1, spurt2 };
+      thighArterial.visible = false;
+      legPivot.add(thighArterial);
+    }
+
+    // CAT Tourniquet on Right Thigh (LSI!)
+    let tqMesh = null;
+    if (side === 1) {
+      tqMesh = new THREE.Group();
+      const tqStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.075, 14), mat('#0f172a', 0.45));
+      const tqRed = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 0.032), mat('#ef4444', 0.35));
+      tqStrap.position.set(0, -0.11, 0);
+      tqRed.position.set(0, -0.11, 0.095);
+      tqMesh.add(tqStrap, tqRed);
+      tqMesh.visible = false;
+      legPivot.add(tqMesh);
+    }
+
     const kneePivot = new THREE.Group();
     kneePivot.position.y = -0.31;
     legPivot.add(kneePivot);
@@ -1256,14 +1383,37 @@ export function createChibiCharacter(spec) {
       kneePivot.add(legStripe);
     }
 
-    if (legSplint && side === 1) {
-      // Sculpted white plaster leg cast + foot wrap (like image_(1).jpg!)
-      const cast = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.26, 14), whiteMat);
-      cast.position.y = -0.17;
-      kneePivot.add(cast);
+    // Open Leg Fracture Wound (Right Shin, before splint!)
+    let shinFractureWound = null;
+    if (side === 1) {
+      shinFractureWound = new THREE.Group();
+      const slash = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), brightBloodMat);
+      slash.scale.set(0.95, 1.3, 0.42);
+      slash.position.set(0.02, -0.15, 0.068);
+      const boneTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 6), mat('#fef3c7', 0.5));
+      boneTip.position.set(0.025, -0.14, 0.095);
+      boneTip.rotation.x = Math.PI / 2 - 0.35;
+      shinFractureWound.add(slash, boneTip);
+      shinFractureWound.visible = false;
+      kneePivot.add(shinFractureWound);
     }
 
-    // Detailed Chunky Tactical Boot / Sneaker (upper vamp + ankle collar + lug sole!)
+    // White Molded Plaster Cast / SAM Splint (LSI!)
+    let splintMesh = null;
+    if (side === 1) {
+      splintMesh = new THREE.Group();
+      const cast = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.089, 0.26, 14), whiteMat);
+      cast.position.y = -0.17;
+      const strapA = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.026, 14), mat('#2563eb', 0.45));
+      strapA.position.y = -0.10;
+      const strapB = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.026, 14), mat('#2563eb', 0.45));
+      strapB.position.y = -0.23;
+      splintMesh.add(cast, strapA, strapB);
+      splintMesh.visible = !!legSplint;
+      kneePivot.add(splintMesh);
+    }
+
+    // Rounded Sculpted Tactical Boot / Sneaker
     const bootGroup = new THREE.Group();
     bootGroup.position.set(0, -0.33, 0.02);
 
@@ -1287,7 +1437,7 @@ export function createChibiCharacter(spec) {
 
     kneePivot.add(bootGroup);
 
-    legPivot.userData.knee = kneePivot;
+    legPivot.userData = { knee: kneePivot, thighArterial, tqMesh, shinFractureWound, splintMesh };
     return legPivot;
   }
 
@@ -1295,58 +1445,139 @@ export function createChibiCharacter(spec) {
   const rightLeg = makeLeg(1);
   pelvis.add(leftLeg, rightLeg);
 
-  // ---- ATTACHABLE 3D CLINICAL LSI GEAR GROUP ----
-  const lsiGroup = new THREE.Group();
-  lsiGroup.visible = false;
-  torsoPivot.add(lsiGroup);
+  // ---- MODULAR TORSO / NECK / PELVIS INJURY & LSI MESHES ----
+  // 1) Chest Trauma (Open Sucking Chest Wound on Left Anterior Thorax)
+  const injChest = new THREE.Group();
+  const cWound = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), brightBloodMat);
+  cWound.scale.set(1.15, 0.95, 0.32);
+  cWound.position.set(-0.085, 0.34, 0.176);
+  const cCore = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), mat('#450a0a', 0.2));
+  cCore.scale.set(1.0, 0.85, 0.4);
+  cCore.position.set(-0.085, 0.34, 0.194);
+  injChest.add(cWound, cCore);
+  injChest.visible = false;
+  torsoPivot.add(injChest);
 
-  // 1) CAT Tourniquet (black-red tactical strap + windlass rod around right thigh)
-  const tqMesh = new THREE.Group();
-  const tqStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.085, 14), mat('#0f172a', 0.45));
-  const tqRed = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.035), mat('#ef4444', 0.35));
-  tqStrap.position.set(0.125, -0.18, 0);
-  tqRed.position.set(0.125, -0.18, 0.095);
-  tqMesh.add(tqStrap, tqRed);
-  tqMesh.visible = false;
-  lsiGroup.add(tqMesh);
+  // 2) Abdomen Trauma (Blunt/Penetrating Belly Laceration & Bruising)
+  const injAbdomen = new THREE.Group();
+  const aBruise = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mat('#581c87', 0.7, 0.02, { transparent: true, opacity: 0.55 }));
+  aBruise.scale.set(1.25, 0.85, 0.28);
+  aBruise.position.set(0.03, 0.16, 0.175);
+  const aBlood = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), bloodMat);
+  aBlood.scale.set(1.15, 0.75, 0.34);
+  aBlood.position.set(0.04, 0.15, 0.184);
+  injAbdomen.add(aBruise, aBlood);
+  injAbdomen.visible = false;
+  torsoPivot.add(injAbdomen);
 
-  // 2) Pelvic Binder (wide tactical white-blue pelvic compression wrap)
-  const binderMesh = new THREE.Group();
+  // 3) Pelvis Crush / Ecchymosis Trauma
+  const injPelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.242, 0.248, 0.12, 18), bloodMat);
+  injPelvis.scale.set(1.06, 1.0, 0.82);
+  injPelvis.position.y = 0.05;
+  injPelvis.visible = false;
+  torsoPivot.add(injPelvis);
+
+  // 4) Burn / Soot Chest & Shoulder Marks
+  const injBurnChest = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), burnMat);
+  injBurnChest.scale.set(1.3, 0.9, 0.28);
+  injBurnChest.position.set(-0.04, 0.28, 0.178);
+  injBurnChest.visible = false;
+  torsoPivot.add(injBurnChest);
+
+  // 5) LSI: Rigid Cervical Collar (C-Spine)
+  const lsiCCollar = new THREE.Group();
+  const cRing = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.145, 0.125, 18), whiteMat);
+  const cTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.148, 0.038, 18), mat('#0284c7', 0.4));
+  const cVent = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.055, 0.04), darkBeltMat);
+  cVent.position.set(0, 0, 0.13);
+  lsiCCollar.add(cRing, cTrim, cVent);
+  lsiCCollar.position.y = 0.56;
+  lsiCCollar.visible = false;
+  torsoPivot.add(lsiCCollar);
+
+  // 6) LSI: Pelvic Binder
+  const lsiBinder = new THREE.Group();
   const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.275, 0.18, 20), whiteMat);
   bBase.scale.set(1.06, 1, 0.84);
   const bBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.276, 0.280, 0.065, 20), mat('#2563eb', 0.4));
   bBelt.scale.set(1.06, 1, 0.84);
   bBase.position.y = 0.04;
   bBelt.position.y = 0.04;
-  binderMesh.add(bBase, bBelt);
-  binderMesh.visible = false;
-  lsiGroup.add(binderMesh);
+  lsiBinder.add(bBase, bBelt);
+  lsiBinder.visible = false;
+  torsoPivot.add(lsiBinder);
 
-  // 3) Needle Chest Decompression Valve + Translucent Cyan O2 Mask
-  const chestMesh = new THREE.Group();
+  // 7) LSI: Needle Chest Decompression + Occlusive Seal
+  const lsiChestDecomp = new THREE.Group();
+  const seal = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.018), mat('#e0f2fe', 0.3, 0.1, { transparent: true, opacity: 0.78 }));
+  seal.position.set(-0.085, 0.34, 0.186);
   const valve = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.046, 0.046, 0.075, 12),
-    new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.85, roughness: 0.25 })
+    new THREE.CylinderGeometry(0.036, 0.036, 0.075, 12),
+    new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.9, roughness: 0.25 })
   );
   valve.rotation.x = Math.PI / 2;
-  valve.position.set(-0.095, 0.34, 0.205);
-  const o2Mask = new THREE.Mesh(
-    new THREE.ConeGeometry(0.095, 0.125, 12),
-    new THREE.MeshStandardMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.72, roughness: 0.2 })
-  );
-  o2Mask.rotation.x = -Math.PI / 2;
-  o2Mask.position.set(0, 0.78, 0.355);
-  chestMesh.add(valve, o2Mask);
-  chestMesh.visible = false;
-  lsiGroup.add(chestMesh);
+  valve.position.set(-0.085, 0.34, 0.215);
+  lsiChestDecomp.add(seal, valve);
+  lsiChestDecomp.visible = false;
+  torsoPivot.add(lsiChestDecomp);
 
-  // ---- OPTIONAL SAR HANDHELD FOLDING STRETCHER (carried cleanly in front!) ----
+  // 8) LSI: Translucent Cyan Oxygen Non-Rebreather Mask
+  const lsiO2Mask = new THREE.Group();
+  const maskCone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.095, 0.125, 12),
+    new THREE.MeshStandardMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.74, roughness: 0.2 })
+  );
+  maskCone.rotation.x = -Math.PI / 2;
+  maskCone.position.set(0, -0.07, 0.36);
+  const maskStrap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.012, 6, 22), mat('#38bdf8', 0.4));
+  maskStrap.rotation.x = Math.PI / 2;
+  maskStrap.position.y = -0.07;
+  lsiO2Mask.add(maskCone, maskStrap);
+  lsiO2Mask.visible = false;
+  headGroup.add(lsiO2Mask);
+
+  // 9) LSI: Realistic 3D Triangular White Arm Sling (sculpted rounded cradle + connected neck strap)
+  const lsiArmSling = new THREE.Group();
+  const slingCradle = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.18, 8, 12), whiteMat);
+  slingCradle.rotation.z = Math.PI / 2 + 0.16;
+  slingCradle.scale.set(1.0, 1.0, 0.82);
+  slingCradle.position.set(0.04, 0.21, 0.22);
+  const neckStrap = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.020, 8, 22), whiteMat);
+  neckStrap.scale.set(0.62, 1.05, 0.72);
+  neckStrap.position.set(0.03, 0.35, 0.12);
+  neckStrap.rotation.x = 0.42;
+  lsiArmSling.add(slingCradle, neckStrap);
+  lsiArmSling.visible = false;
+  torsoPivot.add(lsiArmSling);
+
+  // ---- GROUND-LEVEL TRAUMA PROPS (Blood Pool + Earthquake Rubble Slab) ----
+  const bloodPool = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.50, 0.015, 22),
+    mat('#7f1d1d', 0.18, 0.12, { transparent: true, opacity: 0.88 })
+  );
+  bloodPool.position.set(0.08, 0.012, 0.18);
+  bloodPool.scale.set(1.1, 1, 0.88);
+  bloodPool.visible = false;
+  root.add(bloodPool);
+
+  const trappedSlab = buildConcreteRubbleSlab();
+  trappedSlab.position.set(0, 0.25, 0.44);
+  trappedSlab.visible = false;
+  root.add(trappedSlab);
+
+  // ---- SAR HANDHELD FOLDING STRETCHER & LIFTED RUBBLE BLOCK ----
   const heldStretcher = createVelbedProp(true);
   heldStretcher.scale.setScalar(0.62);
   heldStretcher.rotation.set(0.18, Math.PI / 2, 0);
   heldStretcher.position.set(0, 0.14, 0.50);
   heldStretcher.visible = false;
   torsoPivot.add(heldStretcher);
+
+  const liftedRubble = buildConcreteRubbleSlab();
+  liftedRubble.scale.setScalar(0.58);
+  liftedRubble.position.set(0, 0.42, 0.46);
+  liftedRubble.visible = false;
+  torsoPivot.add(liftedRubble);
 
   rig.scale.setScalar(scale);
 
@@ -1358,15 +1589,155 @@ export function createChibiCharacter(spec) {
     leftLeg, rightLeg,
     leftKnee: leftLeg.userData.knee,
     rightKnee: rightLeg.userData.knee,
-    lsiGroup, tqMesh, binderMesh, chestMesh, heldStretcher
+    // Injuries
+    injHeadBleed, injChest, injAbdomen, injPelvis, injBurnChest,
+    armWrap: rightArm.userData.armWrap,
+    leftArmBurn: leftArm.userData.armBurn,
+    rightArmBurn: rightArm.userData.armBurn,
+    thighArterial: rightLeg.userData.thighArterial,
+    shinFractureWound: rightLeg.userData.shinFractureWound,
+    bloodPool, trappedSlab,
+    // LSI Gear
+    tqMesh: rightLeg.userData.tqMesh,
+    splintMesh: rightLeg.userData.splintMesh,
+    lsiCCollar, lsiBinder, lsiChestDecomp, lsiO2Mask, lsiArmSling,
+    ivMesh: leftArm.userData.ivMesh,
+    // Triage Tag & Responder Tools
+    tagMesh: rightArm.userData.tagMesh,
+    propClipboard: leftArm.userData.propClipboard,
+    propMedbag: rightArm.userData.propMedbag,
+    propRadio: rightArm.userData.propRadio,
+    heldStretcher, liftedRubble
   };
 
+  // Sync initial default modular flags
+  syncChibiVisualState(root);
   return root;
 }
 
 // ============================================================================
-// 6. PROCEDURAL 60 FPS TWO-SEGMENT CHIBI ANIMATION CONTROLLER
+// 7. MODULAR VISUAL STATE CONTROLLERS (INJURIES, LSI, TRIAGE TAG, TOOLS)
 // ============================================================================
+const TAG_COLORS = {
+  green:  { main: '#22c55e', emissive: '#16a34a' },
+  yellow: { main: '#eab308', emissive: '#ca8a04' },
+  red:    { main: '#ef4444', emissive: '#dc2626' },
+  black:  { main: '#374151', emissive: '#111827' }
+};
+
+export function syncChibiVisualState(charRoot) {
+  const p = charRoot.userData.parts;
+  if (!p) return;
+  const inj = charRoot.userData.injuries;
+  const lsi = charRoot.userData.lsiSet;
+  const spec = charRoot.userData.spec || {};
+
+  // ---- ANATOMICAL INJURIES ----
+  p.injHeadBleed.visible = inj.has('head_bleed') || !!spec.headBandage;
+  p.injChest.visible = inj.has('chest_trauma');
+  p.injAbdomen.visible = inj.has('abdomen_trauma');
+  p.injPelvis.visible = inj.has('pelvis_trauma');
+  p.armWrap.visible = inj.has('arm_fracture') || !!spec.armBandage;
+  p.leftArmBurn.visible = inj.has('burn_soot');
+  p.rightArmBurn.visible = inj.has('burn_soot');
+  p.injBurnChest.visible = inj.has('burn_soot');
+
+  // Arterial hemorrhage + ground blood pool (suppresses active spurt when tourniquet is on!)
+  const hasArterial = inj.has('leg_arterial');
+  p.thighArterial.visible = hasArterial;
+  if (p.thighArterial.userData.spurt1) {
+    const activeSpurt = hasArterial && !lsi.has('tourniquet');
+    p.thighArterial.userData.spurt1.visible = activeSpurt;
+    p.thighArterial.userData.spurt2.visible = activeSpurt;
+  }
+
+  // Open shin fracture hides bone tip once splinted
+  const hasLegFrac = inj.has('leg_fracture');
+  p.shinFractureWound.visible = hasLegFrac && !lsi.has('leg_splint');
+
+  // Ground blood pool shows on heavy bleeding / abdominal / chest / arterial trauma
+  p.bloodPool.visible = hasArterial || inj.has('abdomen_trauma') || inj.has('pelvis_trauma') || inj.has('chest_trauma');
+  p.trappedSlab.visible = inj.has('trapped_rubble');
+
+  // ---- CLINICAL LSI INTERVENTIONS ----
+  p.tqMesh.visible = lsi.has('tourniquet');
+  p.lsiBinder.visible = lsi.has('pelvic_binder');
+  p.lsiChestDecomp.visible = lsi.has('chest_decomp');
+  p.lsiO2Mask.visible = lsi.has('o2_mask');
+  p.lsiCCollar.visible = lsi.has('c_collar') || inj.has('c_spine');
+  p.lsiArmSling.visible = lsi.has('arm_sling');
+  p.splintMesh.visible = lsi.has('leg_splint') || !!spec.legSplint;
+  p.ivMesh.visible = lsi.has('iv_fluid');
+
+  // ---- 3D TRIAGE TAG ----
+  const tag = charRoot.userData.triageTag;
+  if (p.tagMesh) {
+    p.tagMesh.visible = !!tag && !!TAG_COLORS[tag];
+    if (tag && TAG_COLORS[tag]) {
+      p.tagMesh.userData.ribbon.material.color.set(TAG_COLORS[tag].main);
+      p.tagMesh.userData.card.material.color.set(TAG_COLORS[tag].main);
+      p.tagMesh.userData.card.material.emissive.set(TAG_COLORS[tag].emissive);
+    }
+  }
+
+  // ---- RESPONDER HANDHELD GEAR ----
+  const tool = charRoot.userData.responderTool;
+  if (p.propClipboard) p.propClipboard.visible = tool === 'clipboard';
+  if (p.propMedbag) p.propMedbag.visible = tool === 'medbag';
+  if (p.propRadio) p.propRadio.visible = tool === 'radio';
+}
+
+export function setChibiInjuries(charRoot, listOrSet) {
+  charRoot.userData.injuries = new Set(listOrSet || []);
+  syncChibiVisualState(charRoot);
+}
+
+export function setChibiLsiSet(charRoot, listOrSet) {
+  charRoot.userData.lsiSet = new Set(listOrSet || []);
+  syncChibiVisualState(charRoot);
+}
+
+// Backwards-compatible single-LSI helper
+export function setChibiLsiVisual(charRoot, lsiType) {
+  const map = { tourniquet: ['tourniquet'], pelvic: ['pelvic_binder'], chest: ['chest_decomp', 'o2_mask'] };
+  setChibiLsiSet(charRoot, lsiType ? (map[lsiType] || [lsiType]) : []);
+}
+
+export function setChibiTriageTag(charRoot, color) {
+  charRoot.userData.triageTag = color || null;
+  syncChibiVisualState(charRoot);
+}
+
+export function setResponderTool(charRoot, toolName) {
+  charRoot.userData.responderTool = toolName || null;
+  syncChibiVisualState(charRoot);
+}
+
+// ============================================================================
+// 8. 17 PROCEDURAL 60 FPS ANIMATIONS (RESPONDER ACTIONS + VICTIM POSES)
+// ============================================================================
+export const CHIBI_POSES = [
+  // Responder & General Actions
+  { id: 'idle',          group: 'RESPONDER', label: '🧍 Siaga (Idle)' },
+  { id: 'walk',          group: 'RESPONDER', label: '🚶 Jalan Normal' },
+  { id: 'run',           group: 'RESPONDER', label: '🏃 Lari Darurat' },
+  { id: 'kneel',         group: 'RESPONDER', label: '🩺 Berlutut Rawat' },
+  { id: 'squat',         group: 'RESPONDER', label: '⬇️ Jongkok Periksa' },
+  { id: 'action_cpr',    group: 'RESPONDER', label: '🫀 Kompresi / Dekompresi' },
+  { id: 'action_triage', group: 'RESPONDER', label: '📋 Catat & Tag Triase' },
+  { id: 'stretcher',     group: 'RESPONDER', label: '🛟 Bawa Tandu SAR' },
+  { id: 'sar_extract',   group: 'RESPONDER', label: '🪨 SAR Angkat Puing' },
+  // Victim Trauma & Clinical Poses
+  { id: 'limp_walk',     group: 'KORBAN',    label: '🩹 Jalan Pincang' },
+  { id: 'crawl',         group: 'KORBAN',    label: '🧱 Merangkak Puing' },
+  { id: 'sit_wince',     group: 'KORBAN',    label: '😣 Duduk Meringis' },
+  { id: 'sit_headache',  group: 'KORBAN',    label: '🤕 Duduk Pegang Kepala' },
+  { id: 'sit_abdomen',   group: 'KORBAN',    label: '🤢 Duduk Guarding Perut' },
+  { id: 'lying_fetal',   group: 'KORBAN',    label: '🩸 Miring Meringkuk' },
+  { id: 'supine_critical', group: 'KORBAN',  label: '🚨 Supine Kritis (RR)' },
+  { id: 'deceased',      group: 'KORBAN',    label: '⚫ Hitam / Expectant' }
+];
+
 export function animateChibi(charRoot, mode, t, opts = {}) {
   const p = charRoot.userData.parts;
   if (!p) return;
@@ -1375,11 +1746,13 @@ export function animateChibi(charRoot, mode, t, opts = {}) {
     rig, pelvis, torsoPivot, headGroup,
     leftArm, rightArm, leftElbow, rightElbow,
     leftLeg, rightLeg, leftKnee, rightKnee,
-    heldStretcher
+    heldStretcher, liftedRubble, thighArterial
   } = p;
-  const rr = opts.rr || 20;
+  const rr = opts.rr !== undefined ? opts.rr : 20;
+  const inj = charRoot.userData.injuries;
+  const lsi = charRoot.userData.lsiSet;
 
-  // Cleanly reset all joints
+  // Reset all transforms cleanly
   rig.position.set(0, 0, 0);
   rig.rotation.set(0, 0, 0);
   pelvis.position.set(0, 0.72, 0);
@@ -1397,7 +1770,16 @@ export function animateChibi(charRoot, mode, t, opts = {}) {
   leftKnee.rotation.set(0, 0, 0);
   rightKnee.rotation.set(0, 0, 0);
   heldStretcher.visible = false;
+  liftedRubble.visible = false;
 
+  // Live arterial pulse spurt animation if leg_arterial is active & NOT yet tourniqueted!
+  if (thighArterial && thighArterial.visible && !lsi.has('tourniquet')) {
+    const pulse = 0.65 + 0.55 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 2);
+    thighArterial.userData.spurt1.scale.set(pulse, pulse * 1.25, pulse);
+    thighArterial.userData.spurt2.position.z = 0.19 + pulse * 0.07;
+  }
+
+  // ---- RESPONDER & GENERAL ACTIONS ----
   if (mode === 'idle') {
     const breath = Math.sin(t * 2.4);
     pelvis.position.y = 0.72 + breath * 0.012;
@@ -1408,22 +1790,24 @@ export function animateChibi(charRoot, mode, t, opts = {}) {
     rightArm.rotation.x = -Math.sin(t * 2.4) * 0.04;
     leftElbow.rotation.x = -0.22;
     rightElbow.rotation.x = -0.22;
-  } else if (mode === 'walk' || mode === 'stretcher') {
-    const speed = mode === 'stretcher' ? 6.5 : 8.2;
+  } else if (mode === 'walk' || mode === 'run' || mode === 'stretcher') {
+    const isRun = mode === 'run';
+    const speed = isRun ? 11.5 : (mode === 'stretcher' ? 6.5 : 8.2);
     const cyc = t * speed;
     const swing = Math.sin(cyc);
     const bounce = Math.abs(Math.cos(cyc));
+    const amp = isRun ? 0.92 : 0.62;
 
-    pelvis.position.y = 0.72 + bounce * 0.075;
-    pelvis.rotation.z = swing * 0.045;
-    torsoPivot.rotation.x = 0.10;
+    pelvis.position.y = 0.72 + bounce * (isRun ? 0.11 : 0.075);
+    pelvis.rotation.z = swing * (isRun ? 0.065 : 0.045);
+    torsoPivot.rotation.x = isRun ? 0.28 : 0.10;
+    headGroup.rotation.x = isRun ? -0.18 : 0;
     headGroup.rotation.z = -swing * 0.04;
 
-    // Articulated thigh swing + natural trailing knee flexion!
-    leftLeg.rotation.x = swing * 0.62;
-    rightLeg.rotation.x = -swing * 0.62;
-    leftKnee.rotation.x = Math.max(0, -swing) * 0.65 + 0.10;
-    rightKnee.rotation.x = Math.max(0, swing) * 0.65 + 0.10;
+    leftLeg.rotation.x = swing * amp;
+    rightLeg.rotation.x = -swing * amp;
+    leftKnee.rotation.x = Math.max(0, -swing) * (isRun ? 1.05 : 0.65) + 0.10;
+    rightKnee.rotation.x = Math.max(0, swing) * (isRun ? 1.05 : 0.65) + 0.10;
 
     if (mode === 'stretcher') {
       heldStretcher.visible = true;
@@ -1432,52 +1816,173 @@ export function animateChibi(charRoot, mode, t, opts = {}) {
       leftElbow.rotation.set(-0.62, 0, 0);
       rightElbow.rotation.set(-0.62, 0, 0);
     } else {
-      leftArm.rotation.x = -swing * 0.56;
-      rightArm.rotation.x = swing * 0.56;
-      leftElbow.rotation.x = -0.35 - Math.max(0, swing) * 0.35;
-      rightElbow.rotation.x = -0.35 - Math.max(0, -swing) * 0.35;
+      leftArm.rotation.x = -swing * (isRun ? 0.85 : 0.56);
+      rightArm.rotation.x = swing * (isRun ? 0.85 : 0.56);
+      leftElbow.rotation.x = (isRun ? -0.95 : -0.35) - Math.max(0, swing) * 0.35;
+      rightElbow.rotation.x = (isRun ? -0.95 : -0.35) - Math.max(0, -swing) * 0.35;
     }
-
     if (headGroup.userData.ponytail) {
-      headGroup.userData.ponytail.rotation.x = 0.22 + bounce * 0.28;
+      headGroup.userData.ponytail.rotation.x = (isRun ? 0.45 : 0.22) + bounce * 0.34;
     }
   } else if (mode === 'kneel') {
-    // Realistic Heroic One-Knee Kneel / Clinical Treatment (matching image_(6).jpg & content_(3).png!)
     const act = Math.sin(t * 5.0);
     pelvis.position.y = 0.42;
     torsoPivot.rotation.x = 0.28 + act * 0.05;
     headGroup.rotation.x = -0.16;
-
-    // Front left leg bent 90° foot planted; right knee bent down to ground!
     leftLeg.rotation.set(-1.35, 0.08, 0.06);
     leftKnee.rotation.set(1.42, 0, 0);
     rightLeg.rotation.set(0.32, -0.05, -0.04);
     rightKnee.rotation.set(1.45, 0, 0);
-
-    // Expressive clinical examination / triage hand motion
     leftArm.rotation.set(-0.85 + act * 0.14, 0.18, 0.12);
     leftElbow.rotation.set(-0.55 - act * 0.12, 0, 0);
     rightArm.rotation.set(-0.85 - act * 0.14, -0.18, -0.12);
     rightElbow.rotation.set(-0.55 + act * 0.12, 0, 0);
-  } else if (mode === 'seated') {
-    // Seated delayed victim with bent knees & distressed breathing (matching image_(1).jpg & content_(1).png!)
-    const breath = Math.sin(t * 2.8);
-    pelvis.position.y = 0.18;
-    torsoPivot.rotation.x = 0.14 + breath * 0.05;
-    headGroup.rotation.x = 0.14 + breath * 0.04;
-    headGroup.rotation.z = Math.sin(t * 1.4) * 0.05;
+  } else if (mode === 'squat') {
+    // Deep full medic crouch (matching image_(7).jpg!)
+    const act = Math.sin(t * 3.8);
+    pelvis.position.y = 0.34 + act * 0.015;
+    torsoPivot.rotation.x = 0.26;
+    headGroup.rotation.x = -0.15;
+    headGroup.rotation.y = Math.sin(t * 1.4) * 0.12;
+    leftLeg.rotation.set(-1.62, 0.28, 0.18);
+    leftKnee.rotation.set(1.92, 0, 0);
+    rightLeg.rotation.set(-1.62, -0.28, -0.18);
+    rightKnee.rotation.set(1.92, 0, 0);
+    leftArm.rotation.set(-0.62, 0.16, 0.14);
+    leftElbow.rotation.set(-0.58 + act * 0.12, 0, 0);
+    rightArm.rotation.set(-0.74, -0.16, -0.14);
+    rightElbow.rotation.set(-0.48 - act * 0.12, 0, 0);
+  } else if (mode === 'action_cpr') {
+    // Rhythmic 110 BPM clinical chest compressions / needle decompression thrust!
+    const push = Math.pow(Math.max(0, Math.sin(t * 10.5)), 2);
+    pelvis.position.y = 0.38 - push * 0.04;
+    torsoPivot.rotation.x = 0.56 + push * 0.18;
+    headGroup.rotation.x = -0.28;
+    leftLeg.rotation.set(-1.42, 0.12, 0.08);
+    leftKnee.rotation.set(1.52, 0, 0);
+    rightLeg.rotation.set(0.38, -0.08, -0.06);
+    rightKnee.rotation.set(1.52, 0, 0);
+    leftArm.rotation.set(-1.05 - push * 0.12, 0.24, -0.16);
+    rightArm.rotation.set(-1.05 - push * 0.12, -0.24, 0.16);
+    leftElbow.rotation.set(-0.18, 0, 0);
+    rightElbow.rotation.set(-0.18, 0, 0);
+  } else if (mode === 'action_triage') {
+    // Standing clinical assessment with clipboard & writing/tagging motion (image_(13).jpg!)
+    const write = Math.sin(t * 6.0);
+    pelvis.position.y = 0.72 + Math.sin(t * 2.2) * 0.01;
+    headGroup.rotation.x = 0.16;
+    headGroup.rotation.y = -0.12 + Math.sin(t * 1.1) * 0.08;
+    leftArm.rotation.set(-0.75, 0.22, 0.05);
+    leftElbow.rotation.set(-0.75, 0, 0);
+    rightArm.rotation.set(-0.82, -0.26, -0.08);
+    rightElbow.rotation.set(-0.85 + write * 0.14, 0, 0);
+  } else if (mode === 'sar_extract') {
+    // Heavy lifting earthquake concrete slab off trapped victim!
+    const heave = Math.sin(t * 3.2);
+    liftedRubble.visible = true;
+    liftedRubble.position.y = 0.42 + heave * 0.08;
+    pelvis.position.y = 0.60 + heave * 0.06;
+    torsoPivot.rotation.x = 0.12 - heave * 0.08;
+    leftLeg.rotation.set(-0.55 + heave * 0.18, 0.16, 0.10);
+    leftKnee.rotation.set(0.85 - heave * 0.22, 0, 0);
+    rightLeg.rotation.set(-0.55 + heave * 0.18, -0.16, -0.10);
+    rightKnee.rotation.set(0.85 - heave * 0.22, 0, 0);
+    leftArm.rotation.set(-1.35 - heave * 0.15, 0.14, 0.05);
+    rightArm.rotation.set(-1.35 - heave * 0.15, -0.14, -0.05);
+    leftElbow.rotation.set(-0.55, 0, 0);
+    rightElbow.rotation.set(-0.55, 0, 0);
 
+  // ---- VICTIM TRAUMA & CLINICAL POSES ----
+  } else if (mode === 'limp_walk') {
+    // Asymmetric limping gait clutching injured arm/abdomen!
+    const cyc = t * 5.2;
+    const step = Math.sin(cyc);
+    const hitch = Math.max(0, Math.sin(cyc));
+    pelvis.position.y = 0.66 - hitch * 0.08;
+    pelvis.rotation.z = -0.10 - hitch * 0.08;
+    torsoPivot.rotation.x = 0.24;
+    torsoPivot.rotation.z = 0.08;
+    headGroup.rotation.x = 0.16;
+    leftLeg.rotation.x = step * 0.58;
+    leftKnee.rotation.x = Math.max(0, -step) * 0.55 + 0.15;
+    rightLeg.rotation.x = -step * 0.28 + 0.12;
+    rightKnee.rotation.x = 0.35;
+    leftArm.rotation.set(-0.35, 0.12, 0.20);
+    leftElbow.rotation.set(-0.45, 0, 0);
+    // Clutching chest/belly/injured right arm
+    rightArm.rotation.set(-0.58, -0.35, -0.12);
+    rightElbow.rotation.set(-1.05, 0, 0);
+  } else if (mode === 'crawl') {
+    // Hands-and-knees slow crawling out of rubble (matching content_(3).png bottom row!)
+    const cyc = t * 4.4;
+    const reach = Math.sin(cyc);
+    rig.position.set(0, 0.02, 0);
+    pelvis.position.set(0, 0.36, -0.12);
+    torsoPivot.rotation.x = 1.28;
+    headGroup.rotation.x = -0.92 + Math.sin(t * 2.2) * 0.06;
+    leftArm.rotation.set(-1.25 + reach * 0.35, 0, 0.10);
+    leftElbow.rotation.set(-0.18, 0, 0);
+    rightArm.rotation.set(-1.25 - reach * 0.35, 0, -0.10);
+    rightElbow.rotation.set(-0.18, 0, 0);
+    leftLeg.rotation.set(-0.45 - reach * 0.28, 0, 0.08);
+    leftKnee.rotation.set(1.55, 0, 0);
+    rightLeg.rotation.set(-0.45 + reach * 0.28, 0, -0.08);
+    rightKnee.rotation.set(1.55, 0, 0);
+  } else if (mode === 'seated' || mode === 'sit_wince' || mode === 'sit_headache' || mode === 'sit_abdomen') {
+    const breath = Math.sin(t * 3.0);
+    pelvis.position.y = 0.18;
     leftLeg.rotation.set(-1.42, 0.16, 0.08);
     leftKnee.rotation.set(0.28, 0, 0);
     rightLeg.rotation.set(-1.36, -0.16, -0.08);
     rightKnee.rotation.set(0.45, 0, 0);
 
-    leftArm.rotation.set(-0.22, 0, 0.24);
-    leftElbow.rotation.set(-0.35, 0, 0);
-    rightArm.rotation.set(-0.68 + breath * 0.05, -0.25, -0.10);
-    rightElbow.rotation.set(-0.65, 0, 0);
+    if (mode === 'sit_headache') {
+      // Clutching bandaged head with right hand (matching content_(1).png!)
+      torsoPivot.rotation.x = 0.22 + breath * 0.04;
+      headGroup.rotation.set(0.24, 0.08, -0.16 + Math.sin(t * 1.8) * 0.05);
+      leftArm.rotation.set(-0.15, 0, 0.28);
+      leftElbow.rotation.set(-0.22, 0, 0);
+      rightArm.rotation.set(-1.48, -0.25, -0.12);
+      rightElbow.rotation.set(-1.38 + breath * 0.06, 0, 0);
+    } else if (mode === 'sit_abdomen') {
+      // Hunched forward guarding abdomen tightly with both arms (matching image.jpg row 2!)
+      torsoPivot.rotation.x = 0.42 + breath * 0.07;
+      headGroup.rotation.set(0.22, 0, Math.sin(t * 2.2) * 0.05);
+      leftLeg.rotation.set(-1.68, 0.12, 0.05);
+      leftKnee.rotation.set(1.25, 0, 0);
+      rightLeg.rotation.set(-1.68, -0.12, -0.05);
+      rightKnee.rotation.set(1.25, 0, 0);
+      leftArm.rotation.set(-0.78, 0.45, 0.05);
+      leftElbow.rotation.set(-1.05, 0, 0);
+      rightArm.rotation.set(-0.82, -0.45, -0.05);
+      rightElbow.rotation.set(-1.05, 0, 0);
+    } else {
+      torsoPivot.rotation.x = 0.14 + breath * 0.05;
+      headGroup.rotation.x = 0.14 + breath * 0.04;
+      headGroup.rotation.z = Math.sin(t * 1.4) * 0.05;
+      leftArm.rotation.set(-0.22, 0, 0.24);
+      leftElbow.rotation.set(-0.35, 0, 0);
+      rightArm.rotation.set(-0.68 + breath * 0.05, -0.25, -0.10);
+      rightElbow.rotation.set(-0.65, 0, 0);
+    }
+  } else if (mode === 'lying_fetal') {
+    // Curled on side cleanly centered over base ring & blood puddle!
+    const rate = rr > 30 ? 7.0 : (rr === 0 ? 0 : 3.2);
+    const heave = rate > 0 ? Math.sin(t * rate) : 0;
+    rig.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 0.16);
+    rig.position.set(0.68, 0.24, 0.08);
+    torsoPivot.rotation.x = 0.35;
+    torsoPivot.scale.set(1 + heave * 0.04, 1, 1 + heave * 0.08);
+    headGroup.rotation.set(0.22, -0.28, 0.18);
+    leftLeg.rotation.set(-1.15, 0.08, 0.05);
+    leftKnee.rotation.set(1.28, 0, 0);
+    rightLeg.rotation.set(-0.92, -0.08, -0.05);
+    rightKnee.rotation.set(1.12, 0, 0);
+    leftArm.rotation.set(-0.95, 0.25, 0.12);
+    leftElbow.rotation.set(-0.85, 0, 0);
+    rightArm.rotation.set(-0.78, -0.35, -0.10);
+    rightElbow.rotation.set(-0.98, 0, 0);
   } else if (mode === 'supine_critical') {
-    // Supine critical trauma on ground/velbed with live RR-synced chest heave!
     const rate = rr > 30 ? 7.5 : (rr === 0 ? 0 : 3.2);
     const heave = rate > 0 ? Math.sin(t * rate) : 0;
     rig.rotation.x = -Math.PI / 2;
@@ -1490,9 +1995,11 @@ export function animateChibi(charRoot, mode, t, opts = {}) {
     rightArm.rotation.set(-0.78 + heave * 0.08, -0.30, -0.16);
     rightElbow.rotation.set(-0.68, 0, 0);
 
-    leftLeg.rotation.set(0.08, 0, 0.08);
+    // Clinical external leg rotation cue when pelvic fracture is present (unbindered)!
+    const pelvicRot = (inj.has('pelvis_trauma') && !lsi.has('pelvic_binder')) ? 0.32 : 0.08;
+    leftLeg.rotation.set(0.08, -pelvicRot * 0.6, pelvicRot);
     leftKnee.rotation.set(0.18, 0, 0);
-    rightLeg.rotation.set(0.12, 0, -0.08);
+    rightLeg.rotation.set(0.12, pelvicRot * 0.6, -pelvicRot);
     rightKnee.rotation.set(0.24, 0, 0);
   } else if (mode === 'deceased') {
     rig.rotation.x = -Math.PI / 2;
@@ -1503,19 +2010,27 @@ export function animateChibi(charRoot, mode, t, opts = {}) {
     leftLeg.rotation.set(0, 0, 0.12);
     rightLeg.rotation.set(0, 0, -0.12);
   }
-}
 
-export function setChibiLsiVisual(charRoot, lsiType) {
-  const p = charRoot.userData.parts;
-  if (!p) return;
-  p.lsiGroup.visible = !!lsiType;
-  p.tqMesh.visible = lsiType === 'tourniquet';
-  p.binderMesh.visible = lsiType === 'pelvic';
-  p.chestMesh.visible = lsiType === 'chest';
+  // Auto-hide handheld single-hand responder props during two-handed actions to prevent clipping!
+  const twoHanded = (mode === 'stretcher' || mode === 'sar_extract' || mode === 'action_cpr' || mode === 'crawl');
+  const tool = charRoot.userData.responderTool;
+  if (p.propClipboard) p.propClipboard.visible = !twoHanded && tool === 'clipboard';
+  if (p.propMedbag) p.propMedbag.visible = !twoHanded && tool === 'medbag';
+  if (p.propRadio) p.propRadio.visible = !twoHanded && tool === 'radio';
+
+  // Override right arm into cradled chest-sling angle whenever arm_sling LSI is active!
+  if (lsi.has('arm_sling') && mode !== 'deceased' && mode !== 'crawl') {
+    rightArm.rotation.set(-0.42, -0.32, -0.05);
+    rightElbow.rotation.set(-1.32, 0.25, 0);
+  }
+  // Visual angulation deformity on open shin fracture (before leg_splint is applied!)
+  if (inj.has('leg_fracture') && !lsi.has('leg_splint') && mode !== 'run') {
+    rightKnee.rotation.z = -0.24;
+  }
 }
 
 // ============================================================================
-// 7. HIGH-DETAIL CHIBI 3D EMT PROPS (AMBULANCE, POS TRIAGE TENT, VELBED)
+// 9. HIGH-DETAIL CHIBI 3D EMT PROPS (AMBULANCE, POS TRIAGE TENT, VELBED)
 // ============================================================================
 export function createVelbedProp(compact = false) {
   const g = new THREE.Group();
@@ -1561,7 +2076,6 @@ export function createChibiAmbulance() {
   const tire = mat('#111827', 0.88, 0.05);
   const rim = mat('#cbd5e1', 0.28, 0.82);
 
-  // Main rear medical box with bevel-stepped roof cap
   const box = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.14, 2.25), white);
   box.position.set(0, 0.86, -0.25);
   box.castShadow = true;
@@ -1572,7 +2086,6 @@ export function createChibiAmbulance() {
   roofCap.position.set(0, 1.46, -0.25);
   g.add(roofCap);
 
-  // Rounded front cab + bumper + grille
   const cab = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.88, 0.98), white);
   cab.position.set(0, 0.73, 1.28);
   cab.castShadow = true;
@@ -1586,12 +2099,10 @@ export function createChibiAmbulance() {
   grille.position.set(0, 0.56, 1.76);
   g.add(grille);
 
-  // Tactical blue + red emergency side stripes
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.17, 2.27), blue);
   stripe.position.set(0, 0.56, -0.25);
   g.add(stripe);
 
-  // Windshield + side mirrors
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.44, 0.10), glass);
   windshield.position.set(0, 1.05, 1.30);
   windshield.rotation.x = -0.24;
@@ -1603,7 +2114,6 @@ export function createChibiAmbulance() {
     g.add(mirror);
   });
 
-  // Crisp 3D Red Cross on both sides
   [-0.82, 0.82].forEach(sx => {
     const cv = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.48, 0.14), red);
     cv.position.set(sx, 0.98, -0.32);
@@ -1612,7 +2122,6 @@ export function createChibiAmbulance() {
     g.add(cv, ch);
   });
 
-  // Glowing Headlights
   const headLightMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fde047', emissiveIntensity: 2.2 });
   [-0.52, 0.52].forEach(sx => {
     const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), headLightMat);
@@ -1620,7 +2129,6 @@ export function createChibiAmbulance() {
     g.add(hl);
   });
 
-  // Roof Emergency Lightbar
   const barBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.08, 0.24), darkTrim);
   barBase.position.set(0, 1.54, 0.56);
   g.add(barBase);
@@ -1637,7 +2145,6 @@ export function createChibiAmbulance() {
   blueLamp.position.set(0.25, 1.60, 0.56);
   g.add(redLamp, blueLamp);
 
-  // 4 Chunky Wheels with hubs
   [[-0.78, 0.98], [0.78, 0.98], [-0.78, -0.82], [0.78, -0.82]].forEach(([wx, wz]) => {
     const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.22, 18), tire);
     w.rotation.z = Math.PI / 2;
@@ -1665,14 +2172,12 @@ export function createEmtTent() {
     color: '#fef3c7', emissive: '#f59e0b', emissiveIntensity: 0.65, roughness: 0.9
   });
 
-  // Base canvas walls
   const walls = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.18, 2.3), canvasMat);
   walls.position.y = 0.59;
   walls.castShadow = true;
   walls.receiveShadow = true;
   g.add(walls);
 
-  // Open entrance recess with warm interior lighting & rolled side flaps
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.92, 0.12), warmGlow);
   door.position.set(0, 0.47, 1.11);
   g.add(door);
@@ -1683,7 +2188,6 @@ export function createEmtTent() {
     g.add(flap);
   });
 
-  // Symmetric A-Frame Gable Roof via ExtrudeGeometry
   const gable = new THREE.Shape();
   gable.moveTo(-1.50, 0);
   gable.lineTo(1.50, 0);
@@ -1698,7 +2202,6 @@ export function createEmtTent() {
   roof.receiveShadow = true;
   g.add(roof);
 
-  // Corner metal frame poles & blue base/eave trim
   const trim = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.16, 2.36), trimMat);
   trim.position.y = 0.08;
   const eave = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 2.50), trimMat);
@@ -1711,7 +2214,6 @@ export function createEmtTent() {
     g.add(pole);
   });
 
-  // Crisp "POS TRIAGE" banner plate + 3D Red Cross on front gable (like image_(13).jpg!)
   const signMat = new THREE.MeshStandardMaterial({
     map: createPlateTexture('POS TRIAGE', '#ffffff', '#1e293b', '#1d4ed8'),
     roughness: 0.5
@@ -1726,7 +2228,6 @@ export function createEmtTent() {
   ch.position.set(-0.58, 1.45, 1.26);
   g.add(cv, ch);
 
-  // Side medical supply crate prop
   const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.44), mat('#2563eb', 0.55));
   crate.position.set(-1.72, 0.21, 0.65);
   crate.castShadow = true;
@@ -1738,120 +2239,149 @@ export function createEmtTent() {
 }
 
 // ============================================================================
-// 8. FULL ROSTER CATALOG (FAITHFUL TO CONCEPT ART + HD 16-BIT CAST!)
+// 10. EXPANDED DIVERSE ROSTER CATALOG (18 MODELS COVERING ALL ANATOMICAL INJURIES!)
 // ============================================================================
 export const CHIBI_CATALOG = [
-  // ---- RESPONDERS ----
+  // ---- RESPONDERS (4) ----
   {
-    id: 'nakes_male', category: 'RESPONDER', label: 'Nakes Pria', sub: 'Rompi Medis Biru · Stetoskop · ID',
-    defaultPose: 'idle', role: 'nakes',
+    id: 'nakes_male', category: 'RESPONDER', label: 'Nakes Pria (Triage)', sub: 'Rompi Medis · Clipboard · Stetoskop',
+    defaultPose: 'action_triage', role: 'nakes', defaultTool: 'clipboard',
     skin: '#f0be96', shirt: '#1d4ed8', innerShirt: '#f8fafc', sleeveColor: '#f8fafc',
     pants: '#1e3a5f', shoes: '#1e293b', shoeSole: '#0f172a',
     hairStyle: 'short_spiky', hairColor: '#231b18', expression: 'focused',
     medicalVest: true, stethoscope: true, idBadge: true, latexGloves: true
   },
   {
-    id: 'nakes_female', category: 'RESPONDER', label: 'Nakes Wanita (Ponytail)', sub: 'Rompi Medis · Ponytail Beranimasi',
-    defaultPose: 'walk', role: 'nakes',
+    id: 'nakes_female', category: 'RESPONDER', label: 'Nakes Wanita (Ponytail)', sub: 'Rompi Medis · Tas Medis · Lari Cepat',
+    defaultPose: 'run', role: 'nakes', defaultTool: 'medbag',
     skin: '#f2c4a0', shirt: '#2563eb', innerShirt: '#f8fafc', sleeveColor: '#f8fafc',
     pants: '#1e3a5f', shoes: '#1e293b', shoeSole: '#0f172a',
     hairStyle: 'ponytail', hairColor: '#3f271e', expression: 'calm', eyelashes: true,
     medicalVest: true, stethoscope: true, idBadge: true, latexGloves: true
   },
   {
-    id: 'nakes_hijab', category: 'RESPONDER', label: 'Nakes Wanita (Hijab)', sub: 'Hijab Lipat Putih · Rompi Biru · Celana Putih',
-    defaultPose: 'kneel', role: 'nakes',
+    id: 'nakes_hijab', category: 'RESPONDER', label: 'Nakes Wanita (Hijab)', sub: 'Hijab Lipat Putih · Rompi Biru · Jongkok Rawat',
+    defaultPose: 'squat', role: 'nakes',
     skin: '#eab68e', shirt: '#2563eb', innerShirt: '#ffffff', sleeveColor: '#f8fafc',
     pants: '#f1f5f9', shoes: '#f8fafc', shoeSole: '#1e293b',
     hairStyle: 'hijab', hairColor: '#f8fafc', expression: 'calm', eyelashes: true,
     medicalVest: true, stethoscope: true, idBadge: true
   },
   {
-    id: 'sar_orange', category: 'RESPONDER', label: 'Tim SAR (Basarnas)', sub: 'Jumpsuit Oranye · Helm SAR + Goggles · Tandu',
-    defaultPose: 'stretcher', role: 'sar',
+    id: 'sar_orange', category: 'RESPONDER', label: 'Tim SAR (Basarnas)', sub: 'Helm SAR + Goggles · Radio · Tandu / Puing',
+    defaultPose: 'stretcher', role: 'sar', defaultTool: 'radio',
     skin: '#e7b38a', shirt: '#ea580c', sleeveColor: '#ea580c',
     pants: '#c2410c', shoes: '#1e293b', shoeSole: '#090d16',
     hairStyle: 'sar_helmet', hairColor: '#f97316', expression: 'focused',
     sarGear: true
   },
 
-  // ---- GREEN WALKING WOUNDED ----
+  // ---- GREEN WALKING WOUNDED & KIDS (4) ----
   {
-    id: 'vic_green_budi', category: 'HIJAU (MINOR)', label: 'Tn. Budi (Jaket Hijau)', sub: 'Walking Wounded · Jaket Terbuka · Perban',
-    defaultPose: 'walk', role: 'victim',
-    skin: '#f0be96', shirt: '#3f7d20', innerShirt: '#cbd5e1',
-    pants: '#283548', shoes: '#475569', shoeSole: '#e2e8f0',
-    hairStyle: 'short_spiky', hairColor: '#3a2418', expression: 'worried',
-    openJacket: true, hoodie: true, armBandage: true, bruise: true
+    id: 'vic_green_budi', category: 'HIJAU (MINOR)', label: 'Tn. Budi (Arm Sling)', sub: 'Pakaian Robek · Arm Sling · Jalan Pincang',
+    defaultPose: 'limp_walk', role: 'victim', defaultInjuries: ['arm_fracture'], defaultLsiSet: ['arm_sling'], defaultTag: 'green',
+    skin: '#f0be96', shirt: '#64748b', innerShirt: '#cbd5e1',
+    pants: '#3f4a3c', shoes: '#475569', shoeSole: '#1e293b',
+    hairStyle: 'short_spiky', hairColor: '#231c18', expression: 'worried',
+    torn: true, soot: true, bruise: true
   },
   {
     id: 'vic_green_sari', category: 'HIJAU (MINOR)', label: 'Ny. Sari (Hijab Kuning)', sub: 'Walking Wounded · Tunik Plum · Perban Lengan',
-    defaultPose: 'walk', role: 'victim',
+    defaultPose: 'walk', role: 'victim', defaultInjuries: ['arm_fracture'], defaultTag: 'green',
     skin: '#ebb790', shirt: '#7e3a62', pants: '#27272a', shoes: '#475569', shoeSole: '#1e293b',
     hairStyle: 'hijab', hairColor: '#eab308', expression: 'worried', eyelashes: true,
     modestTunic: true, armBandage: true
   },
   {
-    id: 'vic_green_rafa', category: 'ANAK (JumpSTART)', label: 'An. Rafa (8 th)', sub: 'Skala Chibi Anak (0.74x) · Walking',
-    defaultPose: 'walk', role: 'victim', scale: 0.74,
-    skin: '#f4c8a4', shirt: '#eab308', pants: '#1d4ed8', shoes: '#38bdf8', shoeSole: '#f8fafc',
-    hairStyle: 'child_messy', hairColor: '#3b2418', expression: 'worried',
-    armBandage: true, tears: true
+    id: 'vic_green_kevin', category: 'HIJAU (MINOR)', label: 'Sdr. Kevin (Kacamata)', sub: 'Kacamata 3D · Jaket Ungu · Perban Kepala',
+    defaultPose: 'walk', role: 'victim', defaultInjuries: ['head_bleed'], defaultTag: 'green',
+    skin: '#f3c6a2', shirt: '#7c3aed', innerShirt: '#f1f5f9',
+    pants: '#1e293b', shoes: '#334155', shoeSole: '#f8fafc',
+    hairStyle: 'short_spiky', hairColor: '#18181b', glasses: true, expression: 'worried',
+    openJacket: true, bruise: true
+  },
+  {
+    id: 'vic_green_rafa', category: 'ANAK (JumpSTART)', label: 'An. Rafa (8 th · Topi)', sub: 'Chibi Anak (0.74x) · Topi Hijau · Menangis',
+    defaultPose: 'limp_walk', role: 'victim', scale: 0.74, defaultInjuries: ['arm_fracture'], defaultTag: 'green',
+    skin: '#f4c8a4', shirt: '#d97706', innerShirt: '#fef3c7', pants: '#1d4ed8', shoes: '#38bdf8', shoeSole: '#f8fafc',
+    hairStyle: 'cap', hairColor: '#3b2418', capColor: '#16a34a', expression: 'worried',
+    openJacket: true, armBandage: true, tears: true
   },
 
-  // ---- YELLOW DELAYED ----
+  // ---- YELLOW DELAYED — ANATOMICAL TRAUMA SHOWCASE (4) ----
   {
-    id: 'vic_yellow_hendra', category: 'KUNING (DELAYED)', label: 'Tn. Hendra (Fraktur)', sub: 'Duduk Meringis · Perban Kepala · Gips Kaki',
-    defaultPose: 'seated', role: 'victim',
+    id: 'vic_yellow_hendra', category: 'KUNING (DELAYED)', label: 'Tn. Hendra (Fraktur Kaki)', sub: 'Fraktur Terbuka Tungkai · Perban Kepala',
+    defaultPose: 'sit_headache', role: 'victim', defaultInjuries: ['head_bleed', 'leg_fracture'], defaultTag: 'yellow',
     skin: '#eab68d', shirt: '#475569', pants: '#334155', shoes: '#3f2e21', shoeSole: '#1c1917',
     hairStyle: 'short_spiky', hairColor: '#231c18', expression: 'pain',
-    headBandage: true, legSplint: true, soot: true, bruise: true
+    headBandage: true, soot: true, bruise: true
   },
   {
-    id: 'vic_yellow_dodi', category: 'KUNING (DELAYED)', label: 'Tn. Dodi (Lansia)', sub: 'Jenggot Perak · Bidai Kaki · Re-Triase',
-    defaultPose: 'seated', role: 'victim',
+    id: 'vic_yellow_maya', category: 'KUNING (DELAYED)', label: 'Nn. Maya (Trauma Abdomen)', sub: 'Rambut Bob · Guarding Perut · Jejas Abdomen',
+    defaultPose: 'sit_abdomen', role: 'victim', defaultInjuries: ['abdomen_trauma'], defaultTag: 'yellow',
+    skin: '#f1c29e', shirt: '#16a34a', pants: '#4c1d95', shoes: '#57534e', shoeSole: '#1c1917',
+    hairStyle: 'bob', hairColor: '#451a03', expression: 'pain', eyelashes: true,
+    soot: true, bruise: true
+  },
+  {
+    id: 'vic_yellow_roni', category: 'KUNING (DELAYED)', label: 'Sdr. Roni (Hoodie Merah)', sub: 'Hoodie Tertutup · Merangkak dari Puing',
+    defaultPose: 'crawl', role: 'victim', defaultInjuries: ['burn_soot', 'arm_fracture'], defaultTag: 'yellow',
+    skin: '#c68b59', shirt: '#b91c1c', pants: '#27272a', shoes: '#3f2e21', shoeSole: '#0f172a',
+    hairStyle: 'hood_up', hairColor: '#b91c1c', expression: 'pain',
+    hoodie: true, soot: true, torn: true
+  },
+  {
+    id: 'vic_yellow_dodi', category: 'KUNING (DELAYED)', label: 'Tn. Dodi (Lansia · C-Spine)', sub: 'Jenggot Perak · C-Collar · Gips Kaki',
+    defaultPose: 'sit_wince', role: 'victim', defaultInjuries: ['c_spine'], defaultLsiSet: ['c_collar', 'leg_splint'], defaultTag: 'yellow',
     skin: '#e5b28b', shirt: '#2563eb', innerShirt: '#f1f5f9',
     pants: '#475569', shoes: '#3f2e21', shoeSole: '#1c1917',
     hairStyle: 'elder', hairColor: '#cbd5e1', expression: 'pain',
     openJacket: true, beard: true, legSplint: true, soot: true
   },
 
-  // ---- RED IMMEDIATE ----
+  // ---- RED IMMEDIATE — LIFE-THREATENING TRAUMA & LSI (5) ----
   {
-    id: 'vic_red_wahyu', category: 'MERAH (IMMEDIATE)', label: 'Tn. Wahyu (Hemoragi)', sub: 'Supine Kritis · Perdarahan Arteri (TQ)',
-    defaultPose: 'supine_critical', role: 'victim', defaultLsi: 'tourniquet',
+    id: 'vic_red_wahyu', category: 'MERAH (IMMEDIATE)', label: 'Tn. Wahyu (Arteri Femoral)', sub: 'Perdarahan Arteri Aktif · Butuh Tourniquet!',
+    defaultPose: 'supine_critical', role: 'victim', defaultInjuries: ['head_bleed', 'leg_arterial'], defaultTag: 'red',
     skin: '#e9b794', shirt: '#3f6212', pants: '#1e3a5f', shoes: '#3f2e21', shoeSole: '#1c1917',
     hairStyle: 'short_spiky', hairColor: '#1f1d24', expression: 'gasping',
-    headBandage: true, bloodStain: true, soot: true, bruise: true
+    headBandage: true, bloodStain: true, soot: true, bruise: true, torn: true
   },
   {
-    id: 'vic_red_lina', category: 'MERAH (IMMEDIATE)', label: 'Ny. Lina (Pneumothorax)', sub: 'Takipnea RR 38 · Dekompresi Dada',
-    defaultPose: 'supine_critical', role: 'victim', defaultLsi: 'chest',
+    id: 'vic_red_lina', category: 'MERAH (IMMEDIATE)', label: 'Ny. Lina (Tension PTX)', sub: 'Open Chest Wound · Takipnea RR 38 · Dekompresi',
+    defaultPose: 'supine_critical', role: 'victim', defaultInjuries: ['chest_trauma', 'head_bleed'], defaultLsiSet: ['chest_decomp', 'o2_mask'], defaultTag: 'red',
     skin: '#efd0b6', shirt: '#6d28d9', pants: '#334155', shoes: '#3f2e21', shoeSole: '#1c1917',
     hairStyle: 'ponytail', hairColor: '#3b2418', expression: 'gasping', eyelashes: true,
     headBandage: true, soot: true, bruise: true
   },
   {
-    id: 'vic_red_nisa', category: 'ANAK (JumpSTART)', label: 'An. Nisa (6 th · Apnea)', sub: 'Pediatric Chibi (0.70x) · 5 Napas Buatan',
-    defaultPose: 'supine_critical', role: 'victim', scale: 0.70, defaultLsi: 'chest',
-    skin: '#f2c7a4', shirt: '#facc15', pants: '#2563eb', shoes: '#e2e8f0', shoeSole: '#475569',
-    hairStyle: 'child_messy', hairColor: '#382218', expression: 'unconscious', eyelashes: true,
-    soot: true
+    id: 'vic_red_bima', category: 'MERAH (IMMEDIATE)', label: 'Tn. Bima (Tertimpa Puing!)', sub: 'Rambut Keriting · Crush Beton · Ekstraksi SAR',
+    defaultPose: 'supine_critical', role: 'victim', defaultInjuries: ['trapped_rubble', 'pelvis_trauma', 'burn_soot'], defaultTag: 'red',
+    skin: '#9c6644', shirt: '#047857', pants: '#78716c', shoes: '#1c1917', shoeSole: '#090d16',
+    hairStyle: 'afro_curly', hairColor: '#18181b', expression: 'pain',
+    soot: true, torn: true, bruise: true
   },
   {
-    id: 'vic_red_aisyah', category: 'MERAH (IMMEDIATE)', label: 'Ny. Aisyah (Crush Pelvis)', sub: 'Hijab Kuning · Pelvic Binder',
-    defaultPose: 'supine_critical', role: 'victim', defaultLsi: 'pelvic',
+    id: 'vic_red_aisyah', category: 'MERAH (IMMEDIATE)', label: 'Ny. Aisyah (Crush Pelvis)', sub: 'Hijab Kuning · Miring Meringkuk · Pelvic Binder',
+    defaultPose: 'lying_fetal', role: 'victim', defaultInjuries: ['pelvis_trauma', 'abdomen_trauma'], defaultLsiSet: ['pelvic_binder', 'iv_fluid'], defaultTag: 'red',
     skin: '#e8b691', shirt: '#1e293b', pants: '#0f172a', shoes: '#1e293b', shoeSole: '#090d16',
     hairStyle: 'hijab', hairColor: '#eab308', expression: 'gasping', eyelashes: true,
     modestTunic: true, bloodStain: true, armBandage: true, soot: true
   },
-
-  // ---- BLACK EXPECTANT ----
   {
-    id: 'vic_black_karto', category: 'HITAM (EXPECTANT)', label: 'Tn. Karto (Expectant)', sub: 'Pucat Tidak Bergerak · Apnea',
-    defaultPose: 'deceased', role: 'victim',
+    id: 'vic_red_nisa', category: 'ANAK (JumpSTART)', label: 'An. Nisa (6 th · Apnea)', sub: 'Pediatric Chibi (0.70x) · 5 Napas Buatan · O2',
+    defaultPose: 'supine_critical', role: 'victim', scale: 0.70, defaultInjuries: ['head_bleed'], defaultLsiSet: ['o2_mask'], defaultTag: 'red',
+    skin: '#f2c7a4', shirt: '#facc15', pants: '#2563eb', shoes: '#e2e8f0', shoeSole: '#475569',
+    hairStyle: 'child_messy', hairColor: '#382218', expression: 'unconscious', eyelashes: true,
+    soot: true
+  },
+
+  // ---- BLACK EXPECTANT (1) ----
+  {
+    id: 'vic_black_karto', category: 'HITAM (EXPECTANT)', label: 'Tn. Karto (Expectant)', sub: 'Pucat Tidak Bergerak · Apnea · Tag Hitam',
+    defaultPose: 'deceased', role: 'victim', defaultTag: 'black',
     skin: '#9ca3af', shirt: '#4b5563', pants: '#1f2937', shoes: '#111827', shoeSole: '#030712',
     hairStyle: 'elder', hairColor: '#9ca3af', expression: 'deceased',
-    beard: false, soot: true
+    beard: false, soot: true, torn: true
   }
 ];
