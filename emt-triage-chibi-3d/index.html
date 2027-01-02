@@ -75,29 +75,29 @@
   /* FLOATING TOP HUD BAR */
   #top-hud {
     position: fixed; top: 10px; left: 12px; right: 12px; z-index: 20;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
     background: var(--glass); border: 1px solid var(--border);
     backdrop-filter: blur(10px); border-radius: 12px;
-    padding: 7px 12px;
+    padding: 6px 10px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   }
-  .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .title-tag { font-weight: 800; font-size: 13px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 7px; }
+  .hud-group { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .title-tag { font-weight: 800; font-size: 12.5px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .mode-pill {
-    font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
     background: #0284c7; color: #fff; text-transform: uppercase;
   }
   .mode-pill.exam { background: #dc2626; }
   .stat-chip {
-    font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 7px;
+    font-size: 11px; font-weight: 700; padding: 3.5px 7px; border-radius: 7px;
     background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
-    display: flex; align-items: center; gap: 5px;
+    display: flex; align-items: center; gap: 4px; white-space: nowrap;
   }
   .btn {
     border: 1px solid rgba(148, 163, 184, 0.3);
     background: rgba(30, 41, 59, 0.88);
-    color: #e2e8f0; font-size: 11.5px; font-weight: 700;
-    padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    color: #e2e8f0; font-size: 11px; font-weight: 700;
+    padding: 4.5px 8px; border-radius: 7px; cursor: pointer;
     transition: all 0.14s ease; white-space: nowrap;
   }
   .btn:hover { border-color: var(--accent); color: #fff; background: rgba(14, 116, 144, 0.45); }
@@ -317,6 +317,53 @@
     padding: 6px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); text-align: left;
   }
   .aar-table th { color: #7dd3fc; font-size: 10.5px; text-transform: uppercase; }
+
+  /* COMPACT AUTO-FADING KEYBIND & CAMERA GUIDE (NON-INTRUSIVE TOP-LEFT) */
+  #controls-guide {
+    position: fixed; top: 64px; left: 12px; z-index: 22;
+    width: 278px; max-width: calc(100vw - 24px);
+    background: rgba(9, 15, 28, 0.86);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    backdrop-filter: blur(10px);
+    border-radius: 11px;
+    padding: 9px 11px 11px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    opacity: 0; transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity 0.55s ease, transform 0.35s ease;
+    overflow: hidden;
+  }
+  #controls-guide.visible {
+    opacity: 1; transform: translateY(0); pointer-events: auto;
+  }
+  .cg-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; padding-bottom: 5px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .cg-head strong { font-size: 11px; color: #7dd3fc; letter-spacing: 0.5px; text-transform: uppercase; }
+  .cg-close {
+    background: transparent; border: none; color: #94a3b8; cursor: pointer;
+    font-size: 12px; font-weight: 800; padding: 0 4px;
+  }
+  .cg-close:hover { color: #fff; }
+  .cg-sec { font-size: 9.5px; font-weight: 800; color: #60a5fa; text-transform: uppercase; margin: 5px 0 3px; letter-spacing: 0.5px; }
+  .cg-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 10.5px; color: #cbd5e1; margin: 2.5px 0;
+  }
+  .cg-keys { display: flex; gap: 3px; flex-shrink: 0; }
+  kbd {
+    display: inline-block; padding: 1px 5px; font-size: 9.5px; font-weight: 800;
+    color: #f8fafc; background: rgba(30, 41, 59, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.45); border-bottom-width: 2px;
+    border-radius: 4px; font-family: inherit;
+  }
+  .cg-timer-bar {
+    position: absolute; left: 0; bottom: 0; height: 2.5px; width: 100%;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    transform-origin: left;
+  }
 </style>
 </head>
 <body>
@@ -335,14 +382,34 @@
     <div class="stat-chip" id="hud-counts">🟢 0 · 🟡 0 · 🔴 0 · ⚫ 0 · 🚑 0/12</div>
   </div>
   <div class="hud-group">
-    <button id="btn-salt" class="btn salt" title="Perintah global SALT agar korban mampu berjalan menuju Zona Hijau">📢 SALT: Panggil Korban Berjalan</button>
+    <button id="btn-salt" class="btn salt" title="Perintah global SALT agar korban mampu berjalan menuju Zona Hijau">📢 SALT: Korban Jalan</button>
     <button id="btn-speed" class="btn">▶️ 1x</button>
     <button id="btn-pause" class="btn">⏸ Pause</button>
     <button id="btn-sfx" class="btn active">🔊 SFX</button>
+    <button id="btn-controls" class="btn" title="Tampilkan panduan tombol WASD & kamera">⌨️ Kontrol</button>
     <button id="btn-reset-cam" class="btn">🎯 Reset Cam</button>
     <button id="btn-finish" class="btn finish">📊 Rapor WHO</button>
   </div>
 </header>
+
+<!-- COMPACT AUTO-FADING KEYBIND & CAMERA GUIDE -->
+<aside id="controls-guide">
+  <div class="cg-head">
+    <strong>⌨️ Kontrol WASD &amp; Kamera 3D</strong>
+    <button class="cg-close" id="cg-close" title="Tutup panduan">✕</button>
+  </div>
+  <div class="cg-sec">Gerak &amp; Aksi Unit</div>
+  <div class="cg-row"><span>Gerakkan Unit Terpilih</span><span class="cg-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+  <div class="cg-row"><span>Lari Cepat (Sprint)</span><span class="cg-keys"><kbd>Shift</kbd></span></div>
+  <div class="cg-row"><span>Pilih Nakes / Tim SAR</span><span class="cg-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></span></div>
+  <div class="cg-row"><span>Periksa / Ekstraksi Dekat</span><span class="cg-keys"><kbd>E</kbd> / Klik</span></div>
+  <div class="cg-sec">Navigasi Kamera 3D</div>
+  <div class="cg-row"><span>Putar / Geser Kamera</span><span class="cg-keys"><kbd>Drag</kbd><kbd>Klik Kanan</kbd></span></div>
+  <div class="cg-row"><span>Zoom In / Out</span><span class="cg-keys"><kbd>Scroll</kbd></span></div>
+  <div class="cg-row"><span>Putar / Pan Keyboard</span><span class="cg-keys"><kbd>Q</kbd><kbd>R</kbd> · <kbd>↑↓←→</kbd></span></div>
+  <div class="cg-row"><span>Fokus Unit / Pause</span><span class="cg-keys"><kbd>F</kbd> · <kbd>Spasi</kbd></span></div>
+  <div class="cg-timer-bar" id="cg-timer-bar"></div>
+</aside>
 
 <div id="toast"></div>
 
@@ -383,10 +450,11 @@
     <p>Gempa magnitudo 6,8 meruntuhkan gedung bertingkat di pusat kota menjelang senja. Sebagai <strong>Komandan Lapangan EMT</strong>, pimpin 3 unit Nakes dan 1 Tim SAR Basarnas secara real-time dalam diorama 3D untuk menyelamatkan <strong>12 korban (2 gelombang + gempa susulan)</strong>.</p>
     <div class="brief-grid">
       <div class="brief-box">
-        <strong>🎮 Kontrol RTS Taktis Penuh</strong>
-        • Pilih unit lewat tombol <b>[1]–[4]</b>, kartu bawah, atau klik langsung karakter 3D.<br>
-        • Klik <b>Korban</b> untuk dispatch (Tim SAR angkat puing / bawa tandu; Nakes periksa &amp; pasang LSI 3D).<br>
-        • Klik <b>Tanah/Zona</b> untuk memindahkan unit secara taktis. Drag untuk putar 3D &amp; scroll zoom!
+        <strong>🎮 Kontrol WASD + RTS + Kamera Mouse</strong>
+        • Pilih unit lewat <b>[1]–[4]</b>, lalu gerakkan langsung dengan <b>W A S D</b> (+ <b>Shift</b> lari) atau klik tanah!<br>
+        • Tekan <b>[E]</b> di dekat korban atau <b>Klik Korban</b> untuk periksa, angkat puing SAR, &amp; pasang LSI 3D.<br>
+        • Kamera 3D: <b>Drag Mouse</b> putar, <b>Klik Kanan</b> pan, <b>Scroll</b> zoom, <b>Q/R</b> &amp; <b>Panah</b>, <b>[F]</b> fokus unit.<br>
+        <span style="color:#fca5a5;font-weight:700;">⚠️ Disarankan di Desktop/Laptop dengan Mouse &amp; Keyboard.</span>
       </div>
       <div class="brief-box">
         <strong>🩺 Protokol SALT / START + JumpSTART</strong>
@@ -1331,17 +1399,80 @@
     }
   });
 
+  // ==========================================================================
+  // 11B. WASD DIRECT UNIT CONTROL, KEYBOARD CAMERA NAV & AUTO-FADE GUIDE
+  // ==========================================================================
+  const pressedKeys = new Set();
+  const guideEl = document.getElementById('controls-guide');
+  const guideBar = document.getElementById('cg-timer-bar');
+  const guideBtn = document.getElementById('btn-controls');
+  let guideHovered = false;
+  let guideCountdown = 0;
+  const GUIDE_DURATION = 15.0; // seconds before smooth auto fade-out
+
+  function showControlsGuide(duration = GUIDE_DURATION) {
+    guideCountdown = duration;
+    guideEl.classList.add('visible');
+    guideBtn.classList.add('active');
+    guideBar.style.transform = 'scaleX(1)';
+  }
+  function hideControlsGuide() {
+    guideCountdown = 0;
+    guideEl.classList.remove('visible');
+    guideBtn.classList.remove('active');
+  }
+
+  guideEl.addEventListener('mouseenter', () => { guideHovered = true; });
+  guideEl.addEventListener('mouseleave', () => { guideHovered = false; });
+  document.getElementById('cg-close').onclick = hideControlsGuide;
+  guideBtn.onclick = () => {
+    if (guideEl.classList.contains('visible')) hideControlsGuide();
+    else showControlsGuide(GUIDE_DURATION);
+  };
+
+  function interactNearestPatient(unit) {
+    if (!unit) return;
+    let best = null, bestDist = 2.6;
+    state.patients.forEach(p => {
+      if (p.evacuated) return;
+      const d = unit.mesh.position.distanceTo(p.mesh.position);
+      if (d < bestDist) { bestDist = d; best = p; }
+    });
+    if (best) {
+      onPatientClicked(best.id);
+    } else {
+      showToast('Dekati korban dengan W A S D lalu tekan [E] (atau klik langsung korbannya).', false, 2400);
+    }
+  }
+
   window.addEventListener('keydown', e => {
     if (!state.started || state.ended) return;
+    const code = e.code;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyR', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+      if (code.startsWith('Arrow')) e.preventDefault();
+      pressedKeys.add(code);
+    }
     if (['1', '2', '3', '4'].includes(e.key)) {
       const u = state.units.find(x => x.hotkey === e.key);
       if (u) selectUnit(u.id);
+    } else if (code === 'KeyE') {
+      const sel = state.units.find(u => u.id === state.selectedUnitId);
+      interactNearestPatient(sel);
+    } else if (code === 'KeyF') {
+      selectUnit(state.selectedUnitId, true);
     } else if (e.key === 'Escape') {
       closeClinicalDrawer();
     } else if (e.key === ' ') {
       e.preventDefault();
       togglePause();
     }
+  });
+
+  window.addEventListener('keyup', e => {
+    pressedKeys.delete(e.code);
+  });
+  window.addEventListener('blur', () => {
+    pressedKeys.clear();
   });
 
   // Top HUD & Camera Controls
@@ -1386,7 +1517,8 @@
     mp.textContent = mode === 'exam' ? 'UJIAN WHO' : 'LATIHAN';
     mp.classList.toggle('exam', mode === 'exam');
     sfx.dispatch();
-    showToast('🚨 Gempa M 6,8! Pilih unit [1]–[4] lalu klik korban untuk triase, ekstraksi puing SAR, atau klik 📢 SALT!', false, 5200);
+    showControlsGuide(GUIDE_DURATION);
+    showToast('🚨 Gempa M 6,8! Gerakkan unit [1]–[4] pakai WASD / klik korban, atau klik 📢 SALT!', false, 5200);
   }
   document.getElementById('start-practice').onclick = () => startGame('practice');
   document.getElementById('start-exam').onclick = () => startGame('exam');
@@ -1399,6 +1531,51 @@
 
   const clock = new THREE.Clock();
   const projVec = new THREE.Vector3();
+  const camFwd = new THREE.Vector3();
+  const camRight = new THREE.Vector3();
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  function updateKeyboardCameraAndGuide(dt) {
+    // Auto fade-out countdown for top-left Controls Guide (pauses while hovered)
+    if (guideCountdown > 0 && !guideHovered) {
+      guideCountdown = Math.max(0, guideCountdown - dt);
+      guideBar.style.transform = `scaleX(${guideCountdown / GUIDE_DURATION})`;
+      if (guideCountdown <= 0) hideControlsGuide();
+    }
+    if (!state.started || state.ended) return;
+
+    // Q / R Smooth Camera Orbit around current target
+    const rotDir = (pressedKeys.has('KeyQ') ? 1 : 0) - (pressedKeys.has('KeyR') ? 1 : 0);
+    if (rotDir !== 0) {
+      camSwoop = null;
+      const offset = camera.position.clone().sub(controls.target);
+      offset.applyAxisAngle(upVec, rotDir * dt * 1.45);
+      camera.position.copy(controls.target).add(offset);
+    }
+
+    // Arrow Keys Smooth Camera Pan across diorama
+    const panX = (pressedKeys.has('ArrowRight') ? 1 : 0) - (pressedKeys.has('ArrowLeft') ? 1 : 0);
+    const panZ = (pressedKeys.has('ArrowUp') ? 1 : 0) - (pressedKeys.has('ArrowDown') ? 1 : 0);
+    if (panX !== 0 || panZ !== 0) {
+      camSwoop = null;
+      camera.getWorldDirection(camFwd);
+      camFwd.y = 0;
+      if (camFwd.lengthSq() > 0.0001) camFwd.normalize();
+      camRight.crossVectors(camFwd, upVec).normalize();
+
+      const panSpeed = 12.0 * dt;
+      const dx = (camRight.x * panX + camFwd.x * panZ) * panSpeed;
+      const dz = (camRight.z * panX + camFwd.z * panZ) * panSpeed;
+      const nx = THREE.MathUtils.clamp(controls.target.x + dx, -14, 15);
+      const nz = THREE.MathUtils.clamp(controls.target.z + dz, -11, 11);
+      const adx = nx - controls.target.x;
+      const adz = nz - controls.target.z;
+      controls.target.x = nx;
+      controls.target.z = nz;
+      camera.position.x += adx;
+      camera.position.z += adz;
+    }
+  }
 
   function stepSimulation(dt, elapsed) {
     if (!state.started || state.paused || state.ended) return;
@@ -1422,10 +1599,57 @@
       }
     });
 
-    // Update RTS Units (Movement, Task Execution, SAR Carry)
+    // Camera-relative WASD input vector for selected RTS unit!
+    const inF = (pressedKeys.has('KeyW') ? 1 : 0) - (pressedKeys.has('KeyS') ? 1 : 0);
+    const inR = (pressedKeys.has('KeyD') ? 1 : 0) - (pressedKeys.has('KeyA') ? 1 : 0);
+    const hasWasd = (inF !== 0 || inR !== 0);
+    const isSprinting = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
+
+    // Update RTS Units (Direct WASD Movement, Click-Move, Task Execution, SAR Carry)
     state.units.forEach(u => {
       const barWrap = u.badge.querySelector('.w-bar-wrap');
       const bar = u.badge.querySelector('.w-bar');
+
+      // Direct WASD manual control on the currently selected unit!
+      if (hasWasd && u.id === state.selectedUnitId) {
+        camera.getWorldDirection(camFwd);
+        camFwd.y = 0;
+        if (camFwd.lengthSq() > 0.0001) camFwd.normalize();
+        camRight.crossVectors(camFwd, upVec).normalize();
+
+        let vx = camFwd.x * inF + camRight.x * inR;
+        let vz = camFwd.z * inF + camRight.z * inR;
+        const mag = Math.hypot(vx, vz) || 1;
+        vx /= mag; vz /= mag;
+
+        // Cancel autonomous task/waypoint when player steers manually (unless carrying patient)
+        if (!u.carryingPatientId) {
+          u.task = null;
+          u.moveTarget = null;
+        }
+        const spd = u.speed * (isSprinting && !u.carryingPatientId ? 1.45 : 1.0);
+        u.mesh.position.x = THREE.MathUtils.clamp(u.mesh.position.x + vx * spd * simDt, -12.6, 13.4);
+        u.mesh.position.z = THREE.MathUtils.clamp(u.mesh.position.z + vz * spd * simDt, -10.4, 10.4);
+        u.mesh.rotation.y = Math.atan2(vx, vz);
+        u.pose = u.carryingPatientId ? 'stretcher' : (isSprinting ? 'run' : 'walk');
+
+        if (u.carryingPatientId) {
+          const cp = state.patients.find(x => x.id === u.carryingPatientId);
+          if (cp) {
+            cp.mesh.position.set(u.mesh.position.x, 0.48, u.mesh.position.z);
+            cp.mesh.rotation.y = u.mesh.rotation.y;
+          }
+        }
+        if (u.statusText !== (isSprinting ? 'Lari (WASD)' : 'Jalan (WASD)')) {
+          u.statusText = u.carryingPatientId ? 'Tandu (WASD)' : (isSprinting ? 'Lari (WASD)' : 'Jalan (WASD)');
+          renderSquadCards();
+        }
+        barWrap.style.display = 'none';
+        return;
+      } else if (u.id === state.selectedUnitId && (u.statusText === 'Jalan (WASD)' || u.statusText === 'Lari (WASD)')) {
+        u.statusText = 'Siaga';
+        renderSquadCards();
+      }
 
       if (u.moveTarget) {
         const dx = u.moveTarget.x - u.mesh.position.x;
@@ -1609,6 +1833,7 @@
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
 
+    updateKeyboardCameraAndGuide(dt);
     stepSimulation(dt, t);
 
     // Animate 3D Environment (beacons, fire, dust, ambulance drive-out)
