@@ -395,19 +395,18 @@
 <!-- COMPACT AUTO-FADING KEYBIND & CAMERA GUIDE -->
 <aside id="controls-guide">
   <div class="cg-head">
-    <strong>⌨️ Kontrol WASD &amp; Kamera 3D</strong>
+    <strong>⌨️ Kontrol Kamera &amp; RTS</strong>
     <button class="cg-close" id="cg-close" title="Tutup panduan">✕</button>
   </div>
-  <div class="cg-sec">Gerak &amp; Aksi Unit</div>
-  <div class="cg-row"><span>Gerakkan Unit Terpilih</span><span class="cg-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
-  <div class="cg-row"><span>Lari Cepat (Sprint)</span><span class="cg-keys"><kbd>Shift</kbd></span></div>
-  <div class="cg-row"><span>Pilih Nakes / Tim SAR</span><span class="cg-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></span></div>
-  <div class="cg-row"><span>Periksa / Ekstraksi Dekat</span><span class="cg-keys"><kbd>E</kbd> / Klik</span></div>
   <div class="cg-sec">Navigasi Kamera 3D</div>
-  <div class="cg-row"><span>Putar / Geser Kamera</span><span class="cg-keys"><kbd>Drag</kbd><kbd>Klik Kanan</kbd></span></div>
-  <div class="cg-row"><span>Zoom In / Out</span><span class="cg-keys"><kbd>Scroll</kbd></span></div>
-  <div class="cg-row"><span>Putar / Pan Keyboard</span><span class="cg-keys"><kbd>Q</kbd><kbd>R</kbd> · <kbd>↑↓←→</kbd></span></div>
-  <div class="cg-row"><span>Fokus Unit / Pause</span><span class="cg-keys"><kbd>F</kbd> · <kbd>Spasi</kbd></span></div>
+  <div class="cg-row"><span>Geser Kamera (Pan)</span><span class="cg-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+  <div class="cg-row"><span>Geser Cepat / Panah</span><span class="cg-keys"><kbd>Shift</kbd> · <kbd>↑↓←→</kbd></span></div>
+  <div class="cg-row"><span>Putar Kamera (Orbit)</span><span class="cg-keys"><kbd>Q</kbd><kbd>E</kbd> / Drag</span></div>
+  <div class="cg-row"><span>Zoom / Fokus Unit</span><span class="cg-keys"><kbd>Scroll</kbd> · <kbd>F</kbd></span></div>
+  <div class="cg-sec">Perintah Unit (RTS)</div>
+  <div class="cg-row"><span>Pilih Nakes / Tim SAR</span><span class="cg-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></span></div>
+  <div class="cg-row"><span>Periksa / Ekstraksi / Gerak</span><span class="cg-keys"><kbd>Klik Korban</kbd><kbd>Tanah</kbd></span></div>
+  <div class="cg-row"><span>Pause / Tutup Monitor</span><span class="cg-keys"><kbd>Spasi</kbd> · <kbd>Esc</kbd></span></div>
   <div class="cg-timer-bar" id="cg-timer-bar"></div>
 </aside>
 
@@ -450,11 +449,10 @@
     <p>Gempa magnitudo 6,8 meruntuhkan gedung bertingkat di pusat kota menjelang senja. Sebagai <strong>Komandan Lapangan EMT</strong>, pimpin 3 unit Nakes dan 1 Tim SAR Basarnas secara real-time dalam diorama 3D untuk menyelamatkan <strong>12 korban (2 gelombang + gempa susulan)</strong>.</p>
     <div class="brief-grid">
       <div class="brief-box">
-        <strong>🎮 Kontrol WASD + RTS + Kamera Mouse</strong>
-        • Pilih unit lewat <b>[1]–[4]</b>, lalu gerakkan langsung dengan <b>W A S D</b> (+ <b>Shift</b> lari) atau klik tanah!<br>
-        • Tekan <b>[E]</b> di dekat korban atau <b>Klik Korban</b> untuk periksa, angkat puing SAR, &amp; pasang LSI 3D.<br>
-        • Kamera 3D: <b>Drag Mouse</b> putar, <b>Klik Kanan</b> pan, <b>Scroll</b> zoom, <b>Q/R</b> &amp; <b>Panah</b>, <b>[F]</b> fokus unit.<br>
-        <span style="color:#fca5a5;font-weight:700;">⚠️ Disarankan di Desktop/Laptop dengan Mouse &amp; Keyboard.</span>
+        <strong>🎮 Kontrol RTS Keyboard + Mouse</strong>
+        • <b>Kamera 3D:</b> <b>W A S D</b> / <b>Panah</b> geser kamera (+ <b>Shift</b> cepat), <b>Q / E</b> atau <b>Drag Mouse</b> putar kamera, <b>Scroll</b> zoom, <b>[F]</b> fokus unit.<br>
+        • <b>Unit RTS:</b> Pilih lewat <b>[1]–[4]</b> atau klik unit, lalu <b>Klik Korban</b> (periksa/ekstraksi/LSI) atau <b>Klik Tanah</b> untuk bergerak.<br>
+        <span style="color:#fca5a5;font-weight:700;">⚠️ Wajib di Desktop/Laptop dengan Mouse &amp; Keyboard.</span>
       </div>
       <div class="brief-box">
         <strong>🩺 Protokol SALT / START + JumpSTART</strong>
@@ -1400,7 +1398,7 @@
   });
 
   // ==========================================================================
-  // 11B. WASD DIRECT UNIT CONTROL, KEYBOARD CAMERA NAV & AUTO-FADE GUIDE
+  // 11B. RTS CAMERA NAVIGATION (WASD + Q/E + ARROWS) & AUTO-FADE GUIDE
   // ==========================================================================
   const pressedKeys = new Set();
   const guideEl = document.getElementById('controls-guide');
@@ -1430,34 +1428,16 @@
     else showControlsGuide(GUIDE_DURATION);
   };
 
-  function interactNearestPatient(unit) {
-    if (!unit) return;
-    let best = null, bestDist = 2.6;
-    state.patients.forEach(p => {
-      if (p.evacuated) return;
-      const d = unit.mesh.position.distanceTo(p.mesh.position);
-      if (d < bestDist) { bestDist = d; best = p; }
-    });
-    if (best) {
-      onPatientClicked(best.id);
-    } else {
-      showToast('Dekati korban dengan W A S D lalu tekan [E] (atau klik langsung korbannya).', false, 2400);
-    }
-  }
-
   window.addEventListener('keydown', e => {
     if (!state.started || state.ended) return;
     const code = e.code;
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyR', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
       if (code.startsWith('Arrow')) e.preventDefault();
       pressedKeys.add(code);
     }
     if (['1', '2', '3', '4'].includes(e.key)) {
       const u = state.units.find(x => x.hotkey === e.key);
       if (u) selectUnit(u.id);
-    } else if (code === 'KeyE') {
-      const sel = state.units.find(u => u.id === state.selectedUnitId);
-      interactNearestPatient(sel);
     } else if (code === 'KeyF') {
       selectUnit(state.selectedUnitId, true);
     } else if (e.key === 'Escape') {
@@ -1518,7 +1498,7 @@
     mp.classList.toggle('exam', mode === 'exam');
     sfx.dispatch();
     showControlsGuide(GUIDE_DURATION);
-    showToast('🚨 Gempa M 6,8! Gerakkan unit [1]–[4] pakai WASD / klik korban, atau klik 📢 SALT!', false, 5200);
+    showToast('🚨 Gempa M 6,8! Geser kamera dengan WASD + Q/E, pilih unit [1]–[4] lalu klik korban atau klik 📢 SALT!', false, 5200);
   }
   document.getElementById('start-practice').onclick = () => startGame('practice');
   document.getElementById('start-exam').onclick = () => startGame('exam');
@@ -1544,18 +1524,20 @@
     }
     if (!state.started || state.ended) return;
 
-    // Q / R Smooth Camera Orbit around current target
-    const rotDir = (pressedKeys.has('KeyQ') ? 1 : 0) - (pressedKeys.has('KeyR') ? 1 : 0);
+    // Q / E Smooth RTS Camera Orbit around current target
+    const rotDir = (pressedKeys.has('KeyQ') ? 1 : 0) - (pressedKeys.has('KeyE') ? 1 : 0);
     if (rotDir !== 0) {
       camSwoop = null;
       const offset = camera.position.clone().sub(controls.target);
-      offset.applyAxisAngle(upVec, rotDir * dt * 1.45);
+      offset.applyAxisAngle(upVec, rotDir * dt * 1.55);
       camera.position.copy(controls.target).add(offset);
     }
 
-    // Arrow Keys Smooth Camera Pan across diorama
-    const panX = (pressedKeys.has('ArrowRight') ? 1 : 0) - (pressedKeys.has('ArrowLeft') ? 1 : 0);
-    const panZ = (pressedKeys.has('ArrowUp') ? 1 : 0) - (pressedKeys.has('ArrowDown') ? 1 : 0);
+    // W A S D + Arrow Keys Smooth RTS Camera Pan across the 3D battlefield (+ Shift boost!)
+    const panX = ((pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight')) ? 1 : 0)
+               - ((pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft'))  ? 1 : 0);
+    const panZ = ((pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp'))    ? 1 : 0)
+               - ((pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown'))  ? 1 : 0);
     if (panX !== 0 || panZ !== 0) {
       camSwoop = null;
       camera.getWorldDirection(camFwd);
@@ -1563,11 +1545,15 @@
       if (camFwd.lengthSq() > 0.0001) camFwd.normalize();
       camRight.crossVectors(camFwd, upVec).normalize();
 
-      const panSpeed = 12.0 * dt;
-      const dx = (camRight.x * panX + camFwd.x * panZ) * panSpeed;
-      const dz = (camRight.z * panX + camFwd.z * panZ) * panSpeed;
-      const nx = THREE.MathUtils.clamp(controls.target.x + dx, -14, 15);
-      const nz = THREE.MathUtils.clamp(controls.target.z + dz, -11, 11);
+      let mx = camRight.x * panX + camFwd.x * panZ;
+      let mz = camRight.z * panX + camFwd.z * panZ;
+      const mag = Math.hypot(mx, mz) || 1;
+      mx /= mag; mz /= mag;
+
+      const fast = (pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight')) ? 1.75 : 1.0;
+      const panSpeed = 13.5 * fast * dt;
+      const nx = THREE.MathUtils.clamp(controls.target.x + mx * panSpeed, -15.5, 16.0);
+      const nz = THREE.MathUtils.clamp(controls.target.z + mz * panSpeed, -12.0, 12.0);
       const adx = nx - controls.target.x;
       const adz = nz - controls.target.z;
       controls.target.x = nx;
@@ -1599,57 +1585,10 @@
       }
     });
 
-    // Camera-relative WASD input vector for selected RTS unit!
-    const inF = (pressedKeys.has('KeyW') ? 1 : 0) - (pressedKeys.has('KeyS') ? 1 : 0);
-    const inR = (pressedKeys.has('KeyD') ? 1 : 0) - (pressedKeys.has('KeyA') ? 1 : 0);
-    const hasWasd = (inF !== 0 || inR !== 0);
-    const isSprinting = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
-
-    // Update RTS Units (Direct WASD Movement, Click-Move, Task Execution, SAR Carry)
+    // Update RTS Units (Movement, Task Execution, SAR Carry)
     state.units.forEach(u => {
       const barWrap = u.badge.querySelector('.w-bar-wrap');
       const bar = u.badge.querySelector('.w-bar');
-
-      // Direct WASD manual control on the currently selected unit!
-      if (hasWasd && u.id === state.selectedUnitId) {
-        camera.getWorldDirection(camFwd);
-        camFwd.y = 0;
-        if (camFwd.lengthSq() > 0.0001) camFwd.normalize();
-        camRight.crossVectors(camFwd, upVec).normalize();
-
-        let vx = camFwd.x * inF + camRight.x * inR;
-        let vz = camFwd.z * inF + camRight.z * inR;
-        const mag = Math.hypot(vx, vz) || 1;
-        vx /= mag; vz /= mag;
-
-        // Cancel autonomous task/waypoint when player steers manually (unless carrying patient)
-        if (!u.carryingPatientId) {
-          u.task = null;
-          u.moveTarget = null;
-        }
-        const spd = u.speed * (isSprinting && !u.carryingPatientId ? 1.45 : 1.0);
-        u.mesh.position.x = THREE.MathUtils.clamp(u.mesh.position.x + vx * spd * simDt, -12.6, 13.4);
-        u.mesh.position.z = THREE.MathUtils.clamp(u.mesh.position.z + vz * spd * simDt, -10.4, 10.4);
-        u.mesh.rotation.y = Math.atan2(vx, vz);
-        u.pose = u.carryingPatientId ? 'stretcher' : (isSprinting ? 'run' : 'walk');
-
-        if (u.carryingPatientId) {
-          const cp = state.patients.find(x => x.id === u.carryingPatientId);
-          if (cp) {
-            cp.mesh.position.set(u.mesh.position.x, 0.48, u.mesh.position.z);
-            cp.mesh.rotation.y = u.mesh.rotation.y;
-          }
-        }
-        if (u.statusText !== (isSprinting ? 'Lari (WASD)' : 'Jalan (WASD)')) {
-          u.statusText = u.carryingPatientId ? 'Tandu (WASD)' : (isSprinting ? 'Lari (WASD)' : 'Jalan (WASD)');
-          renderSquadCards();
-        }
-        barWrap.style.display = 'none';
-        return;
-      } else if (u.id === state.selectedUnitId && (u.statusText === 'Jalan (WASD)' || u.statusText === 'Lari (WASD)')) {
-        u.statusText = 'Siaga';
-        renderSquadCards();
-      }
 
       if (u.moveTarget) {
         const dx = u.moveTarget.x - u.mesh.position.x;
