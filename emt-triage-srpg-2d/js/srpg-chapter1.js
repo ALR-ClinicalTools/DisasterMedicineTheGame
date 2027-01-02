@@ -116,7 +116,7 @@ export const LSI_DEFS = [
 ];
 
 // ============================================================================
-// 3. 6 PLAYABLE SRPG UNITS (CLASSES, STATS, PASSIVES & LIMITED KITS)
+// 3. 9 PLAYABLE SRPG UNITS (CLASSES, STATS, PASSIVES & LIMITED KITS)
 // ============================================================================
 export const INITIAL_UNITS = [
   {
@@ -124,7 +124,7 @@ export const INITIAL_UNITS = [
     x: 18, y: 2, mov: 5,
     passive: 'Aura Komando (+1 MOV sekutu yang mulai bersebelahan)',
     special: 'salt', specialLabel: '📢 SALT Megaphone (6 Tile)',
-    portrait: { skin: '#f0be96', hair: '#1e1b24', shirt: '#2563eb', expression: 'focused' },
+    portrait: { skin: '#f2c19b', hair: '#211c29', shirt: '#2563eb', expression: 'focused', steth: true },
     maxKits: { tq: 1, chest: 2, o2: 3, binder: 1, iv: 1, splint: 1 }
   },
   {
@@ -132,7 +132,7 @@ export const INITIAL_UNITS = [
     x: 18, y: 5, mov: 6,
     passive: 'Quick Trauma (Gerak tercepat MOV 6 di jalan raya)',
     special: null,
-    portrait: { skin: '#f2c4a0', hair: '#4a2c20', shirt: '#2563eb', expression: 'calm' },
+    portrait: { skin: '#f5c9a6', hair: '#5c3322', shirt: '#2563eb', expression: 'calm' },
     maxKits: { tq: 3, chest: 1, o2: 2, binder: 2, iv: 2, splint: 1 }
   },
   {
@@ -140,32 +140,56 @@ export const INITIAL_UNITS = [
     x: 18, y: 9, mov: 5,
     passive: 'Aura Stabilisasi (Korban bersebelahan tdk turun HP di Disaster Phase)',
     special: null,
-    portrait: { skin: '#eab68e', hair: '#f8fafc', shirt: '#2563eb', expression: 'calm', hijab: true },
-    maxKits: { tq: 1, chest: 1, o2: 3, binder: 1, iv: 2, splint: 2 }
+    portrait: { skin: '#edb993', hair: '#f8fafc', shirt: '#2563eb', expression: 'calm', hijab: true, steth: true },
+    maxKits: { tq: 1, chest: 1, o2: 4, binder: 1, iv: 2, splint: 2 }
+  },
+  {
+    id: 'u_bagas', name: 'dr. Bagas', cls: 'Emergency Surgeon', role: 'nakes', visual: 'surgeon_teal',
+    x: 18, y: 7, mov: 5,
+    passive: 'Bedah Lapangan (+2 Turn ekstra stabilisasi & stok Chest/IV besar)',
+    special: null,
+    portrait: { skin: '#eac09a', hair: '#1d2432', shirt: '#0d9488', expression: 'focused', glasses: true, steth: true },
+    maxKits: { tq: 2, chest: 3, o2: 2, binder: 2, iv: 3, splint: 1 }
+  },
+  {
+    id: 'u_citra', name: 'Ns. Citra', cls: 'Triage Scout', role: 'nakes', visual: 'scout_medic',
+    x: 17, y: 6, mov: 6,
+    passive: 'Pengintai Cepat (MOV 6 & otomatis buka Soft-Fog ? radius 6 tile!)',
+    special: null,
+    portrait: { skin: '#f3c7a2', hair: '#883426', shirt: '#0284c7', expression: 'focused' },
+    maxKits: { tq: 2, chest: 1, o2: 3, binder: 1, iv: 1, splint: 3 }
   },
   {
     id: 'u_sar1', name: 'SAR Bravo-1', cls: 'Heavy Rescue', role: 'sar', visual: 'sar_orange',
     x: 16, y: 4, mov: 5,
-    passive: 'Rubble-Walker (Puing hanya biaya 1 MOV) · Carry Tandu · Breach',
+    passive: 'Rubble-Walker (Puing 1 MOV) · Carry Tandu · Breach',
     special: 'scan', specialLabel: '📡 Thermal Scan (6 Tile)',
-    portrait: { skin: '#e7b38a', hair: '#f97316', shirt: '#ea580c', expression: 'focused', helmet: true },
+    portrait: { skin: '#e5b189', hair: '#f97316', shirt: '#ea580c', expression: 'focused', helmet: true, helmetColor: '#f97316' },
     maxKits: { tq: 1, chest: 0, o2: 1, binder: 0, iv: 0, splint: 1 }
   },
   {
     id: 'u_sar2', name: 'SAR Bravo-2', cls: 'Heavy Rescue', role: 'sar', visual: 'sar_orange',
     x: 16, y: 11, mov: 5,
-    passive: 'Rubble-Walker (Puing hanya biaya 1 MOV) · Carry Tandu · Padamkan Api',
+    passive: 'Rubble-Walker (Puing 1 MOV) · Carry Tandu · Ekstraksi',
     special: 'scan', specialLabel: '📡 Thermal Scan (6 Tile)',
-    portrait: { skin: '#d9a47c', hair: '#f97316', shirt: '#ea580c', expression: 'focused', helmet: true },
+    portrait: { skin: '#d9a47c', hair: '#f97316', shirt: '#ea580c', expression: 'focused', helmet: true, helmetColor: '#f97316' },
     maxKits: { tq: 1, chest: 0, o2: 1, binder: 0, iv: 0, splint: 1 }
+  },
+  {
+    id: 'u_sar3', name: 'SAR Bravo-3', cls: 'Fire & Hazmat SAR', role: 'sar', visual: 'sar_hazmat',
+    x: 16, y: 8, mov: 5,
+    passive: 'Rubble-Walker (Puing 1 MOV) · Pemadam Api · Breach & Tandu',
+    special: 'scan', specialLabel: '📡 Thermal Scan (6 Tile)',
+    portrait: { skin: '#dcb08d', hair: '#eab308', shirt: '#dc2626', expression: 'focused', helmet: true, helmetColor: '#facc15' },
+    maxKits: { tq: 1, chest: 0, o2: 2, binder: 0, iv: 0, splint: 1 }
   },
   {
     id: 'u_dika', name: 'Sdr. Dika', cls: 'Logistik & Medevac', role: 'logistics', visual: 'logistics',
     x: 19, y: 7, mov: 6,
     passive: 'Supply Runner (Stok kit jumbo untuk Trade ke garis depan + Medevac)',
     special: null,
-    portrait: { skin: '#ecc09a', hair: '#27201c', shirt: '#0284c7', expression: 'calm' },
-    maxKits: { tq: 3, chest: 3, o2: 4, binder: 3, iv: 3, splint: 3 }
+    portrait: { skin: '#ecc09a', hair: '#2b221e', shirt: '#0284c7', expression: 'calm', cap: true },
+    maxKits: { tq: 4, chest: 4, o2: 5, binder: 4, iv: 4, splint: 4 }
   }
 ];
 
@@ -347,13 +371,103 @@ export const INITIAL_VICTIMS = [
     survivalTurns: null,
     clues: 'Trauma kepala berat, apnea (RR 0) & nadi tidak teraba pasca buka jalan napas.',
     hint: 'START Dewasa: Expectant → Tag HITAM. Prioritaskan sumber daya ke korban Merah.'
+  },
+
+  // ---- KORBAN TAMBAHAN CHAPTER 1 EXPANDED (+8 KORBAN -> TOTAL 24 KORBAN!) ----
+  {
+    id: 'v17', name: 'Ny. Ratna', age: 52, sector: 'Apartemen', x: 5, y: 2, discovered: false,
+    pose: 'supine', walkingWounded: false, trapped: false, isPediatric: false,
+    skin: '#e9b995', shirt: '#0f766e', pants: '#1e293b', hair: '#3f2e26', expression: 'gasping', hijab: true,
+    injuries: ['chest_trauma'], expectedTag: 'red', requiredLsi: ['chest_decomp', 'o2_mask'],
+    vitals: { rr: 36, hr: 132, spo2: 82, bpSys: 86, bpDia: 54, crt: 3.5, avpu: 'Voice' },
+    stabilizedVitals: { rr: 22, hr: 104, spo2: 96, bpSys: 110, bpDia: 70, crt: 2.0, avpu: 'Alert' },
+    survivalTurns: 7,
+    clues: '🫁 TENSION PNEUMOTHORAX di zona rawan runtuhan Apartemen! Sesak hebat (RR 36), SpO2 82%.',
+    hint: 'Waspada Warning Tile merah Turn 3! Segera Dekompresi Dada + O2 Masker → Tag MERAH & tandu keluar!'
+  },
+  {
+    id: 'v18', name: 'Tn. Agus', age: 44, sector: 'Apartemen', x: 1, y: 5, discovered: false,
+    pose: 'supine', walkingWounded: false, trapped: true, isPediatric: false,
+    skin: '#c98e63', shirt: '#1d4ed8', pants: '#334155', hair: '#18181b', expression: 'pain',
+    injuries: ['trapped_rubble', 'leg_arterial'], expectedTag: 'red', requiredLsi: ['tourniquet'],
+    vitals: { rr: 30, hr: 136, spo2: 88, bpSys: 80, bpDia: 48, crt: 4.0, avpu: 'Voice' },
+    stabilizedVitals: { rr: 22, hr: 108, spo2: 96, bpSys: 106, bpDia: 68, crt: 2.0, avpu: 'Alert' },
+    survivalTurns: 9,
+    clues: '🪨🩸 TERTIMPA PUING DI SUDUT APARTEMEN! Perdarahan arteri tungkai kiri. Bongkar jalur [4,5] untuk akses cepat!',
+    hint: 'SAR Bongkar Blokade [4,5] → Angkat Puing → Nakes pasang CAT Tourniquet + Tag MERAH!'
+  },
+  {
+    id: 'v19', name: 'Nn. Sinta', age: 22, sector: 'Apartemen', x: 8, y: 7, discovered: true,
+    pose: 'walk', walkingWounded: true, trapped: false, isPediatric: false,
+    skin: '#f4c7a4', shirt: '#db2777', pants: '#1e293b', hair: '#3b2418', expression: 'worried',
+    injuries: ['arm_fracture'], expectedTag: 'green', requiredLsi: [],
+    vitals: { rr: 19, hr: 92, spo2: 99, bpSys: 116, bpDia: 74, crt: 1.5, avpu: 'Alert' },
+    survivalTurns: null,
+    clues: 'Berjalan keluar ke jalan utama memegangi pergelangan tangan terkilir, sadar penuh & vital stabil.',
+    hint: 'START/SALT: Mampu berjalan → panggil dengan SALT Megaphone dr. Adi & Tag HIJAU.'
+  },
+  {
+    id: 'v20', name: 'An. Bintang (9 th)', age: 9, sector: 'Sekolah', x: 3, y: 13, discovered: false,
+    pose: 'seated', walkingWounded: false, trapped: false, isPediatric: true,
+    skin: '#e8b58d', shirt: '#0284c7', pants: '#1e3a8a', hair: '#1e1b24', expression: 'pain',
+    injuries: ['leg_fracture'], expectedTag: 'yellow', requiredLsi: ['leg_splint'],
+    vitals: { rr: 24, hr: 110, spo2: 98, bpSys: 104, bpDia: 66, crt: 1.8, avpu: 'Alert' },
+    survivalTurns: null,
+    clues: '👶 JUMPSTART: Anak SD terduduk kesakitan dengan fraktur tibia tertutup, tidak bisa jalan tapi vital stabil (RR 24).',
+    hint: 'JumpSTART: Vital stabil & Alert tapi tidak mampu berjalan → Bidai Tungkai + Tag KUNING.'
+  },
+  {
+    id: 'v21', name: 'An. Lala (5 th)', age: 5, sector: 'Sekolah', x: 6, y: 11, discovered: true,
+    pose: 'walk', walkingWounded: true, trapped: false, isPediatric: true,
+    skin: '#f5caa7', shirt: '#f43f5e', pants: '#1e40af', hair: '#271c19', expression: 'worried',
+    injuries: [], expectedTag: 'green', requiredLsi: [],
+    vitals: { rr: 24, hr: 112, spo2: 99, bpSys: 98, bpDia: 62, crt: 1.5, avpu: 'Alert' },
+    survivalTurns: null,
+    clues: '👶 JUMPSTART: Balita menangis mencari ibu, lecet lutut ringan, mampu berjalan sendiri & vital normal.',
+    hint: 'JumpSTART: Mampu berjalan & vital normal → Tag HIJAU (Minor).'
+  },
+  {
+    id: 'v22', name: 'Pak Darma (Penjaga)', age: 55, sector: 'Sekolah', x: 4, y: 17, discovered: false,
+    pose: 'supine', walkingWounded: false, trapped: true, isPediatric: false,
+    skin: '#be855b', shirt: '#475569', pants: '#1e293b', hair: '#64748b', expression: 'pain',
+    injuries: ['trapped_rubble', 'pelvis_trauma'], expectedTag: 'red', requiredLsi: ['pelvic_binder'],
+    vitals: { rr: 33, hr: 128, spo2: 88, bpSys: 82, bpDia: 50, crt: 3.8, avpu: 'Voice' },
+    stabilizedVitals: { rr: 23, hr: 102, spo2: 96, bpSys: 108, bpDia: 70, crt: 2.0, avpu: 'Alert' },
+    survivalTurns: 9,
+    clues: '🪨 TERTIMPA BALOK KELAS di selatan sekolah! Crush pelvis berat & hipotensi (TD 82/50).',
+    hint: 'SAR Bravo-2/3 ekstraksi puing → Nakes pasang Pelvic Binder + Tag MERAH!'
+  },
+  {
+    id: 'v23', name: 'Tn. Fadli', age: 33, sector: 'Jalan Layang', x: 13, y: 11, discovered: true,
+    pose: 'seated', walkingWounded: false, trapped: false, isPediatric: false,
+    skin: '#e7b68e', shirt: '#b45309', pants: '#1e293b', hair: '#1c1917', expression: 'worried',
+    injuries: ['chest_trauma'], expectedTag: 'yellow', requiredLsi: [],
+    deterioratesAtTurn: 6, deterioratedTag: 'red', deterioratedRequiredLsi: ['chest_decomp', 'o2_mask'],
+    vitals: { rr: 24, hr: 104, spo2: 95, bpSys: 116, bpDia: 74, crt: 2.0, avpu: 'Alert' },
+    deterioratedVitals: { rr: 37, hr: 136, spo2: 80, bpSys: 82, bpDia: 50, crt: 3.8, avpu: 'Pain' },
+    stabilizedVitals: { rr: 22, hr: 104, spo2: 96, bpSys: 108, bpDia: 70, crt: 2.0, avpu: 'Alert' },
+    survivalTurns: null,
+    clues: 'Memar dada tumpul akibat setir mobil. Awalnya cukup stabil, namun berisiko berkembang jadi Tension Pneumothorax!',
+    deterioratedClues: '⚠️ TENSION PNEUMOTHORAX PROGRESIF! RR melonjak 37, SpO2 anjlok 80% — WAJIB RE-TRIASE ke MERAH + Dekompresi Dada & O2!',
+    hint: 'Awal: KUNING. Pada Turn 6 memburuk → segera RE-TRIASE ke MERAH + Dekompresi Dada & O2!'
+  },
+  {
+    id: 'v24', name: 'Ny. Wati', age: 61, sector: 'Jalan Layang', x: 14, y: 15, discovered: false,
+    pose: 'seated', walkingWounded: false, trapped: false, isPediatric: false,
+    skin: '#e6b48e', shirt: '#7e22ce', pants: '#334155', hair: '#cbd5e1', expression: 'pain', glasses: true,
+    injuries: ['leg_fracture'], expectedTag: 'yellow', requiredLsi: ['leg_splint', 'iv_fluid'],
+    vitals: { rr: 23, hr: 112, spo2: 95, bpSys: 98, bpDia: 64, crt: 2.2, avpu: 'Alert' },
+    stabilizedVitals: { rr: 20, hr: 96, spo2: 97, bpSys: 114, bpDia: 74, crt: 1.8, avpu: 'Alert' },
+    survivalTurns: null,
+    clues: 'Lansia duduk di tepi jalan layang dengan fraktur tungkai & dehidrasi ringan (TD 98/64), sadar penuh.',
+    hint: 'START: Tidak mampu berjalan, vital masih kompensasi → Bidai + Infus IV + Tag KUNING.'
   }
 ];
 
 export const INITIAL_HOSPITALS = [
-  { id: 'rsud_a', name: 'RSUD Tipe A (Trauma Center)', tier: 'MERAH / ANAK', cap: 6, used: 0, color: '#ef4444' },
-  { id: 'rs_b',   name: 'RS Swasta Tipe B',            tier: 'KUNING / BEDAH', cap: 5, used: 0, color: '#eab308' },
-  { id: 'rsl_c',  name: 'RS Lapangan / Puskesmas',     tier: 'HIJAU / MINOR',  cap: 6, used: 0, color: '#22c55e' }
+  { id: 'rsud_a', name: 'RSUD Tipe A (Trauma Center)', tier: 'MERAH / ANAK', cap: 10, used: 0, color: '#ef4444' },
+  { id: 'rs_b',   name: 'RS Swasta Tipe B',            tier: 'KUNING / BEDAH', cap: 8, used: 0, color: '#eab308' },
+  { id: 'rsl_c',  name: 'RS Lapangan / Puskesmas',     tier: 'HIJAU / MINOR',  cap: 8, used: 0, color: '#22c55e' }
 ];
 
 // ============================================================================

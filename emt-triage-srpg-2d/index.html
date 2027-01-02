@@ -112,22 +112,22 @@
   }
   .kit-tag.zero { opacity: 0.35; }
 
-  /* CLASSIC FIRE EMBLEM BOTTOM-CENTER QUICK UNIT STRIP */
+  /* CLASSIC FIRE EMBLEM BOTTOM-CENTER QUICK UNIT STRIP (9 UNITS SLEEK FIT) */
   #squad-strip {
     position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 20;
-    display: flex; gap: 4px; padding: 5px 7px;
+    display: flex; gap: 3px; padding: 4px 6px;
   }
   .sq-mini {
     border: 1.5px solid rgba(148, 163, 184, 0.35);
     background: rgba(15, 23, 42, 0.9); color: #f8fafc;
-    border-radius: 5px; padding: 4px 7px; cursor: pointer;
-    font-size: 10.5px; font-weight: 800; text-align: left; min-width: 84px;
-    transition: all 0.12s ease;
+    border-radius: 5px; padding: 3px 5px; cursor: pointer;
+    font-size: 9.8px; font-weight: 800; text-align: left; min-width: 72px;
+    transition: all 0.12s ease; white-space: nowrap;
   }
   .sq-mini:hover { border-color: var(--fe-gold); }
   .sq-mini.selected { border-color: #38bdf8; background: #1e3a8a; }
   .sq-mini.acted { opacity: 0.48; filter: grayscale(0.75); }
-  .sq-mini small { display: block; font-size: 9px; color: #94a3b8; font-weight: 700; }
+  .sq-mini small { display: block; font-size: 8.5px; color: #94a3b8; font-weight: 700; }
 
   /* CLASSIC FIRE EMBLEM BOTTOM-RIGHT TERRAIN INFO BOX */
   #terrain-box {
@@ -263,7 +263,7 @@
     <span class="chap-title">⚔️ CH.1 DISTRIK GEMPA (24×18)</span>
     <span id="hud-phase" class="pill phase-player">TURN 1 · PLAYER PHASE</span>
     <span id="hud-mode" class="pill">LATIHAN</span>
-    <span id="hud-stats" class="pill">Unit: 6/6 · 🟢0 🟡0 🔴0 ⚫0 · 🚑0/16 · ❓10</span>
+    <span id="hud-stats" class="pill">Unit: 9/9 · 🟢0 🟡0 🔴0 ⚫0 · 🚑0/24 · ❓15</span>
   </div>
   <div class="tb-group">
     <button id="btn-anim" class="btn active" title="Toggle Animasi Cut-In gaya Fire Emblem GBA">⚡ Cut-In: ON</button>
@@ -274,7 +274,7 @@
   </div>
 </header>
 
-<!-- AUTO-FADING TOP-LEFT CONTROLS GUIDE -->
+<!-- AUTO-FADING TOP-RIGHT CONTROLS GUIDE -->
 <aside id="controls-guide" class="fe-box">
   <div class="cg-head">
     <strong>⌨️ Kontrol GBA/NDS Tactical RPG</strong>
@@ -284,7 +284,7 @@
   <div class="cg-row"><span>Zoom Peta</span><span><kbd>Scroll</kbd></span></div>
   <div class="cg-row"><span>Pilih / Gerak / Menu</span><span><kbd>Klik Kiri</kbd></span></div>
   <div class="cg-row"><span>Batal / Undo Gerak</span><span><kbd>Klik Kanan</kbd> / <kbd>Esc</kbd></span></div>
-  <div class="cg-row"><span>Unit Berikutnya</span><span><kbd>Tab</kbd> · <kbd>1</kbd>–<kbd>6</kbd></span></div>
+  <div class="cg-row"><span>Unit Berikutnya</span><span><kbd>Tab</kbd> · <kbd>1</kbd>–<kbd>9</kbd></span></div>
   <div class="cg-row"><span>Akhiri Giliran</span><span><kbd>Spasi</kbd></span></div>
   <div class="cg-bar" id="cg-bar"></div>
 </aside>
@@ -325,20 +325,20 @@
 <div class="modal-bg" id="modal-start">
   <div class="modal-card fe-box">
     <h1>⚔️ EMT Tactical RPG 2D — Chapter 1: Distrik Gempa</h1>
-    <p>Simulasi <strong>Disaster Medicine Turn-Based Tactical RPG</strong> murni 2D bergaya klasik <strong>GBA–NDS Fire Emblem</strong> di atas peta distrik besar <strong>24×18 tile</strong> (Apartemen Runtuh, Sektor Sekolah JumpSTART, Jalan Layang Terbakar, dan Pos Triage EMT).</p>
+    <p>Simulasi <strong>Disaster Medicine Turn-Based Tactical RPG</strong> murni 2D bergaya klasik <strong>GBA–NDS Fire Emblem</strong> di atas peta distrik besar <strong>24×18 tile</strong> dengan <strong>9 personel tim</strong> dan <strong>24 korban</strong> tersebar di Apartemen Runtuh, Sektor Sekolah JumpSTART, Jalan Layang Terbakar, dan Pos Triage EMT.</p>
     <div class="fc-split">
       <div class="fc-side" style="font-size:11.5px;line-height:1.48;color:#cbd5e1;">
         <strong style="color:#fef08a;display:block;margin-bottom:4px;">🗺️ Mekanik Taktis ala Fire Emblem</strong>
-        • <b>Player Phase ↔ Disaster Phase:</b> Gerakkan 6 unit (Tile Biru), pilih aksi (Menu Komando), lalu akhiri giliran.<br>
-        • <b>Soft Fog ❓ &amp; Thermal Scan:</b> 10 korban tersembunyi di puing! Dekati atau pakai <b>📡 Thermal Scan</b> Tim SAR.<br>
-        • <b>Carry SAR · Trade · Resupply:</b> SAR bisa <b>Bongkar Jalur</b>, <b>Padamkan Api</b>, &amp; <b>Angkut Tandu</b> ke Velbed/Ambulans. Kit medis terbatas — pakai <b>Trade</b> dari Sdr. Dika atau <b>Resupply</b> di Tenda!<br>
+        • <b>Player Phase ↔ Disaster Phase:</b> Gerakkan <b>9 unit [1–9]</b> (5 Nakes, 3 SAR, 1 Logistik), pilih aksi (Menu Komando), lalu akhiri giliran.<br>
+        • <b>Soft Fog ❓ &amp; Pengintai:</b> 15 korban tersembunyi di puing! Dekati, gunakan <b>Ns. Citra</b> (radius 6 otomatis), atau <b>📡 Thermal Scan</b> SAR.<br>
+        • <b>Carry SAR · Trade · Resupply:</b> SAR bisa <b>Bongkar Jalur</b>, <b>Padamkan Api</b>, &amp; <b>Angkut Tandu</b> ke Velbed/Ambulans. Kit terbatas — pakai <b>Trade</b> dari Sdr. Dika atau <b>Resupply</b> di Tenda!<br>
         • <b>⚠️ Warning Tiles Merah:</b> Menandai lokasi runtuhan gempa susulan 1 turn sebelumnya!
       </div>
       <div class="fc-side" style="font-size:11.5px;line-height:1.48;color:#cbd5e1;">
         <strong style="color:#7dd3fc;display:block;margin-bottom:4px;">🩺 Protokol SALT/START + JumpSTART</strong>
         • Pakai <b>📢 SALT Megaphone</b> dr. Adi untuk memanggil korban mampu jalan ke Zona Hijau.<br>
         • Sektor Sekolah (Barat Daya) berisi <b>Anak JumpSTART</b> — anak apnea + nadi teraba wajib diberi <b>O2 / 5 Napas Buatan</b> (bukan Hitam!).<br>
-        • Waspada <b>Deteriorasi Turn 5</b> (Nn. Maya memburuk Kuning → Merah → <b>Re-Triase</b>!).<br>
+        • Waspada <b>Deteriorasi Turn 5 &amp; 6</b> (Nn. Maya &amp; Tn. Fadli memburuk Kuning → Merah → <b>Re-Triase</b>!).<br>
         <span style="color:#fca5a5;font-weight:800;">⚠️ Wajib dimainkan di Desktop/Laptop dengan Mouse &amp; Keyboard (WASD geser peta).</span>
       </div>
     </div>
@@ -670,11 +670,12 @@
     state.reachable = new Map();
     state.activePath = [];
 
-    // Auto-reveal any nearby '?' victims at final position
-    const found = revealVictimsInRadius(unit.x, unit.y, 4);
+    // Auto-reveal any nearby '?' victims at final position (Ns. Citra Scout = 6 tile radius!)
+    const scanRad = unit.id === 'u_citra' ? 6 : 4;
+    const found = revealVictimsInRadius(unit.x, unit.y, scanRad);
     if (found.length > 0) {
       sfx.scan();
-      showToast(`👁️ Ditemukan ${found.length} korban di reruntuhan: ${found.map(f => f.name).join(', ')}!`);
+      showToast(`👁️ ${unit.name} menemukan ${found.length} korban di reruntuhan: ${found.map(f => f.name).join(', ')}!`);
     }
 
     updateUnitCard(unit, null);
@@ -1057,18 +1058,19 @@
 
         const req = v.deteriorated ? (v.deterioratedRequiredLsi || []) : (v.requiredLsi || []);
         const allDone = req.length > 0 && req.every(r => v.appliedLsi.has(r));
+        const bagasBonus = unit.id === 'u_bagas' ? 2 : 0;
         if (allDone) {
           v.stabilized = true;
           if (v.stabilizedVitals) v.vitals = { ...v.stabilizedVitals };
-          if (v.survivalTurns !== null) v.survivalTurns = Math.max(v.survivalTurns, 6);
-        } else if (def.id === 'chest_decomp') {
-          v.vitals.rr = 26; v.vitals.spo2 = 91;
+          if (v.survivalTurns !== null) v.survivalTurns = Math.max(v.survivalTurns, 6 + bagasBonus);
+        } else {
+          if (def.id === 'chest_decomp') { v.vitals.rr = 26; v.vitals.spo2 = 91; }
+          if (bagasBonus > 0 && v.survivalTurns !== null) v.survivalTurns += bagasBonus;
         }
 
         playGbaCutIn(unit, v, def.label.toUpperCase(), resTxt, KIT_META[def.kit].color, () => {
-          showToast(`✅ ${unit.name} menyelesaikan ${def.label} pada ${v.name}!`);
+          showToast(`✅ ${unit.name} menyelesaikan ${def.label} pada ${v.name}${bagasBonus ? ' (+2 Turn Bedah!)' : ''}!`);
           state.phase = 'player';
-          updateUnitCard(unit, null);
           finishUnitTurn(unit);
         });
       };
@@ -1213,19 +1215,18 @@
         }
       }
 
-      // 4. Turn 5 Dynamic Deterioration — Nn. Maya collapses Yellow -> Red!
-      const maya = state.victims.find(v => v.deterioratesAtTurn === state.turn && !v.evacuated && !v.died);
-      if (maya) {
-        maya.discovered = true;
-        maya.deteriorated = true;
-        maya.pose = 'supine';
-        maya.vitals = { ...maya.deterioratedVitals };
-        maya.expectedTag = maya.deterioratedTag;
-        maya.survivalTurns = 5;
-        maya.survivalMax = 5;
-        maya.stabilized = false;
-        notes.push(`🚨 DARURAT RE-TRIASE! ${maya.name} mengalami syok hemoragik (Kuning → MERAH)!`);
-      }
+      // 4. Scheduled Dynamic Deteriorations (Turn 5 Nn. Maya & Turn 6 Tn. Fadli!)
+      state.victims.filter(v => v.deterioratesAtTurn === state.turn && !v.evacuated && !v.died).forEach(det => {
+        det.discovered = true;
+        det.deteriorated = true;
+        det.pose = 'supine';
+        det.vitals = { ...det.deterioratedVitals };
+        det.expectedTag = det.deterioratedTag;
+        det.survivalTurns = 5;
+        det.survivalMax = 5;
+        det.stabilized = false;
+        notes.push(`🚨 DARURAT RE-TRIASE! ${det.name} mengalami perburukan kritis (Kuning → MERAH)!`);
+      });
 
       // 5. Critical Victim Survival Turn Countdown (paused if Stabilized or next to Ns. Fatimah!)
       const fatimah = state.units.find(u => u.id === 'u_fatimah');
@@ -1265,7 +1266,7 @@
       checkChapterComplete();
 
       if (!state.ended) {
-        showPhaseBanner(false, `TURN ${state.turn} — SEMUA 6 UNIT SIAP BERTINDAK`, () => {
+        showPhaseBanner(false, `TURN ${state.turn} — SEMUA ${state.units.length} UNIT SIAP BERTINDAK`, () => {
           if (notes.length > 0) showToast(notes[0], notes[0].includes('⚠️') || notes[0].includes('🚨') || notes[0].includes('☠️'), 5200);
         });
       }
@@ -1289,7 +1290,7 @@
     leg_splint: 'Bidai / Collar'
   };
   const formatLsi = id => LSI_SHORT[id] || id;
-  const formatSquadLabel = name => name.replace('SAR Bravo-', 'SAR-');
+  const formatSquadLabel = name => name.replace('SAR Bravo-', 'SAR-').replace('Sdr. ', '');
 
   function openAarReport() {
     state.ended = true;
@@ -1311,16 +1312,17 @@
     });
 
     const n = state.victims.length;
+    const salvageable = state.victims.filter(v => v.expectedTag !== 'black').length || 1;
     const acc = Math.round((correct / n) * 100);
     const underP = Math.round((under / n) * 100);
     const overP = Math.round((over / n) * 100);
     const lsiP = lsiTot ? Math.round((lsiOk / lsiTot) * 100) : 100;
-    const score = Math.round(acc * 0.45 + lsiP * 0.35 + (alive / 14) * 20);
+    const score = Math.round(acc * 0.45 + lsiP * 0.35 + (alive / salvageable) * 20);
     const rank = score >= 90 ? 'S — TACTICIAN GOLD' : (score >= 76 ? 'A — EMT COMMANDER' : (score >= 60 ? 'B — SIAGA BAIK' : 'C — PERLU LATIHAN'));
 
     document.getElementById('aar-content').innerHTML = `
       <h1>📊 Rapor WHO EMT — Chapter 1: Distrik Gempa (2D SRPG)</h1>
-      <p>Total Giliran: <b>${state.turn} Turn</b> · Korban Ditemukan: <b>${discovered}/16</b> · Peringkat Taktis: <b style="color:#fef08a;">${rank} (${score}/100)</b></p>
+      <p>Total Giliran: <b>${state.turn} Turn</b> · Korban Ditemukan: <b>${discovered}/${n}</b> · Peringkat Taktis: <b style="color:#fef08a;">${rank} (${score}/100)</b></p>
       <div class="aar-kpis">
         <div class="kpi"><span>Akurasi Triase</span><strong style="color:${acc>=80?'#4ade80':'#fbbf24'}">${acc}%</strong></div>
         <div class="kpi"><span>Under-Triage (&lt;5%)</span><strong style="color:${underP<=5?'#4ade80':'#f87171'}">${underP}%</strong></div>
@@ -1369,7 +1371,7 @@
     const b = state.victims.filter(v => v.assignedTag === 'black').length;
     const ev = state.victims.filter(v => v.evacuated).length;
     const hid = state.victims.filter(v => !v.discovered).length;
-    document.getElementById('hud-stats').textContent = `Unit: ${ready}/6 · 🟢${g} 🟡${y} 🔴${r} ⚫${b} · 🚑${ev}/16 · ❓${hid}`;
+    document.getElementById('hud-stats').textContent = `Unit: ${ready}/${state.units.length} · 🟢${g} 🟡${y} 🔴${r} ⚫${b} · 🚑${ev}/${state.victims.length} · ❓${hid}`;
   }
 
   function renderSquadStrip() {
@@ -1563,11 +1565,11 @@
             selUnit.renderX = tile.x; selUnit.renderY = tile.y;
             selUnit.movedThisTurn = true;
             state.phase = 'player';
-            // Reveal any newly adjacent Soft-Fog '?' victims right on arrival!
-            const found = revealVictimsInRadius(selUnit.x, selUnit.y, 4);
+            // Reveal any newly adjacent Soft-Fog '?' victims right on arrival (Ns. Citra = 6 tiles!)
+            const found = revealVictimsInRadius(selUnit.x, selUnit.y, selUnit.id === 'u_citra' ? 6 : 4);
             if (found.length > 0) {
               sfx.scan();
-              showToast(`👁️ Ditemukan ${found.length} korban: ${found.map(f => f.name).join(', ')}!`);
+              showToast(`👁️ ${selUnit.name} menemukan ${found.length} korban: ${found.map(f => f.name).join(', ')}!`);
             }
             openCommandMenu(selUnit);
           }
@@ -1610,7 +1612,7 @@
       if (e.code.startsWith('Arrow')) e.preventDefault();
       keys.add(e.code);
     }
-    if (['1','2','3','4','5','6'].includes(e.key)) {
+    if (['1','2','3','4','5','6','7','8','9'].includes(e.key)) {
       const u = state.units[Number(e.key) - 1];
       if (u) { centerCameraOnTile(u.x, u.y); updateUnitCard(u, null); if (!u.acted) selectUnit(u); }
     } else if (e.code === 'Tab') {
@@ -1652,7 +1654,7 @@
     mp.classList.toggle('exam', mode === 'exam');
     centerCameraOnTile(15, 7);
     showGuide(GUIDE_DUR);
-    showPhaseBanner(false, 'TURN 1 — PILIH UNIT [1–6] & JELAJAHI DISTRIK GEMPA');
+    showPhaseBanner(false, `TURN 1 — PILIH UNIT [1–${state.units.length}] & JELAJAHI DISTRIK GEMPA`);
   }
   document.getElementById('btn-start-practice').onclick = () => startChapter('practice');
   document.getElementById('btn-start-exam').onclick = () => startChapter('exam');
@@ -1824,7 +1826,12 @@
     // Draw Fire Emblem Path Arrow
     if (state.activePath.length > 1) drawPathArrow(state.activePath);
 
-    // Draw 16 Casualties (or Soft-Fog '?' Discovery Markers!)
+    // Classic Fire Emblem sprite headroom pop (36x36 chibi rendered at 1.12x tile!)
+    const sprSz = Math.round(sz * 1.12);
+    const sprOffX = -Math.round((sprSz - sz) / 2);
+    const sprOffY = -Math.round(sprSz - sz) + 2;
+
+    // Draw 24 Casualties (or Soft-Fog '?' Discovery Markers!)
     state.victims.forEach(v => {
       if (v.evacuated || v.carriedBy) return;
       const sx = Math.floor(v.x * TILE * cam.zoom - cam.x + shX);
@@ -1848,7 +1855,7 @@
       }
 
       const spr = getVictimMapSprite(v, animFrame);
-      ctx.drawImage(spr, sx, sy, sz, sz);
+      ctx.drawImage(spr, sx + sprOffX, sy + sprOffY, sprSz, sprSz);
 
       // Tiny GBA Triage Tag / Survival Turns / Trapped Icon Badges!
       if (v.assignedTag) {
@@ -1877,12 +1884,12 @@
       }
     });
 
-    // Draw 6 Playable SRPG Squad Units
+    // Draw 9 Playable SRPG Squad Units
     state.units.forEach((u, i) => {
       const sx = Math.floor(u.renderX * TILE * cam.zoom - cam.x + shX);
       const sy = Math.floor(u.renderY * TILE * cam.zoom - cam.y + shY);
       const spr = getUnitMapSprite(u.visual, animFrame + i, u.acted, !!u.carryingVictimId);
-      ctx.drawImage(spr, sx, sy, sz, sz);
+      ctx.drawImage(spr, sx + sprOffX, sy + sprOffY, sprSz, sprSz);
 
       // Selected unit glowing gold GBA tile bracket
       if (u.id === state.selectedUnitId) {
@@ -1891,7 +1898,7 @@
         ctx.strokeRect(sx + 2, sy + 2, sz - 4, sz - 4);
       }
       // Small hotkey pip
-      ctx.fillStyle = u.role === 'sar' ? '#ea580c' : '#1d4ed8';
+      ctx.fillStyle = u.role === 'sar' ? '#ea580c' : (u.visual === 'surgeon_teal' ? '#0d9488' : '#1d4ed8');
       ctx.fillRect(sx + 2, sy + sz - 12, 11, 10);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace';
       ctx.fillText(String(i + 1), sx + 5, sy + sz - 4);
