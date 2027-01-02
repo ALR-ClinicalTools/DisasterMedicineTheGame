@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMT Tactical RPG 2D — Chapter 1: Distrik Gempa (GBA/NDS Fire Emblem Style)</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1830'/%3E%3Crect x='13' y='6' width='6' height='20' fill='%23ef4444'/%3E%3Crect x='6' y='13' width='20' height='6' fill='%23ef4444'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #080d18;
+    --fe-navy: rgba(13, 24, 48, 0.94);
+    --fe-navy-dark: rgba(8, 15, 32, 0.97);
+    --fe-gold: #eab308;
+    --fe-gold-dim: rgba(234, 179, 8, 0.48);
+    --fe-cyan: #38bdf8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+
+  /* 100% FULLSCREEN PURE 2D PIXEL CANVAS */
+  #map-canvas {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    display: block; cursor: crosshair;
+    image-rendering: pixelated;
+  }
+
+  /* CLASSIC GBA/NDS BEVELED PANEL FRAME */
+  .fe-box {
+    background: var(--fe-navy);
+    border: 2px solid var(--fe-gold-dim);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 10px 28px rgba(0,0,0,0.65);
+    border-radius: 6px;
+  }
+
+  /* TOP COMPACT STATUS BAR */
+  #top-bar {
+    position: fixed; top: 8px; left: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 10px;
+  }
+  .tb-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .chap-title { font-weight: 900; font-size: 12.5px; color: #fef08a; letter-spacing: 0.4px; white-space: nowrap; }
+  .pill {
+    font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 4px;
+    background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.35);
+    white-space: nowrap;
+  }
+  .pill.phase-player { background: #1d4ed8; border-color: #93c5fd; color: #fff; }
+  .pill.phase-disaster { background: #b91c1c; border-color: #fca5a5; color: #fff; }
+  .pill.exam { background: #991b1b; border-color: #f87171; color: #fff; }
+
+  .btn {
+    border: 1.5px solid rgba(148, 163, 184, 0.38);
+    background: linear-gradient(180deg, #1e3256, #13213c);
+    color: #f1f5f9; font-size: 11px; font-weight: 800;
+    padding: 4px 8px; border-radius: 5px; cursor: pointer;
+    transition: all 0.12s ease; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--fe-gold); color: #fef08a; background: linear-gradient(180deg, #27416f, #182a4c); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn.active { border-color: #38bdf8; background: #0284c7; color: #fff; }
+  .btn.end-turn {
+    border-color: #fde047;
+    background: linear-gradient(180deg, #ca8a04, #854d0e); color: #fff;
+  }
+  .btn.end-turn:hover { background: linear-gradient(180deg, #eab308, #a16207); }
+
+  /* COMPACT AUTO-FADING CONTROLS GUIDE (TOP-RIGHT UNDER KONTROL BTN) */
+  #controls-guide {
+    position: fixed; top: 54px; right: 10px; z-index: 22;
+    width: 266px; padding: 8px 10px 10px;
+    opacity: 0; transform: translateY(-6px); pointer-events: none;
+    transition: opacity 0.45s ease, transform 0.3s ease;
+    overflow: hidden;
+  }
+  #controls-guide.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .cg-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(234,179,8,0.28); padding-bottom: 4px; margin-bottom: 5px; }
+  .cg-head strong { font-size: 10.5px; color: #fef08a; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cg-row { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #cbd5e1; margin: 2.5px 0; }
+  kbd {
+    display: inline-block; padding: 1px 4.5px; font-size: 9.5px; font-weight: 800;
+    color: #fff; background: #1e293b; border: 1px solid #64748b; border-bottom-width: 2px; border-radius: 3px;
+  }
+  .cg-bar { position: absolute; left: 0; bottom: 0; height: 2.5px; width: 100%; background: var(--fe-gold); transform-origin: left; }
+
+  /* NDS-STYLE BOTTOM-LEFT UNIT / VICTIM STATUS CARD */
+  #unit-card {
+    position: fixed; bottom: 10px; left: 10px; z-index: 20;
+    width: 344px; padding: 8px 10px;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .uc-portrait {
+    width: 56px; height: 56px; border-radius: 5px;
+    border: 2px solid var(--fe-gold-dim);
+    background: #0f172a; image-rendering: pixelated; flex-shrink: 0;
+  }
+  .uc-info { flex: 1; min-width: 0; }
+  .uc-name { font-size: 13px; font-weight: 900; color: #fef08a; display: flex; justify-content: space-between; align-items: center; }
+  .uc-sub { font-size: 10.5px; color: #93c5fd; margin: 1px 0 4px; }
+  .uc-kits { display: flex; flex-wrap: wrap; gap: 3px; }
+  .kit-tag {
+    font-size: 9.5px; font-weight: 800; padding: 1.5px 5px; border-radius: 3px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0;
+  }
+  .kit-tag.zero { opacity: 0.35; }
+
+  /* CLASSIC FIRE EMBLEM BOTTOM-CENTER QUICK UNIT STRIP */
+  #squad-strip {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 4px; padding: 5px 7px;
+  }
+  .sq-mini {
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+    border-radius: 5px; padding: 4px 7px; cursor: pointer;
+    font-size: 10.5px; font-weight: 800; text-align: left; min-width: 84px;
+    transition: all 0.12s ease;
+  }
+  .sq-mini:hover { border-color: var(--fe-gold); }
+  .sq-mini.selected { border-color: #38bdf8; background: #1e3a8a; }
+  .sq-mini.acted { opacity: 0.48; filter: grayscale(0.75); }
+  .sq-mini small { display: block; font-size: 9px; color: #94a3b8; font-weight: 700; }
+
+  /* CLASSIC FIRE EMBLEM BOTTOM-RIGHT TERRAIN INFO BOX */
+  #terrain-box {
+    position: fixed; bottom: 10px; right: 10px; z-index: 20;
+    width: 242px; padding: 8px 10px;
+  }
+  .tb-tname { font-size: 12.5px; font-weight: 900; color: #fef08a; display: flex; justify-content: space-between; }
+  .tb-tcost { font-size: 10.5px; color: #7dd3fc; font-weight: 800; margin: 2px 0; }
+  .tb-tnote { font-size: 10.5px; color: #cbd5e1; line-height: 1.35; }
+
+  /* CLASSIC FIRE EMBLEM CONTEXT COMMAND MENU */
+  #cmd-menu {
+    position: fixed; z-index: 35; min-width: 196px; padding: 6px;
+    display: none; flex-direction: column; gap: 3px;
+  }
+  #cmd-menu.open { display: flex; }
+  .cmd-head { font-size: 10px; font-weight: 900; color: #fef08a; text-transform: uppercase; padding: 2px 6px 4px; border-bottom: 1px solid rgba(234,179,8,0.3); margin-bottom: 2px; }
+  .cmd-btn {
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 28, 54, 0.92); color: #f8fafc;
+    font-size: 11.5px; font-weight: 800; padding: 6px 9px; border-radius: 4px;
+    text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .cmd-btn:hover { border-color: var(--fe-gold); background: #1e3a8a; color: #fef08a; }
+  .cmd-btn.special { border-color: #fb923c; background: rgba(124, 45, 18, 0.72); }
+  .cmd-btn.undo { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+
+  /* SWEEPING FIRE EMBLEM PHASE BANNER */
+  #phase-banner {
+    position: fixed; top: 50%; left: 0; right: 0; transform: translateY(-50%);
+    z-index: 50; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 18px 0;
+    background: linear-gradient(90deg, transparent, rgba(29, 78, 216, 0.92) 25%, rgba(29, 78, 216, 0.92) 75%, transparent);
+    border-top: 2px solid #93c5fd; border-bottom: 2px solid #93c5fd;
+    opacity: 0; transition: opacity 0.25s ease;
+  }
+  #phase-banner.disaster {
+    background: linear-gradient(90deg, transparent, rgba(153, 27, 27, 0.94) 25%, rgba(153, 27, 27, 0.94) 75%, transparent);
+    border-color: #fca5a5;
+  }
+  #phase-banner.show { opacity: 1; }
+  #phase-banner h2 { font-size: 30px; font-weight: 900; letter-spacing: 3px; color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,0.7); }
+  #phase-banner p { font-size: 12.5px; color: #fef08a; font-weight: 800; letter-spacing: 1px; margin-top: 3px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 30;
+    pointer-events: none; padding: 7px 14px; font-size: 12px; font-weight: 800;
+    opacity: 0; transition: opacity 0.22s ease; text-align: center; max-width: 640px;
+  }
+  #toast.show { opacity: 1; }
+  #toast.danger { border-color: #ef4444; background: rgba(69, 10, 10, 0.95); color: #fecaca; }
+
+  /* MODALS: BRIEFING, CLINICAL FORECAST, TRADE, GBA CUT-IN, WHO AAR */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(4, 8, 18, 0.78); backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.hidden { display: none; }
+  .modal-card {
+    max-width: 740px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 18px 20px;
+  }
+  .modal-card h1 { font-size: 19px; color: #fef08a; margin-bottom: 6px; }
+  .modal-card p { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 10px; }
+
+  /* CLINICAL FORECAST MODAL (FIRE EMBLEM BATTLE FORECAST!) */
+  .fc-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 10px; }
+  .fc-side { background: rgba(8, 15, 32, 0.9); border: 1.5px solid rgba(148,163,184,0.28); border-radius: 6px; padding: 9px; }
+  .fc-head { display: flex; gap: 8px; align-items: center; margin-bottom: 7px; }
+  .fc-head img { width: 44px; height: 44px; border: 1.5px solid var(--fe-gold-dim); border-radius: 4px; image-rendering: pixelated; }
+  .vitals-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-size: 10.5px; margin-top: 6px; }
+  .vm { background: #0f172a; border: 1px solid rgba(148,163,184,0.2); border-radius: 4px; padding: 3px 5px; }
+  .vm span { display: block; font-size: 8.5px; color: #94a3b8; }
+  .vm.bad strong { color: #f87171; }
+  .vm.ok strong { color: #4ade80; }
+  .lsi-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0; }
+  .lsi-opt {
+    border: 1.5px solid rgba(148,163,184,0.28); background: #0f1d38; color: #f8fafc;
+    border-radius: 5px; padding: 6px 8px; cursor: pointer; text-align: left; font-size: 11px; font-weight: 800;
+  }
+  .lsi-opt:hover:not(:disabled) { border-color: var(--fe-gold); background: #1e3a8a; }
+  .lsi-opt:disabled { opacity: 0.38; cursor: not-allowed; }
+  .lsi-opt.done { border-color: #4ade80; background: #14532d; }
+  .lsi-opt small { display: block; font-size: 9.5px; color: #93c5fd; font-weight: 600; margin-top: 2px; }
+  .tag-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 6px; }
+  .tag-opt { border: 1.5px solid transparent; border-radius: 5px; padding: 6px; font-size: 11px; font-weight: 900; color: #fff; cursor: pointer; opacity: 0.8; }
+  .tag-opt:hover, .tag-opt.active { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+  .tag-opt.green { background: #15803d; } .tag-opt.yellow { background: #a16207; }
+  .tag-opt.red { background: #b91c1c; }   .tag-opt.black { background: #1f2937; }
+
+  /* GBA 2D CUT-IN STAGE MODAL */
+  #cutin-box {
+    width: 420px; max-width: 94vw; padding: 8px;
+    border: 3px solid var(--fe-gold); background: #070b14; border-radius: 8px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.9);
+  }
+  #cutin-canvas { width: 100%; height: 220px; display: block; image-rendering: pixelated; border-radius: 4px; }
+
+  /* TRADE MODAL */
+  .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .trade-col { background: #0a1224; border: 1px solid rgba(148,163,184,0.28); border-radius: 6px; padding: 9px; }
+  .trade-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(148,163,184,0.12); font-size: 11.5px; }
+
+  /* BRIEFING / AAR GRIDS */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .mode-btn {
+    border: 2px solid #38bdf8; border-radius: 8px; padding: 12px; cursor: pointer;
+    background: linear-gradient(135deg, rgba(2,132,199,0.28), rgba(15,23,42,0.95));
+    color: #fff; text-align: left;
+  }
+  .mode-btn.exam { border-color: #f97316; background: linear-gradient(135deg, rgba(234,88,12,0.28), rgba(15,23,42,0.95)); }
+  .mode-btn h3 { font-size: 14px; margin-bottom: 4px; color: #fef08a; }
+  .mode-btn small { font-size: 11px; color: #cbd5e1; line-height: 1.4; display: block; }
+  .aar-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .kpi { background: #0a1224; border: 1px solid var(--fe-gold-dim); border-radius: 6px; padding: 8px; text-align: center; }
+  .kpi span { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 800; }
+  .kpi strong { font-size: 19px; color: #fff; }
+  table.aar-tbl { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+  table.aar-tbl th, table.aar-tbl td { padding: 5px 7px; border-bottom: 1px solid rgba(148,163,184,0.16); text-align: left; }
+  table.aar-tbl th { color: #fef08a; font-size: 10px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<canvas id="map-canvas"></canvas>
+
+<!-- TOP STATUS BAR -->
+<header id="top-bar" class="fe-box">
+  <div class="tb-group">
+    <span class="chap-title">⚔️ CH.1 DISTRIK GEMPA (24×18)</span>
+    <span id="hud-phase" class="pill phase-player">TURN 1 · PLAYER PHASE</span>
+    <span id="hud-mode" class="pill">LATIHAN</span>
+    <span id="hud-stats" class="pill">Unit: 6/6 · 🟢0 🟡0 🔴0 ⚫0 · 🚑0/16 · ❓10</span>
+  </div>
+  <div class="tb-group">
+    <button id="btn-anim" class="btn active" title="Toggle Animasi Cut-In gaya Fire Emblem GBA">⚡ Cut-In: ON</button>
+    <button id="btn-sfx" class="btn active">🔊 SFX</button>
+    <button id="btn-controls" class="btn">⌨️ Kontrol</button>
+    <button id="btn-end-turn" class="btn end-turn">⏭ Akhiri Giliran</button>
+    <button id="btn-aar" class="btn">📊 Rapor WHO</button>
+  </div>
+</header>
+
+<!-- AUTO-FADING TOP-LEFT CONTROLS GUIDE -->
+<aside id="controls-guide" class="fe-box">
+  <div class="cg-head">
+    <strong>⌨️ Kontrol GBA/NDS Tactical RPG</strong>
+    <button id="cg-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-weight:900;">✕</button>
+  </div>
+  <div class="cg-row"><span>Geser Peta (Pan)</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Drag</span></div>
+  <div class="cg-row"><span>Zoom Peta</span><span><kbd>Scroll</kbd></span></div>
+  <div class="cg-row"><span>Pilih / Gerak / Menu</span><span><kbd>Klik Kiri</kbd></span></div>
+  <div class="cg-row"><span>Batal / Undo Gerak</span><span><kbd>Klik Kanan</kbd> / <kbd>Esc</kbd></span></div>
+  <div class="cg-row"><span>Unit Berikutnya</span><span><kbd>Tab</kbd> · <kbd>1</kbd>–<kbd>6</kbd></span></div>
+  <div class="cg-row"><span>Akhiri Giliran</span><span><kbd>Spasi</kbd></span></div>
+  <div class="cg-bar" id="cg-bar"></div>
+</aside>
+
+<div id="toast" class="fe-box"></div>
+
+<!-- FIRE EMBLEM PHASE BANNER -->
+<div id="phase-banner">
+  <h2 id="pb-title">PLAYER PHASE</h2>
+  <p id="pb-sub">TURN 1 — PIMPIN TIM EMT &amp; SAR</p>
+</div>
+
+<!-- NDS BOTTOM-LEFT UNIT / VICTIM STATUS CARD -->
+<section id="unit-card" class="fe-box">
+  <img id="uc-img" class="uc-portrait" alt="Portrait">
+  <div class="uc-info">
+    <div class="uc-name"><span id="uc-name">dr. Adi</span><span id="uc-mov" style="font-size:10.5px;color:#38bdf8;">MOV 5</span></div>
+    <div class="uc-sub" id="uc-sub">Field Commander · Siap Bertindak</div>
+    <div id="uc-passive" style="font-size:9.5px;color:#fde68a;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <div class="uc-kits" id="uc-kits"></div>
+  </div>
+</section>
+
+<!-- BOTTOM-CENTER QUICK SQUAD STRIP -->
+<nav id="squad-strip" class="fe-box"></nav>
+
+<!-- CLASSIC FIRE EMBLEM BOTTOM-RIGHT TERRAIN BOX -->
+<section id="terrain-box" class="fe-box">
+  <div class="tb-tname"><span id="tb-name">Jalan Aspal</span><span id="tb-coord" style="font-size:10px;color:#94a3b8;">[18, 2]</span></div>
+  <div class="tb-tcost" id="tb-cost">MOV: Nakes 1 · SAR 1</div>
+  <div class="tb-tnote" id="tb-note">Jalur cepat standar menuju sektor bencana.</div>
+</section>
+
+<!-- POP-UP FIRE EMBLEM COMMAND MENU -->
+<div id="cmd-menu" class="fe-box"></div>
+
+<!-- MISSION BRIEFING START MODAL -->
+<div class="modal-bg" id="modal-start">
+  <div class="modal-card fe-box">
+    <h1>⚔️ EMT Tactical RPG 2D — Chapter 1: Distrik Gempa</h1>
+    <p>Simulasi <strong>Disaster Medicine Turn-Based Tactical RPG</strong> murni 2D bergaya klasik <strong>GBA–NDS Fire Emblem</strong> di atas peta distrik besar <strong>24×18 tile</strong> (Apartemen Runtuh, Sektor Sekolah JumpSTART, Jalan Layang Terbakar, dan Pos Triage EMT).</p>
+    <div class="fc-split">
+      <div class="fc-side" style="font-size:11.5px;line-height:1.48;color:#cbd5e1;">
+        <strong style="color:#fef08a;display:block;margin-bottom:4px;">🗺️ Mekanik Taktis ala Fire Emblem</strong>
+        • <b>Player Phase ↔ Disaster Phase:</b> Gerakkan 6 unit (Tile Biru), pilih aksi (Menu Komando), lalu akhiri giliran.<br>
+        • <b>Soft Fog ❓ &amp; Thermal Scan:</b> 10 korban tersembunyi di puing! Dekati atau pakai <b>📡 Thermal Scan</b> Tim SAR.<br>
+        • <b>Carry SAR · Trade · Resupply:</b> SAR bisa <b>Bongkar Jalur</b>, <b>Padamkan Api</b>, &amp; <b>Angkut Tandu</b> ke Velbed/Ambulans. Kit medis terbatas — pakai <b>Trade</b> dari Sdr. Dika atau <b>Resupply</b> di Tenda!<br>
+        • <b>⚠️ Warning Tiles Merah:</b> Menandai lokasi runtuhan gempa susulan 1 turn sebelumnya!
+      </div>
+      <div class="fc-side" style="font-size:11.5px;line-height:1.48;color:#cbd5e1;">
+        <strong style="color:#7dd3fc;display:block;margin-bottom:4px;">🩺 Protokol SALT/START + JumpSTART</strong>
+        • Pakai <b>📢 SALT Megaphone</b> dr. Adi untuk memanggil korban mampu jalan ke Zona Hijau.<br>
+        • Sektor Sekolah (Barat Daya) berisi <b>Anak JumpSTART</b> — anak apnea + nadi teraba wajib diberi <b>O2 / 5 Napas Buatan</b> (bukan Hitam!).<br>
+        • Waspada <b>Deteriorasi Turn 5</b> (Nn. Maya memburuk Kuning → Merah → <b>Re-Triase</b>!).<br>
+        <span style="color:#fca5a5;font-weight:800;">⚠️ Wajib dimainkan di Desktop/Laptop dengan Mouse &amp; Keyboard (WASD geser peta).</span>
+      </div>
+    </div>
+    <div class="mode-grid">
+      <button class="mode-btn" id="btn-start-practice">
+        <h3>🟢 Mulai Mode Latihan</h3>
+        <small>Menampilkan hint klinis SALT/START &amp; JumpSTART di jendela Clinical Forecast sebelum eksekusi tindakan.</small>
+      </button>
+      <button class="mode-btn exam" id="btn-start-exam">
+        <h3>🔴 Mulai Mode Ujian (WHO EMT)</h3>
+        <small>Tanpa hint klinis, evaluasi ketat Under-Triage (&lt;5%), Over-Triage (&lt;35%), LSI, Re-Triase, &amp; Surge RS.</small>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CLINICAL ACTION FORECAST MODAL (FIRE EMBLEM BATTLE FORECAST) -->
+<div class="modal-bg hidden" id="modal-forecast">
+  <div class="modal-card fe-box" id="forecast-content"></div>
+</div>
+
+<!-- FIRE EMBLEM 2-COLUMN TRADE MODAL -->
+<div class="modal-bg hidden" id="modal-trade">
+  <div class="modal-card fe-box" id="trade-content" style="max-width:560px;"></div>
+</div>
+
+<!-- GBA SIDE-VIEW 2D ACTION CUT-IN MODAL -->
+<div class="modal-bg hidden" id="modal-cutin" style="z-index:75;">
+  <div id="cutin-box">
+    <canvas id="cutin-canvas" width="400" height="210"></canvas>
+  </div>
+</div>
+
+<!-- WHO EMT CHAPTER 1 AAR MODAL -->
+<div class="modal-bg hidden" id="modal-aar">
+  <div class="modal-card fe-box" id="aar-content"></div>
+</div>
+
+<script type="module">
+  import {
+    getTerrainTile,
+    getUnitMapSprite,
+    getVictimMapSprite,
+    getPixelPortraitDataURL,
+    renderGbaCutInFrame
+  } from './js/pixel-sprites.js';
+  import {
+    MAP_W, MAP_H, TERRAIN_INFO, createInitialMapGrid, DANGER_EVENTS,
+    KIT_META, LSI_DEFS, INITIAL_UNITS, INITIAL_VICTIMS, INITIAL_HOSPITALS, RetroSFX
+  } from './js/srpg-chapter1.js';
+
+  // ==========================================================================
+  // 1. CANVAS & CAMERA STATE (PURE 2D PIXEL TILEMAP)
+  // ==========================================================================
+  const canvas = document.getElementById('map-canvas');
+  const ctx = canvas.getContext('2d');
+  const TILE = 48; // Crisp 2x scale of 24x24 GBA tiles!
+  const sfx = new RetroSFX();
+
+  const cam = {
+    x: 520, y: 120, zoom: 1.0,
+    targetX: null, targetY: null,
+    dragging: false, dragStartX: 0, dragStartY: 0, camStartX: 0, camStartY: 0,
+    shake: 0
+  };
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ctx.imageSmoothingEnabled = false;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function clampCam() {
+    const mapPxW = MAP_W * TILE * cam.zoom;
+    const mapPxH = MAP_H * TILE * cam.zoom;
+    const padX = 140, padY = 120;
+    const minX = -padX, maxX = Math.max(minX, mapPxW - canvas.width + padX);
+    const minY = -padY, maxY = Math.max(minY, mapPxH - canvas.height + padY);
+    cam.x = Math.max(minX, Math.min(maxX, cam.x));
+    cam.y = Math.max(minY, Math.min(maxY, cam.y));
+  }
+
+  function centerCameraOnTile(tx, ty) {
+    cam.targetX = (tx + 0.5) * TILE * cam.zoom - canvas.width / 2;
+    cam.targetY = (ty + 0.5) * TILE * cam.zoom - canvas.height / 2;
+  }
+
+  function screenToTile(sx, sy) {
+    const wx = (sx + cam.x) / cam.zoom;
+    const wy = (sy + cam.y) / cam.zoom;
+    const tx = Math.floor(wx / TILE);
+    const ty = Math.floor(wy / TILE);
+    if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) return null;
+    return { x: tx, y: ty };
+  }
+
+  // ==========================================================================
+  // 2. CORE SRPG GAME STATE
+  // ==========================================================================
+  const state = {
+    started: false,
+    ended: false,
+    mode: 'practice',
+    phase: 'player', // 'player' | 'disaster' | 'busy'
+    turn: 1,
+    animCutInOn: true,
+    grid: createInitialMapGrid(),
+    units: [],
+    victims: [],
+    hospitals: INITIAL_HOSPITALS.map(h => ({ ...h })),
+    selectedUnitId: null,
+    moveStartPos: null,     // For Fire Emblem Undo Move!
+    reachable: new Map(),   // key "x,y" -> { cost, prev }
+    hoverTile: { x: 18, y: 2 },
+    activePath: [],
+    unitWalkAnim: null,     // { unit, path, idx, t, onDone }
+    radarPulse: null,       // { x, y, r, maxR, color }
+    dangerTiles: new Set(), // key "x,y" pulsing red danger warnings!
+    cutIn: null,            // { unit, patient, title, resultText, color, t, dur, onDone }
+    reTriagedCorrectly: false
+  };
+
+  function initEntities() {
+    state.units = INITIAL_UNITS.map(u => ({
+      ...u,
+      renderX: u.x, renderY: u.y,
+      kits: { ...u.maxKits },
+      acted: false,
+      movedThisTurn: false,
+      stunnedPenalty: 0,
+      carryingVictimId: null
+    }));
+    state.victims = INITIAL_VICTIMS.map(v => ({
+      ...v,
+      injuries: new Set(v.injuries),
+      appliedLsi: new Set(),
+      vitals: { ...v.vitals },
+      assignedTag: null,
+      deteriorated: false,
+      stabilized: false,
+      died: false,
+      evacuated: false,
+      carriedBy: null,
+      saltOrdered: false,
+      survivalMax: v.survivalTurns
+    }));
+    // Initial soft-fog reveal around starting squad
+    revealAroundAllUnits();
+    renderSquadStrip();
+    updateTopBar();
+    updateUnitCard(state.units[0], null);
+  }
+
+  // ==========================================================================
+  // 3. HELPERS: TOAST, PHASE BANNER, SOFT FOG, DIJKSTRA MOVEMENT BFS
+  // ==========================================================================
+  let toastTimer = null;
+  function showToast(msg, danger = false, ms = 3600) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.toggle('danger', danger);
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function showPhaseBanner(isDisaster, subText, cb) {
+    const el = document.getElementById('phase-banner');
+    el.classList.toggle('disaster', isDisaster);
+    document.getElementById('pb-title').textContent = isDisaster ? `DISASTER PHASE — TURN ${state.turn}` : `PLAYER PHASE — TURN ${state.turn}`;
+    document.getElementById('pb-sub').textContent = subText;
+    el.classList.add('show');
+    sfx.phase(isDisaster);
+    setTimeout(() => {
+      el.classList.remove('show');
+      if (cb) cb();
+    }, 1250);
+  }
+
+  function keyOf(x, y) { return `${x},${y}`; }
+  function manhattan(x1, y1, x2, y2) { return Math.abs(x1 - x2) + Math.abs(y1 - y2); }
+
+  function unitAt(x, y, ignoreId = null) {
+    return state.units.find(u => u.id !== ignoreId && u.x === x && u.y === y);
+  }
+  function victimAt(x, y) {
+    return state.victims.find(v => !v.evacuated && !v.carriedBy && v.x === x && v.y === y);
+  }
+
+  function revealVictimsInRadius(cx, cy, radius = 4) {
+    let found = [];
+    state.victims.forEach(v => {
+      if (!v.discovered && !v.evacuated && manhattan(cx, cy, v.x, v.y) <= radius) {
+        v.discovered = true;
+        found.push(v);
+      }
+    });
+    return found;
+  }
+
+  function revealAroundAllUnits() {
+    let total = [];
+    state.units.forEach(u => {
+      total.push(...revealVictimsInRadius(u.x, u.y, 4));
+    });
+    return total;
+  }
+
+  function getEffectiveMov(unit) {
+    let m = unit.mov;
+    // dr. Adi Aura Komando: +1 MOV if starting adjacent to dr. Adi!
+    const adi = state.units.find(x => x.id === 'u_adi');
+    if (adi && unit.id !== adi.id && manhattan(unit.x, unit.y, adi.x, adi.y) <= 1) m += 1;
+    // Fire Emblem Rescue/Carry weight penalty (-1 MOV while carrying stretcher!)
+    if (unit.carryingVictimId) m = Math.max(2, m - 1);
+    if (unit.stunnedPenalty > 0) m = Math.max(2, m - unit.stunnedPenalty);
+    return m;
+  }
+
+  // Dijkstra Movement BFS (respects Rubble-Walker, terrain walls, other units/victims)
+  function computeReachable(unit) {
+    const maxMov = getEffectiveMov(unit);
+    const dist = new Map();
+    const prev = new Map();
+    const startK = keyOf(unit.x, unit.y);
+    dist.set(startK, 0);
+    const pq = [{ x: unit.x, y: unit.y, d: 0 }];
+
+    while (pq.length > 0) {
+      pq.sort((a, b) => a.d - b.d);
+      const cur = pq.shift();
+      const ck = keyOf(cur.x, cur.y);
+      if (cur.d > dist.get(ck)) continue;
+
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => {
+        const nx = cur.x + dx, ny = cur.y + dy;
+        if (nx < 0 || nx >= MAP_W || ny < 0 || ny >= MAP_H) return;
+        const tile = state.grid[ny][nx];
+        const info = TERRAIN_INFO[tile.type];
+        if (!info.passable) return;
+        // Victims occupy their tile (cannot stop on them, can't step through trapped rubble)
+        const vHere = victimAt(nx, ny);
+        if (vHere) return;
+        const cost = unit.role === 'sar' ? info.sarCost : info.cost;
+        const nd = cur.d + cost;
+        if (nd > maxMov) return;
+        const nk = keyOf(nx, ny);
+        if (!dist.has(nk) || nd < dist.get(nk)) {
+          dist.set(nk, nd);
+          prev.set(nk, { x: cur.x, y: cur.y });
+          pq.push({ x: nx, y: ny, d: nd });
+        }
+      });
+    }
+
+    // Remove tiles occupied by other friendly units as final stop destinations (FE pass-through allowed!)
+    const out = new Map();
+    dist.forEach((d, k) => {
+      const [tx, ty] = k.split(',').map(Number);
+      if (!unitAt(tx, ty, unit.id)) {
+        out.set(k, { cost: d, prev: prev.get(k) || null });
+      }
+    });
+    out.set(startK, { cost: 0, prev: null });
+    return { map: out, prev };
+  }
+
+  let currentPrevMap = new Map();
+  function reconstructPath(tx, ty) {
+    const path = [];
+    let cur = { x: tx, y: ty };
+    let guard = 0;
+    while (cur && guard++ < 40) {
+      path.unshift(cur);
+      const k = keyOf(cur.x, cur.y);
+      cur = currentPrevMap.get(k) || null;
+    }
+    return path;
+  }
+
+  // ==========================================================================
+  // 4. UNIT SELECTION, MOVEMENT & FIRE EMBLEM COMMAND MENU
+  // ==========================================================================
+  function selectUnit(unit) {
+    if (!unit || unit.acted || state.phase !== 'player') return;
+    closeCommandMenu();
+    state.selectedUnitId = unit.id;
+    state.moveStartPos = { x: unit.x, y: unit.y };
+    const bfs = computeReachable(unit);
+    state.reachable = bfs.map;
+    currentPrevMap = bfs.prev;
+    state.activePath = [];
+    sfx.select();
+    updateUnitCard(unit, null);
+    renderSquadStrip();
+  }
+
+  function clearSelection() {
+    closeCommandMenu();
+    state.selectedUnitId = null;
+    state.moveStartPos = null;
+    state.reachable = new Map();
+    state.activePath = [];
+    renderSquadStrip();
+  }
+
+  function undoUnitMove() {
+    const u = state.units.find(x => x.id === state.selectedUnitId);
+    if (u && state.moveStartPos && !u.acted) {
+      u.x = state.moveStartPos.x;
+      u.y = state.moveStartPos.y;
+      u.renderX = u.x; u.renderY = u.y;
+      u.movedThisTurn = false;
+      sfx.cancel();
+      selectUnit(u);
+    } else {
+      clearSelection();
+    }
+  }
+
+  function finishUnitTurn(unit) {
+    unit.acted = true;
+    unit.movedThisTurn = false;
+    closeCommandMenu();
+    state.selectedUnitId = null;
+    state.moveStartPos = null;
+    state.reachable = new Map();
+    state.activePath = [];
+
+    // Auto-reveal any nearby '?' victims at final position
+    const found = revealVictimsInRadius(unit.x, unit.y, 4);
+    if (found.length > 0) {
+      sfx.scan();
+      showToast(`👁️ Ditemukan ${found.length} korban di reruntuhan: ${found.map(f => f.name).join(', ')}!`);
+    }
+
+    updateUnitCard(unit, null);
+    renderSquadStrip();
+    updateTopBar();
+    checkChapterComplete();
+
+    // Auto-end Player Phase if all 6 units have acted!
+    if (state.units.every(u => u.acted) && !state.ended) {
+      setTimeout(startDisasterPhase, 450);
+    }
+  }
+
+  function openCommandMenu(unit) {
+    const menu = document.getElementById('cmd-menu');
+    const adjDirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    const adjVictims = [];
+    const adjAllies = [];
+    const adjBreach = [];
+    const adjFire = [];
+    const adjDropTiles = [];
+    let nearDepot = (state.grid[unit.y][unit.x].type === 'depot');
+    let nearMedevac = ['velbed', 'ambulance', 'staging_green'].includes(state.grid[unit.y][unit.x].type);
+
+    adjDirs.forEach(([dx, dy]) => {
+      const nx = unit.x + dx, ny = unit.y + dy;
+      if (nx < 0 || nx >= MAP_W || ny < 0 || ny >= MAP_H) return;
+      const t = state.grid[ny][nx].type;
+      if (t === 'depot') nearDepot = true;
+      if (['velbed', 'ambulance', 'staging_green'].includes(t)) nearMedevac = true;
+      if (t === 'breach') adjBreach.push({ x: nx, y: ny });
+      if (t === 'fire') adjFire.push({ x: nx, y: ny });
+      const v = victimAt(nx, ny);
+      if (v && v.discovered) adjVictims.push(v);
+      const a = unitAt(nx, ny, unit.id);
+      if (a) adjAllies.push(a);
+      if (TERRAIN_INFO[t].passable && !v && !a) adjDropTiles.push({ x: nx, y: ny, type: t });
+    });
+
+    const items = [];
+
+    // 1. Clinical Inspect / LSI / Triage on adjacent discovered victims
+    adjVictims.forEach(v => {
+      if (v.trapped && unit.role === 'sar') {
+        items.push({
+          label: `🪨 Angkat Puing (${v.name})`, cls: 'special',
+          fn: () => executeSarExtract(unit, v)
+        });
+      } else if (!v.trapped) {
+        items.push({
+          label: `🩺 Periksa / LSI (${v.name})`, cls: '',
+          fn: () => openClinicalForecast(unit, v)
+        });
+        if (unit.role === 'sar' && !unit.carryingVictimId && !v.walkingWounded) {
+          items.push({
+            label: `🛟 Angkut Tandu (${v.name})`, cls: 'special',
+            fn: () => executeSarCarry(unit, v)
+          });
+        }
+        // Medevac dispatch if victim is tagged AND near Velbed/Ambulance/Green Staging (or Logistics Dika!)
+        const vTileType = state.grid[v.y][v.x].type;
+        const canEvacHere = ['velbed', 'ambulance', 'staging_green'].includes(vTileType) || nearMedevac || unit.role === 'logistics';
+        if (v.assignedTag && canEvacHere) {
+          items.push({
+            label: `🚑 Rujuk RS (${v.name})`, cls: 'special',
+            fn: () => openClinicalForecast(unit, v, true)
+          });
+        }
+      }
+    });
+
+    // 2. SAR Drop Carried Victim
+    if (unit.carryingVictimId && adjDropTiles.length > 0) {
+      const cv = state.victims.find(x => x.id === unit.carryingVictimId);
+      // Prefer velbed/ambulance drop tile first!
+      adjDropTiles.sort((a, b) => (['velbed', 'ambulance'].includes(b.type) ? 1 : 0) - (['velbed', 'ambulance'].includes(a.type) ? 1 : 0));
+      const bestDrop = adjDropTiles[0];
+      items.push({
+        label: `🛏️ Turunkan ${cv.name} ${bestDrop.type === 'velbed' ? '(Velbed!)' : (bestDrop.type === 'ambulance' ? '(Ambulans!)' : '')}`,
+        cls: 'special',
+        fn: () => executeSarDrop(unit, cv, bestDrop)
+      });
+    }
+
+    // 3. SAR Breach Concrete Barrier & Extinguish Fire
+    if (unit.role === 'sar') {
+      adjBreach.forEach(b => items.push({
+        label: `🔨 Bongkar Jalur [${b.x},${b.y}]`, cls: 'special',
+        fn: () => executeSarBreach(unit, b.x, b.y)
+      }));
+      adjFire.forEach(f => items.push({
+        label: `🔥 Padamkan Api [${f.x},${f.y}]`, cls: 'special',
+        fn: () => executeSarExtinguish(unit, f.x, f.y)
+      }));
+      items.push({
+        label: '📡 Thermal Scan (6 Tile)', cls: '',
+        fn: () => executeThermalScan(unit)
+      });
+    }
+
+    // 4. dr. Adi SALT Megaphone AoE
+    if (unit.special === 'salt') {
+      items.push({
+        label: '📢 SALT Megaphone (6 Tile)', cls: 'special',
+        fn: () => executeSaltMegaphone(unit)
+      });
+    }
+
+    // 5. Classic Fire Emblem Trade Kit & Pos Triage Resupply!
+    adjAllies.forEach(ally => items.push({
+      label: `🔄 Trade Kit (${ally.name})`, cls: '',
+      fn: () => openTradeModal(unit, ally)
+    }));
+    if (nearDepot) {
+      items.push({
+        label: '📦 Resupply Kit Penuh', cls: 'special',
+        fn: () => {
+          unit.kits = { ...unit.maxKits };
+          sfx.heal();
+          showToast(`📦 ${unit.name} mengisi ulang seluruh kit medis di Pos Triage!`);
+          updateUnitCard(unit, null);
+          finishUnitTurn(unit);
+        }
+      });
+    }
+
+    // 6. Wait & Undo Move
+    items.push({ label: '⏳ Tunggu (Selesai)', cls: '', fn: () => { sfx.select(); finishUnitTurn(unit); } });
+    items.push({ label: '↩ Batal Gerak (Undo)', cls: 'undo', fn: undoUnitMove });
+
+    menu.innerHTML = `<div class="cmd-head">AKSI: ${unit.name}</div>` +
+      items.map((it, idx) => `<button class="cmd-btn ${it.cls}" data-idx="${idx}">${it.label}</button>`).join('');
+    menu.querySelectorAll('.cmd-btn').forEach(b => {
+      b.onclick = () => items[Number(b.dataset.idx)].fn();
+    });
+
+    // Position neatly next to unit on screen without going off-edge!
+    const sx = (unit.x + 1.15) * TILE * cam.zoom - cam.x;
+    const sy = (unit.y) * TILE * cam.zoom - cam.y;
+    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - 220, sx))}px`;
+    menu.style.top  = `${Math.max(58, Math.min(window.innerHeight - 310, sy))}px`;
+    menu.classList.add('open');
+  }
+
+  function closeCommandMenu() {
+    document.getElementById('cmd-menu').classList.remove('open');
+  }
+
+  // ==========================================================================
+  // 5. GBA 2D CUT-IN ANIMATION PLAYER & CLINICAL / SAR ACTIONS
+  // ==========================================================================
+  function playGbaCutIn(unit, patient, title, resultText, color, onDone) {
+    if (!state.animCutInOn) {
+      if (onDone) onDone();
+      return;
+    }
+    state.phase = 'busy';
+    closeCommandMenu();
+    document.getElementById('modal-cutin').classList.remove('hidden');
+    state.cutIn = { unit, patient, title, resultText, color, t: 0, dur: 1.35, onDone };
+  }
+
+  function executeSarExtract(unit, v) {
+    sfx.heal();
+    playGbaCutIn(unit, v, '🪨 SAR HEAVY EXTRICATION', `${v.name} BEBAS DARI BETON!`, '#f97316', () => {
+      v.trapped = false;
+      v.injuries.delete('trapped_rubble');
+      showToast(`🪨 ${unit.name} berhasil mengangkat balok beton! ${v.name} kini siap ditangani Nakes!`);
+      state.phase = 'player';
+      finishUnitTurn(unit);
+    });
+  }
+
+  function executeSarCarry(unit, v) {
+    unit.carryingVictimId = v.id;
+    v.carriedBy = unit.id;
+    sfx.select();
+    showToast(`🛟 ${unit.name} mengangkat ${v.name} ke tandu (MOV -1). Bawa ke Bay Velbed / Ambulans!`);
+    finishUnitTurn(unit);
+  }
+
+  function executeSarDrop(unit, v, tile) {
+    unit.carryingVictimId = null;
+    v.carriedBy = null;
+    v.x = tile.x; v.y = tile.y;
+    sfx.select();
+    const bonus = tile.type === 'velbed' ? 'di Bay Velbed!' : (tile.type === 'ambulance' ? 'di sebelah Ambulans!' : 'di tanah aman.');
+    showToast(`🛏️ ${unit.name} menurunkan ${v.name} ${bonus}`);
+    finishUnitTurn(unit);
+  }
+
+  function executeSarBreach(unit, bx, by) {
+    sfx.quake();
+    playGbaCutIn(unit, null, '🔨 SAR CONCRETE BREACH', 'JALUR PINTAS TERBUKA!', '#fb923c', () => {
+      state.grid[by][bx].type = 'rubble';
+      showToast(`🔨 ${unit.name} membongkar blokade beton [${bx},${by}] — jalur pintas terbuka!`);
+      state.phase = 'player';
+      finishUnitTurn(unit);
+    });
+  }
+
+  function executeSarExtinguish(unit, fx, fy) {
+    sfx.scan();
+    playGbaCutIn(unit, null, '🔥 SAR FIRE SUPPRESSION', 'API PADAM · JALUR AMAN!', '#38bdf8', () => {
+      state.grid[fy][fx].type = 'rubble';
+      showToast(`🧯 ${unit.name} memadamkan zona api di [${fx},${fy}]!`);
+      state.phase = 'player';
+      finishUnitTurn(unit);
+    });
+  }
+
+  function executeThermalScan(unit) {
+    sfx.scan();
+    state.radarPulse = { x: unit.x, y: unit.y, r: 0.4, maxR: 6.5, color: '#38bdf8' };
+    const found = revealVictimsInRadius(unit.x, unit.y, 6);
+    showToast(found.length > 0
+      ? `📡 Thermal Scan mendeteksi ${found.length} korban tersembunyi: ${found.map(f => f.name).join(', ')}!`
+      : '📡 Thermal Scan selesai — tidak ada korban tersembunyi baru dalam radius 6 tile.');
+    finishUnitTurn(unit);
+  }
+
+  function executeSaltMegaphone(unit) {
+    sfx.scan();
+    state.radarPulse = { x: unit.x, y: unit.y, r: 0.4, maxR: 6.5, color: '#22c55e' };
+    let count = 0;
+    state.victims.forEach(v => {
+      if (!v.evacuated && v.walkingWounded && manhattan(unit.x, unit.y, v.x, v.y) <= 7) {
+        v.discovered = true;
+        v.saltOrdered = true;
+        count++;
+      }
+    });
+    showToast(`📢 SALT Megaphone! ${count} korban mampu berjalan merespons & bergerak menuju Zona Hijau tiap giliran!`);
+    finishUnitTurn(unit);
+  }
+
+  // ==========================================================================
+  // 6. CLINICAL ACTION FORECAST MODAL (FIRE EMBLEM BATTLE FORECAST!)
+  // ==========================================================================
+  function openClinicalForecast(unit, v, focusEvac = false) {
+    closeCommandMenu();
+    const modal = document.getElementById('modal-forecast');
+    const box = document.getElementById('forecast-content');
+
+    const uPort = getPixelPortraitDataURL(unit.portrait);
+    const vPort = getPixelPortraitDataURL({
+      skin: v.died ? '#9ca3af' : v.skin, hair: v.hair, shirt: v.shirt,
+      expression: v.died ? 'deceased' : v.expression,
+      hijab: !!v.hijab, headBandage: v.injuries.has('head_bleed'),
+      glasses: !!v.glasses, isPediatric: v.isPediatric
+    });
+
+    const vt = v.vitals;
+    const reqList = v.deteriorated ? (v.deterioratedRequiredLsi || []) : (v.requiredLsi || []);
+    const clues = v.deteriorated ? v.deterioratedClues : v.clues;
+    const vTileType = state.grid[v.y][v.x].type;
+    const nearMed = ['velbed', 'ambulance', 'staging_green'].includes(vTileType) ||
+      [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => {
+        const nx = v.x + dx, ny = v.y + dy;
+        return nx>=0 && nx<MAP_W && ny>=0 && ny<MAP_H && ['velbed','ambulance','staging_green'].includes(state.grid[ny][nx].type);
+      }) || unit.role === 'logistics';
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h1 style="margin:0;">🩺 Clinical Action Forecast — ${v.name}</h1>
+        <button class="btn" id="fc-close">✕ Tutup</button>
+      </div>
+      <div class="fc-split">
+        <div class="fc-side">
+          <div class="fc-head">
+            <img src="${uPort}" alt="Unit">
+            <div>
+              <strong style="color:#fef08a;font-size:13px;">${unit.name}</strong>
+              <div style="font-size:10.5px;color:#93c5fd;">${unit.cls} · Stok Kit Medis:</div>
+            </div>
+          </div>
+          <div class="uc-kits">
+            ${Object.entries(KIT_META).map(([k, m]) => `
+              <span class="kit-tag ${unit.kits[k] <= 0 ? 'zero' : ''}">${m.icon} ${m.short}: <b>${unit.kits[k]}</b></span>
+            `).join('')}
+          </div>
+        </div>
+        <div class="fc-side">
+          <div class="fc-head">
+            <img src="${vPort}" alt="Patient">
+            <div>
+              <strong style="color:#fff;font-size:13px;">${v.name} (${v.age} th) ${v.isPediatric ? '👶 JumpSTART' : ''}</strong>
+              <div style="font-size:10.5px;color:${v.stabilized ? '#4ade80' : '#fca5a5'};">
+                Tag: <b>${v.assignedTag ? v.assignedTag.toUpperCase() : 'BELUM'}</b> ·
+                ${v.survivalTurns !== null ? (v.stabilized ? '🛡️ STABIL' : `⏳ Sisa ${v.survivalTurns} Turn!`) : 'Stabil'}
+              </div>
+            </div>
+          </div>
+          <div class="vitals-mini">
+            <div class="vm ${(vt.rr===0||vt.rr>30||(v.isPediatric&&vt.rr>45))?'bad':'ok'}"><span>RR</span><strong>${vt.rr}/m</strong></div>
+            <div class="vm ${(vt.hr===0||vt.hr>125)?'bad':'ok'}"><span>HR</span><strong>${vt.hr}</strong></div>
+            <div class="vm ${vt.spo2<92?'bad':'ok'}"><span>SpO2</span><strong>${vt.spo2}%</strong></div>
+            <div class="vm ${vt.bpSys<90?'bad':'ok'}"><span>TD</span><strong>${vt.bpSys}/${vt.bpDia}</strong></div>
+            <div class="vm ${vt.crt>2.5?'bad':'ok'}"><span>CRT</span><strong>${vt.crt>5?'>5s':vt.crt+'s'}</strong></div>
+            <div class="vm ${vt.avpu!=='Alert'?'bad':'ok'}"><span>AVPU</span><strong>${vt.avpu}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:rgba(15,23,42,0.9);border-left:3px solid ${v.expectedTag==='red'||v.deteriorated?'#ef4444':'#38bdf8'};padding:7px 9px;border-radius:4px;font-size:11.5px;margin-bottom:8px;">
+        ${clues}
+      </div>
+      ${state.mode === 'practice' ? `<div style="background:rgba(6,78,59,0.55);border:1px solid #34d399;padding:6px 9px;border-radius:4px;font-size:11px;color:#a7f3d0;margin-bottom:8px;">💡 <b>Panduan Latihan:</b> ${v.hint}</div>` : ''}
+
+      <div style="font-size:10px;font-weight:900;color:#fef08a;text-transform:uppercase;">1. Eksekusi Intervensi LSI (Memakai 1 Kit &amp; Mengakhiri Giliran Unit)</div>
+      <div class="lsi-list">
+        ${LSI_DEFS.map(d => {
+          const already = v.appliedLsi.has(d.id);
+          const stock = unit.kits[d.kit] || 0;
+          const isReq = reqList.includes(d.id);
+          return `
+            <button class="lsi-opt ${already ? 'done' : ''}" data-lsi="${d.id}" ${(already || stock <= 0 || v.died) ? 'disabled' : ''}>
+              ${already ? '✅ ' : ''}${d.label} <span style="float:right;color:#fef08a;">Kit: ${stock}</span>
+              <small>${d.desc}${state.mode === 'practice' && isReq && !already ? ' · ⭐ PRIORITAS' : ''}</small>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <div style="font-size:10px;font-weight:900;color:#fef08a;text-transform:uppercase;margin-top:8px;">2. Tetapkan Tag Triase (Gratis — Tidak Habiskan Giliran!)</div>
+      <div class="tag-row">
+        <button class="tag-opt green  ${v.assignedTag==='green'?'active':''}"  data-tag="green">HIJAU (Minor)</button>
+        <button class="tag-opt yellow ${v.assignedTag==='yellow'?'active':''}" data-tag="yellow">KUNING (Delayed)</button>
+        <button class="tag-opt red    ${v.assignedTag==='red'?'active':''}"    data-tag="red">MERAH (Immed.)</button>
+        <button class="tag-opt black  ${v.assignedTag==='black'?'active':''}"  data-tag="black">HITAM (Expect.)</button>
+      </div>
+
+      <div style="font-size:10px;font-weight:900;color:#fef08a;text-transform:uppercase;margin-top:10px;">
+        3. Evakuasi Medevac ke RS Rujukan ${nearMed ? '(✅ Dalam Jangkauan Evakuasi!)' : '(Bawa ke Velbed/Ambulans atau dekatkan Sdr. Dika!)'}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:5px;">
+        ${state.hospitals.map(h => `
+          <button class="btn" data-hosp="${h.id}" style="display:flex;justify-content:space-between;padding:7px 10px;" ${(!nearMed || !v.assignedTag || h.used >= h.cap) ? 'disabled' : ''}>
+            <span>🚑 ${h.name} <small style="color:#94a3b8;">(${h.tier})</small></span>
+            <span style="color:${h.used>=h.cap?'#f87171':'#4ade80'};">${h.used}/${h.cap} Bed</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    document.getElementById('fc-close').onclick = () => {
+      modal.classList.add('hidden');
+      if (!unit.acted) openCommandMenu(unit);
+    };
+
+    box.querySelectorAll('[data-tag]').forEach(btn => {
+      btn.onclick = () => {
+        v.assignedTag = btn.dataset.tag;
+        sfx.select();
+        if (v.deteriorated && v.assignedTag === 'red') {
+          state.reTriagedCorrectly = true;
+          showToast(`🚨 Re-Triase Tepat! ${v.name} dinaikkan ke MERAH!`);
+        } else {
+          showToast(`🏷️ Tag ${v.assignedTag.toUpperCase()} terpasang pada ${v.name}.`);
+        }
+        updateTopBar();
+        openClinicalForecast(unit, v);
+      };
+    });
+
+    box.querySelectorAll('[data-lsi]').forEach(btn => {
+      btn.onclick = () => {
+        const def = LSI_DEFS.find(x => x.id === btn.dataset.lsi);
+        if (!def || unit.kits[def.kit] <= 0) return;
+        unit.kits[def.kit]--;
+        v.appliedLsi.add(def.id);
+        modal.classList.add('hidden');
+        sfx.heal();
+
+        let resTxt = `${def.label} TERPASANG!`;
+        if (def.id === 'tourniquet') resTxt = 'PERDARAHAN ARTERI BERHENTI!';
+        else if (def.id === 'chest_decomp') resTxt = 'TEKANAN PLEURA TURUN · RR MEMBAIK!';
+        else if (def.id === 'o2_mask' && v.isPediatric && v.vitals.rr === 0) resTxt = '5 NAPAS BUATAN: NAPAS SPONTAN KEMBALI!';
+        else if (def.id === 'pelvic_binder') resTxt = 'FRAKTUR PELVIS STABIL!';
+
+        const req = v.deteriorated ? (v.deterioratedRequiredLsi || []) : (v.requiredLsi || []);
+        const allDone = req.length > 0 && req.every(r => v.appliedLsi.has(r));
+        if (allDone) {
+          v.stabilized = true;
+          if (v.stabilizedVitals) v.vitals = { ...v.stabilizedVitals };
+          if (v.survivalTurns !== null) v.survivalTurns = Math.max(v.survivalTurns, 6);
+        } else if (def.id === 'chest_decomp') {
+          v.vitals.rr = 26; v.vitals.spo2 = 91;
+        }
+
+        playGbaCutIn(unit, v, def.label.toUpperCase(), resTxt, KIT_META[def.kit].color, () => {
+          showToast(`✅ ${unit.name} menyelesaikan ${def.label} pada ${v.name}!`);
+          state.phase = 'player';
+          updateUnitCard(unit, null);
+          finishUnitTurn(unit);
+        });
+      };
+    });
+
+    box.querySelectorAll('[data-hosp]').forEach(btn => {
+      btn.onclick = () => {
+        const h = state.hospitals.find(x => x.id === btn.dataset.hosp);
+        if (!h || h.used >= h.cap) return;
+        h.used++;
+        v.evacuated = true;
+        v.evacHospitalId = h.id;
+        modal.classList.add('hidden');
+        sfx.heal();
+        showToast(`🚑 ${v.name} berhasil dirujuk ke ${h.name} (${h.used}/${h.cap} Bed)!`);
+        updateTopBar();
+        finishUnitTurn(unit);
+      };
+    });
+
+    modal.classList.remove('hidden');
+  }
+
+  // ==========================================================================
+  // 7. CLASSIC FIRE EMBLEM 2-COLUMN TRADE KIT MODAL!
+  // ==========================================================================
+  function openTradeModal(uA, uB) {
+    closeCommandMenu();
+    const modal = document.getElementById('modal-trade');
+    const box = document.getElementById('trade-content');
+
+    function renderTrade() {
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h1 style="margin:0;">🔄 Trade Kit Medis (Ala Fire Emblem)</h1>
+          <button class="btn" id="tr-done">✅ Selesai Trade</button>
+        </div>
+        <p style="margin-bottom:8px;">Klik panah untuk memindahkan kit medis secara instan antara <b>${uA.name}</b> dan <b>${uB.name}</b> (Trade tidak menghabiskan giliran aksi!).</p>
+        <div class="trade-grid">
+          <div class="trade-col">
+            <strong style="color:#fef08a;display:block;margin-bottom:6px;">${uA.name}</strong>
+            ${Object.entries(KIT_META).map(([k, m]) => `
+              <div class="trade-row">
+                <span>${m.icon} ${m.short}: <b>${uA.kits[k]}</b></span>
+                <button class="btn" data-give="ab" data-k="${k}" ${uA.kits[k]<=0?'disabled':''}>Beri →</button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="trade-col">
+            <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">${uB.name}</strong>
+            ${Object.entries(KIT_META).map(([k, m]) => `
+              <div class="trade-row">
+                <button class="btn" data-give="ba" data-k="${k}" ${uB.kits[k]<=0?'disabled':''}>← Ambil</button>
+                <span>${m.icon} ${m.short}: <b>${uB.kits[k]}</b></span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('tr-done').onclick = () => {
+        modal.classList.add('hidden');
+        updateUnitCard(uA, null);
+        openCommandMenu(uA);
+      };
+      box.querySelectorAll('[data-give]').forEach(b => {
+        b.onclick = () => {
+          const k = b.dataset.k;
+          if (b.dataset.give === 'ab' && uA.kits[k] > 0) { uA.kits[k]--; uB.kits[k]++; }
+          else if (b.dataset.give === 'ba' && uB.kits[k] > 0) { uB.kits[k]--; uA.kits[k]++; }
+          sfx.cursor();
+          renderTrade();
+        };
+      });
+    }
+    renderTrade();
+    modal.classList.remove('hidden');
+  }
+
+  // ==========================================================================
+  // 8. DISASTER PHASE (TURN EVENTS, HAZARD COLLAPSES, FIRE SPREAD, DETERIORATION)
+  // ==========================================================================
+  function startDisasterPhase() {
+    if (state.phase !== 'player' || state.ended) return;
+    clearSelection();
+    state.phase = 'disaster';
+    updateTopBar();
+
+    showPhaseBanner(true, 'EVALUASI KONDISI KORBAN, GEMPA SUSULAN & API', () => {
+      const notes = [];
+
+      // 1. Trigger scheduled Red Danger Strike on this turn (warned 1 turn prior!)
+      DANGER_EVENTS.forEach(ev => {
+        if (state.turn === ev.strikeTurn) {
+          sfx.quake();
+          cam.shake = 1.2;
+          ev.tiles.forEach(([tx, ty]) => {
+            if (state.grid[ty][tx].type !== 'wall') state.grid[ty][tx].type = 'rubble';
+            const hitU = unitAt(tx, ty);
+            if (hitU) {
+              hitU.stunnedPenalty = 2;
+              notes.push(`⚠️ ${hitU.name} terkena puing jatuh (-2 MOV giliran depan)!`);
+            }
+          });
+          notes.push(`🏚️ ${ev.label} terjadi!`);
+        }
+      });
+
+      // 2. SALT Autonomous Walking Wounded march 3 tiles East toward Green Staging!
+      state.victims.forEach(v => {
+        if (!v.evacuated && v.saltOrdered && v.walkingWounded && !v.carriedBy) {
+          for (let step = 0; step < 3; step++) {
+            const gx = 19, gy = 3;
+            const dx = Math.sign(gx - v.x), dy = Math.sign(gy - v.y);
+            const tries = dx !== 0 ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]];
+            for (const [mx, my] of tries) {
+              if (mx === 0 && my === 0) continue;
+              const nx = v.x + mx, ny = v.y + my;
+              if (nx>=0 && nx<MAP_W && ny>=0 && ny<MAP_H && TERRAIN_INFO[state.grid[ny][nx].type].passable && !victimAt(nx, ny) && !unitAt(nx, ny)) {
+                v.x = nx; v.y = ny; break;
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Fire Hazard Spreads 1 tile every 2 turns unless extinguished by SAR!
+      if (state.turn % 2 === 0) {
+        const fires = [];
+        for (let y = 0; y < MAP_H; y++)
+          for (let x = 0; x < MAP_W; x++)
+            if (state.grid[y][x].type === 'fire') fires.push([x, y]);
+        if (fires.length > 0 && fires.length < 7) {
+          const [fx, fy] = fires[state.turn % fires.length];
+          for (const [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+            const nx = fx + dx, ny = fy + dy;
+            if (nx>=8 && nx<=15 && ny>=2 && ny<=15 && ['road','pavement','rubble'].includes(state.grid[ny][nx].type) && !victimAt(nx, ny) && !unitAt(nx, ny)) {
+              state.grid[ny][nx].type = 'fire';
+              notes.push(`🔥 Api menjalar ke [${nx},${ny}]! Kirim Tim SAR padamkan.`);
+              break;
+            }
+          }
+        }
+      }
+
+      // 4. Turn 5 Dynamic Deterioration — Nn. Maya collapses Yellow -> Red!
+      const maya = state.victims.find(v => v.deterioratesAtTurn === state.turn && !v.evacuated && !v.died);
+      if (maya) {
+        maya.discovered = true;
+        maya.deteriorated = true;
+        maya.pose = 'supine';
+        maya.vitals = { ...maya.deterioratedVitals };
+        maya.expectedTag = maya.deterioratedTag;
+        maya.survivalTurns = 5;
+        maya.survivalMax = 5;
+        maya.stabilized = false;
+        notes.push(`🚨 DARURAT RE-TRIASE! ${maya.name} mengalami syok hemoragik (Kuning → MERAH)!`);
+      }
+
+      // 5. Critical Victim Survival Turn Countdown (paused if Stabilized or next to Ns. Fatimah!)
+      const fatimah = state.units.find(u => u.id === 'u_fatimah');
+      state.victims.forEach(v => {
+        if (v.evacuated || v.died || v.survivalTurns === null) return;
+        const protectedByFatimah = fatimah && !v.carriedBy && manhattan(fatimah.x, fatimah.y, v.x, v.y) <= 1;
+        if (v.stabilized || protectedByFatimah) return;
+        v.survivalTurns = Math.max(0, v.survivalTurns - 1);
+        if (v.survivalTurns <= 0) {
+          v.died = true;
+          v.pose = 'deceased';
+          v.vitals = { rr: 0, hr: 0, spo2: 0, bpSys: 0, bpDia: 0, crt: 9.9, avpu: 'Unresponsive' };
+          notes.push(`☠️ ${v.name} gugur akibat terlambat LSI!`);
+        }
+      });
+
+      // Advance to Next Player Turn!
+      state.turn++;
+      state.units.forEach(u => {
+        u.acted = false;
+        u.movedThisTurn = false;
+        if (u.stunnedPenalty > 0) u.stunnedPenalty = Math.max(0, u.stunnedPenalty - 1);
+      });
+
+      // Refresh Red Danger Warning Tiles for upcoming aftershocks
+      state.dangerTiles.clear();
+      DANGER_EVENTS.forEach(ev => {
+        if (state.turn === ev.warnTurn) {
+          ev.tiles.forEach(([tx, ty]) => state.dangerTiles.add(keyOf(tx, ty)));
+          notes.push(`⚠️ PERINGATAN MERAH: ${ev.label} akan runtuh di akhir giliran ini!`);
+        }
+      });
+
+      state.phase = 'player';
+      renderSquadStrip();
+      updateTopBar();
+      checkChapterComplete();
+
+      if (!state.ended) {
+        showPhaseBanner(false, `TURN ${state.turn} — SEMUA 6 UNIT SIAP BERTINDAK`, () => {
+          if (notes.length > 0) showToast(notes[0], notes[0].includes('⚠️') || notes[0].includes('🚨') || notes[0].includes('☠️'), 5200);
+        });
+      }
+    });
+  }
+
+  // ==========================================================================
+  // 9. WHO EMT CHAPTER 1 AAR REPORT
+  // ==========================================================================
+  function checkChapterComplete() {
+    const done = state.victims.every(v => v.evacuated || v.died || (v.assignedTag === 'black' && v.expectedTag === 'black'));
+    if (done && !state.ended) setTimeout(openAarReport, 700);
+  }
+
+  const LSI_SHORT = {
+    tourniquet: 'Tourniquet',
+    chest_decomp: 'Dekompresi',
+    o2_mask: 'O2 / 5 Napas',
+    pelvic_binder: 'Pelvic Binder',
+    iv_fluid: 'Infus IV',
+    leg_splint: 'Bidai / Collar'
+  };
+  const formatLsi = id => LSI_SHORT[id] || id;
+  const formatSquadLabel = name => name.replace('SAR Bravo-', 'SAR-');
+
+  function openAarReport() {
+    state.ended = true;
+    closeCommandMenu();
+    const rankMap = { green: 1, yellow: 2, red: 3, black: 0 };
+    let correct = 0, over = 0, under = 0, lsiTot = 0, lsiOk = 0, alive = 0, discovered = 0;
+
+    state.victims.forEach(v => {
+      if (v.discovered) discovered++;
+      if (!v.died && v.expectedTag !== 'black') alive++;
+      if (v.assignedTag === v.expectedTag) correct++;
+      else if (v.assignedTag) {
+        if (v.expectedTag === 'red' && v.assignedTag !== 'red') under++;
+        else if (rankMap[v.assignedTag] > rankMap[v.expectedTag]) over++;
+        else under++;
+      } else under++;
+      const req = v.deteriorated ? (v.deterioratedRequiredLsi || []) : (v.requiredLsi || []);
+      req.forEach(r => { lsiTot++; if (v.appliedLsi.has(r)) lsiOk++; });
+    });
+
+    const n = state.victims.length;
+    const acc = Math.round((correct / n) * 100);
+    const underP = Math.round((under / n) * 100);
+    const overP = Math.round((over / n) * 100);
+    const lsiP = lsiTot ? Math.round((lsiOk / lsiTot) * 100) : 100;
+    const score = Math.round(acc * 0.45 + lsiP * 0.35 + (alive / 14) * 20);
+    const rank = score >= 90 ? 'S — TACTICIAN GOLD' : (score >= 76 ? 'A — EMT COMMANDER' : (score >= 60 ? 'B — SIAGA BAIK' : 'C — PERLU LATIHAN'));
+
+    document.getElementById('aar-content').innerHTML = `
+      <h1>📊 Rapor WHO EMT — Chapter 1: Distrik Gempa (2D SRPG)</h1>
+      <p>Total Giliran: <b>${state.turn} Turn</b> · Korban Ditemukan: <b>${discovered}/16</b> · Peringkat Taktis: <b style="color:#fef08a;">${rank} (${score}/100)</b></p>
+      <div class="aar-kpis">
+        <div class="kpi"><span>Akurasi Triase</span><strong style="color:${acc>=80?'#4ade80':'#fbbf24'}">${acc}%</strong></div>
+        <div class="kpi"><span>Under-Triage (&lt;5%)</span><strong style="color:${underP<=5?'#4ade80':'#f87171'}">${underP}%</strong></div>
+        <div class="kpi"><span>Over-Triage (&lt;35%)</span><strong style="color:${overP<=35?'#4ade80':'#fbbf24'}">${overP}%</strong></div>
+        <div class="kpi"><span>Akurasi LSI</span><strong style="color:${lsiP>=80?'#4ade80':'#fbbf24'}">${lsiP}%</strong></div>
+      </div>
+      <table class="aar-tbl">
+        <thead><tr><th>Korban</th><th>Sektor</th><th>Harus</th><th>Tag</th><th>LSI</th><th>Status</th></tr></thead>
+        <tbody>
+          ${state.victims.map(v => `
+            <tr>
+              <td><b>${v.name}</b> ${v.isPediatric?'👶':''} ${v.deteriorated?'⚠️':''}</td>
+              <td>${v.sector}</td>
+              <td><b>${v.expectedTag.toUpperCase()}</b></td>
+              <td style="color:${v.assignedTag===v.expectedTag?'#4ade80':'#f87171'}">${v.assignedTag?v.assignedTag.toUpperCase():'—'}</td>
+              <td>${Array.from(v.appliedLsi).map(formatLsi).join(', ')||'—'}</td>
+              <td>${v.died?'☠️ Gugur':(v.evacuated?'🚑 Dirujuk':(v.expectedTag==='black'?'⚫ Expectant':'⏳ Di Peta'))}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button class="btn" id="aar-resume">↩️ Kembali ke Peta</button>
+        <button class="btn active" onclick="location.reload()">🔄 Ulangi Chapter 1</button>
+      </div>
+    `;
+    document.getElementById('aar-resume').onclick = () => {
+      state.ended = false;
+      document.getElementById('modal-aar').classList.add('hidden');
+    };
+    document.getElementById('modal-aar').classList.remove('hidden');
+  }
+
+  // ==========================================================================
+  // 10. UI PANELS UPDATE (TOP BAR, SQUAD STRIP, NDS UNIT CARD, TERRAIN BOX)
+  // ==========================================================================
+  function updateTopBar() {
+    const ph = document.getElementById('hud-phase');
+    ph.textContent = `TURN ${state.turn} · ${state.phase === 'disaster' ? 'DISASTER PHASE' : 'PLAYER PHASE'}`;
+    ph.className = `pill ${state.phase === 'disaster' ? 'phase-disaster' : 'phase-player'}`;
+
+    const ready = state.units.filter(u => !u.acted).length;
+    const g = state.victims.filter(v => v.assignedTag === 'green').length;
+    const y = state.victims.filter(v => v.assignedTag === 'yellow').length;
+    const r = state.victims.filter(v => v.assignedTag === 'red').length;
+    const b = state.victims.filter(v => v.assignedTag === 'black').length;
+    const ev = state.victims.filter(v => v.evacuated).length;
+    const hid = state.victims.filter(v => !v.discovered).length;
+    document.getElementById('hud-stats').textContent = `Unit: ${ready}/6 · 🟢${g} 🟡${y} 🔴${r} ⚫${b} · 🚑${ev}/16 · ❓${hid}`;
+  }
+
+  function renderSquadStrip() {
+    const el = document.getElementById('squad-strip');
+    el.innerHTML = state.units.map((u, i) => `
+      <button class="sq-mini ${u.id===state.selectedUnitId?'selected':''} ${u.acted?'acted':''}" data-uid="${u.id}">
+        [${i+1}] ${formatSquadLabel(u.name)} ${u.carryingVictimId ? '🛟' : ''}
+        <small>${u.acted ? 'Selesai' : `MOV ${getEffectiveMov(u)}`}</small>
+      </button>
+    `).join('');
+    el.querySelectorAll('.sq-mini').forEach(b => {
+      b.onclick = () => {
+        const u = state.units.find(x => x.id === b.dataset.uid);
+        if (!u) return;
+        centerCameraOnTile(u.x, u.y);
+        updateUnitCard(u, null);
+        if (!u.acted) selectUnit(u);
+      };
+    });
+  }
+
+  function updateUnitCard(unit, victim) {
+    const img = document.getElementById('uc-img');
+    const nameEl = document.getElementById('uc-name');
+    const movEl = document.getElementById('uc-mov');
+    const subEl = document.getElementById('uc-sub');
+    const passiveEl = document.getElementById('uc-passive');
+    const kitsEl = document.getElementById('uc-kits');
+
+    if (unit) {
+      img.src = getPixelPortraitDataURL(unit.portrait);
+      nameEl.textContent = unit.name;
+      movEl.textContent = `MOV ${getEffectiveMov(unit)}${unit.carryingVictimId ? ' 🛟' : ''}`;
+      subEl.textContent = `${unit.cls} · ${unit.acted ? 'Sudah Bertindak' : 'Siap'}`;
+      passiveEl.textContent = `⭐ ${unit.passive}`;
+      passiveEl.title = unit.passive;
+      kitsEl.innerHTML = Object.entries(KIT_META).map(([k, m]) =>
+        `<span class="kit-tag ${unit.kits[k]<=0?'zero':''}">${m.icon}${m.short}:${unit.kits[k]}</span>`
+      ).join('');
+    } else if (victim) {
+      if (!victim.discovered) {
+        img.src = getPixelPortraitDataURL({ bg: '#1e1b4b', skin: '#475569', hair: '#1e293b', shirt: '#334155', expression: 'deceased' });
+        nameEl.textContent = '❓ Sinyal Korban Tersembunyi';
+        movEl.textContent = victim.sector;
+        subEl.textContent = 'Dekati dalam 4 tile atau gunakan 📡 Thermal Scan SAR!';
+        passiveEl.textContent = '';
+        kitsEl.innerHTML = '';
+      } else {
+        img.src = getPixelPortraitDataURL({
+          skin: victim.died ? '#9ca3af' : victim.skin, hair: victim.hair, shirt: victim.shirt,
+          expression: victim.died ? 'deceased' : victim.expression,
+          hijab: !!victim.hijab, headBandage: victim.injuries.has('head_bleed'),
+          glasses: !!victim.glasses, isPediatric: victim.isPediatric
+        });
+        nameEl.textContent = `${victim.name} (${victim.age}th)`;
+        movEl.textContent = victim.survivalTurns !== null ? (victim.stabilized ? '🛡️ STABIL' : `⏳ ${victim.survivalTurns} Turn`) : victim.sector;
+        subEl.textContent = `${victim.trapped ? '🪨 TERTIMPA PUING' : (victim.assignedTag ? `Tag ${victim.assignedTag.toUpperCase()}` : 'Belum Ditriase')} · RR ${victim.vitals.rr} · SpO2 ${victim.vitals.spo2}%`;
+        passiveEl.textContent = victim.deteriorated ? '🚨 DARURAT: Kondisi memburuk (Re-Triase!)' : '';
+        kitsEl.innerHTML = `<span class="kit-tag">${victim.isPediatric ? '👶 JumpSTART' : '🩺 START/SALT'}</span>` +
+          Array.from(victim.appliedLsi).map(l => `<span class="kit-tag" style="border-color:#4ade80;color:#86efac;">✅ ${formatLsi(l)}</span>`).join('');
+      }
+    }
+  }
+
+  function updateTerrainBox(tx, ty) {
+    const t = state.grid[ty][tx];
+    const info = TERRAIN_INFO[t.type];
+    const isDanger = state.dangerTiles.has(keyOf(tx, ty));
+    document.getElementById('tb-name').textContent = isDanger ? '⚠️ BAHAYA RUNTUH!' : info.name;
+    document.getElementById('tb-coord').textContent = `[${tx}, ${ty}]`;
+    document.getElementById('tb-cost').textContent = info.passable ? `MOV: Nakes ${info.cost} · SAR ${info.sarCost}` : 'TIDAK DAPAT DILALUI';
+    document.getElementById('tb-note').textContent = isDanger ? 'Akan tertimpa puing pada Disaster Phase! Evakuasi unit keluar!' : info.note;
+  }
+
+  // ==========================================================================
+  // 11. INPUT HANDLING (MOUSE + WASD CAMERA PAN + TAB / HOTKEYS + AUTO-FADE GUIDE)
+  // ==========================================================================
+  const keys = new Set();
+  const guideEl = document.getElementById('controls-guide');
+  const guideBar = document.getElementById('cg-bar');
+  const guideBtn = document.getElementById('btn-controls');
+  let guideTimer = 0, guideHover = false;
+  const GUIDE_DUR = 14.0;
+
+  function showGuide(d = GUIDE_DUR) {
+    guideTimer = d; guideEl.classList.add('visible'); guideBtn.classList.add('active');
+    guideBar.style.transform = 'scaleX(1)';
+  }
+  function hideGuide() {
+    guideTimer = 0; guideEl.classList.remove('visible'); guideBtn.classList.remove('active');
+  }
+  guideEl.addEventListener('mouseenter', () => { guideHover = true; });
+  guideEl.addEventListener('mouseleave', () => { guideHover = false; });
+  document.getElementById('cg-close').onclick = hideGuide;
+  guideBtn.onclick = () => guideEl.classList.contains('visible') ? hideGuide() : showGuide();
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!state.started || state.ended) return;
+    if (e.button === 2) {
+      // Right-click: cancel selection / undo move OR start right-drag pan!
+      cam.dragging = true;
+      cam.dragStartX = e.clientX; cam.dragStartY = e.clientY;
+      cam.camStartX = cam.x; cam.camStartY = cam.y;
+      cam.rightClickMoved = false;
+      return;
+    }
+    if (e.button === 1) {
+      cam.dragging = true;
+      cam.dragStartX = e.clientX; cam.dragStartY = e.clientY;
+      cam.camStartX = cam.x; cam.camStartY = cam.y;
+      return;
+    }
+    if (e.button === 0) {
+      cam.leftDown = { x: e.clientX, y: e.clientY };
+      cam.camStartX = cam.x; cam.camStartY = cam.y;
+    }
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (cam.dragging) {
+      const dx = e.clientX - cam.dragStartX;
+      const dy = e.clientY - cam.dragStartY;
+      if (Math.hypot(dx, dy) > 5) cam.rightClickMoved = true;
+      cam.targetX = null; cam.targetY = null;
+      cam.x = cam.camStartX - dx;
+      cam.y = cam.camStartY - dy;
+      clampCam();
+      return;
+    }
+    const tile = screenToTile(e.clientX, e.clientY);
+    if (!tile) return;
+    if (!state.hoverTile || state.hoverTile.x !== tile.x || state.hoverTile.y !== tile.y) {
+      state.hoverTile = tile;
+      updateTerrainBox(tile.x, tile.y);
+
+      const uHere = unitAt(tile.x, tile.y);
+      const vHere = victimAt(tile.x, tile.y);
+      if (!state.selectedUnitId) {
+        if (uHere) updateUnitCard(uHere, null);
+        else if (vHere) updateUnitCard(null, vHere);
+      } else if (state.reachable.has(keyOf(tile.x, tile.y)) && !document.getElementById('cmd-menu').classList.contains('open')) {
+        state.activePath = reconstructPath(tile.x, tile.y);
+        sfx.cursor();
+      } else {
+        state.activePath = [];
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (cam.dragging) {
+      cam.dragging = false;
+      if (e.button === 2 && !cam.rightClickMoved && state.phase === 'player') {
+        undoUnitMove();
+      }
+      return;
+    }
+    if (e.button !== 0 || !cam.leftDown) return;
+    const moved = Math.hypot(e.clientX - cam.leftDown.x, e.clientY - cam.leftDown.y);
+    cam.leftDown = null;
+    if (moved > 8 || state.phase !== 'player' || !state.started || state.ended) return;
+
+    const tile = screenToTile(e.clientX, e.clientY);
+    if (!tile) return;
+
+    const selUnit = state.units.find(u => u.id === state.selectedUnitId);
+    const clickedUnit = unitAt(tile.x, tile.y);
+    const clickedVic = victimAt(tile.x, tile.y);
+
+    // If command menu is open, clicking map cancels/undoes move
+    if (document.getElementById('cmd-menu').classList.contains('open')) {
+      undoUnitMove();
+      return;
+    }
+
+    // If a unit is already selected & player clicks a Blue Reachable Tile -> Animate Path & Open FE Command Menu!
+    if (selUnit && state.reachable.has(keyOf(tile.x, tile.y))) {
+      const path = reconstructPath(tile.x, tile.y);
+      state.reachable = new Map();
+      state.activePath = [];
+      if (path.length <= 1) {
+        openCommandMenu(selUnit);
+      } else {
+        state.phase = 'busy';
+        state.unitWalkAnim = {
+          unit: selUnit, path, idx: 0, t: 0,
+          onDone: () => {
+            selUnit.x = tile.x; selUnit.y = tile.y;
+            selUnit.renderX = tile.x; selUnit.renderY = tile.y;
+            selUnit.movedThisTurn = true;
+            state.phase = 'player';
+            // Reveal any newly adjacent Soft-Fog '?' victims right on arrival!
+            const found = revealVictimsInRadius(selUnit.x, selUnit.y, 4);
+            if (found.length > 0) {
+              sfx.scan();
+              showToast(`👁️ Ditemukan ${found.length} korban: ${found.map(f => f.name).join(', ')}!`);
+            }
+            openCommandMenu(selUnit);
+          }
+        };
+      }
+      return;
+    }
+
+    // Otherwise select clicked unacted unit, or inspect clicked victim!
+    if (clickedUnit && !clickedUnit.acted) {
+      selectUnit(clickedUnit);
+    } else if (clickedUnit) {
+      updateUnitCard(clickedUnit, null);
+      showToast(`${clickedUnit.name} sudah bertindak giliran ini.`);
+    } else if (clickedVic) {
+      updateUnitCard(null, clickedVic);
+      if (clickedVic.discovered) {
+        showToast(`${clickedVic.name}: Dekatkan unit Nakes/SAR di tile sebelahnya untuk periksa & LSI.`);
+      } else {
+        showToast('❓ Korban tersembunyi di puing! Dekatkan unit atau pakai 📡 Thermal Scan SAR.');
+      }
+    } else {
+      clearSelection();
+    }
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const oldZ = cam.zoom;
+    cam.zoom = Math.max(0.75, Math.min(1.65, cam.zoom + (e.deltaY < 0 ? 0.12 : -0.12)));
+    const mx = e.clientX, my = e.clientY;
+    cam.x = (cam.x + mx) * (cam.zoom / oldZ) - mx;
+    cam.y = (cam.y + my) * (cam.zoom / oldZ) - my;
+    clampCam();
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (!state.started || state.ended) return;
+    if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code)) {
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+      keys.add(e.code);
+    }
+    if (['1','2','3','4','5','6'].includes(e.key)) {
+      const u = state.units[Number(e.key) - 1];
+      if (u) { centerCameraOnTile(u.x, u.y); updateUnitCard(u, null); if (!u.acted) selectUnit(u); }
+    } else if (e.code === 'Tab') {
+      e.preventDefault();
+      const next = state.units.find(u => !u.acted && u.id !== state.selectedUnitId) || state.units.find(u => !u.acted);
+      if (next) { centerCameraOnTile(next.x, next.y); selectUnit(next); }
+    } else if (e.code === 'Escape') {
+      document.getElementById('modal-forecast').classList.add('hidden');
+      document.getElementById('modal-trade').classList.add('hidden');
+      undoUnitMove();
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.phase === 'player') startDisasterPhase();
+    }
+  });
+  window.addEventListener('keyup', e => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+
+  // Header & Briefing Buttons
+  document.getElementById('btn-anim').onclick = (e) => {
+    state.animCutInOn = !state.animCutInOn;
+    e.currentTarget.textContent = state.animCutInOn ? '⚡ Cut-In: ON' : '⚡ Cut-In: OFF';
+    e.currentTarget.classList.toggle('active', state.animCutInOn);
+  };
+  document.getElementById('btn-sfx').onclick = (e) => {
+    sfx.muted = !sfx.muted;
+    e.currentTarget.textContent = sfx.muted ? '🔇 Muted' : '🔊 SFX';
+    e.currentTarget.classList.toggle('active', !sfx.muted);
+  };
+  document.getElementById('btn-end-turn').onclick = startDisasterPhase;
+  document.getElementById('btn-aar').onclick = openAarReport;
+
+  function startChapter(mode) {
+    state.mode = mode;
+    state.started = true;
+    document.getElementById('modal-start').classList.add('hidden');
+    const mp = document.getElementById('hud-mode');
+    mp.textContent = mode === 'exam' ? 'UJIAN WHO' : 'LATIHAN';
+    mp.classList.toggle('exam', mode === 'exam');
+    centerCameraOnTile(15, 7);
+    showGuide(GUIDE_DUR);
+    showPhaseBanner(false, 'TURN 1 — PILIH UNIT [1–6] & JELAJAHI DISTRIK GEMPA');
+  }
+  document.getElementById('btn-start-practice').onclick = () => startChapter('practice');
+  document.getElementById('btn-start-exam').onclick = () => startChapter('exam');
+
+  // ==========================================================================
+  // 12. MAIN 60 FPS PURE 2D PIXEL RENDER LOOP
+  // ==========================================================================
+  initEntities();
+  let lastTs = performance.now();
+
+  function drawPathArrow(path) {
+    if (path.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = Math.max(4, 7 * cam.zoom);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    path.forEach((pt, idx) => {
+      const pxX = (pt.x + 0.5) * TILE * cam.zoom - cam.x;
+      const pxY = (pt.y + 0.5) * TILE * cam.zoom - cam.y;
+      if (idx === 0) ctx.moveTo(pxX, pxY); else ctx.lineTo(pxX, pxY);
+    });
+    ctx.stroke();
+
+    // Crisp arrow tip on final tile
+    const last = path[path.length - 1];
+    const prev = path[path.length - 2];
+    const ex = (last.x + 0.5) * TILE * cam.zoom - cam.x;
+    const ey = (last.y + 0.5) * TILE * cam.zoom - cam.y;
+    const ang = Math.atan2(last.y - prev.y, last.x - prev.x);
+    ctx.fillStyle = '#fef08a';
+    ctx.translate(ex, ey);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(10 * cam.zoom, 0);
+    ctx.lineTo(-7 * cam.zoom, -7 * cam.zoom);
+    ctx.lineTo(-7 * cam.zoom, 7 * cam.zoom);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const animFrame = Math.floor(now / 260);
+
+    // 1. Controls guide auto fade-out
+    if (guideTimer > 0 && !guideHover) {
+      guideTimer = Math.max(0, guideTimer - dt);
+      guideBar.style.transform = `scaleX(${guideTimer / GUIDE_DUR})`;
+      if (guideTimer <= 0) hideGuide();
+    }
+
+    // 2. Smooth WASD / Arrow Map Panning!
+    const panX = ((keys.has('KeyD') || keys.has('ArrowRight')) ? 1 : 0) - ((keys.has('KeyA') || keys.has('ArrowLeft')) ? 1 : 0);
+    const panY = ((keys.has('KeyS') || keys.has('ArrowDown'))  ? 1 : 0) - ((keys.has('KeyW') || keys.has('ArrowUp'))   ? 1 : 0);
+    if (panX !== 0 || panY !== 0) {
+      cam.targetX = null; cam.targetY = null;
+      const spd = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 680 : 420;
+      cam.x += panX * spd * dt;
+      cam.y += panY * spd * dt;
+      clampCam();
+    }
+    if (cam.targetX !== null) {
+      cam.x += (cam.targetX - cam.x) * Math.min(1, dt * 8);
+      cam.y += (cam.targetY - cam.y) * Math.min(1, dt * 8);
+      clampCam();
+      if (Math.hypot(cam.targetX - cam.x, cam.targetY - cam.y) < 3) { cam.targetX = null; cam.targetY = null; }
+    }
+
+    // 3. Unit tile-by-tile walking animation
+    if (state.unitWalkAnim) {
+      const wa = state.unitWalkAnim;
+      wa.t += dt * 7.5;
+      while (wa.t >= 1 && wa.idx < wa.path.length - 1) {
+        wa.t -= 1; wa.idx++;
+      }
+      if (wa.idx >= wa.path.length - 1) {
+        const done = wa.onDone;
+        state.unitWalkAnim = null;
+        if (done) done();
+      } else {
+        const a = wa.path[wa.idx], b = wa.path[wa.idx + 1];
+        wa.unit.renderX = a.x + (b.x - a.x) * wa.t;
+        wa.unit.renderY = a.y + (b.y - a.y) * wa.t;
+      }
+    }
+
+    // 4. GBA 2D Side-View Cut-In animation update
+    if (state.cutIn) {
+      const ci = state.cutIn;
+      ci.t += dt;
+      const cCanvas = document.getElementById('cutin-canvas');
+      renderGbaCutInFrame(cCanvas.getContext('2d'), cCanvas.width, cCanvas.height, ci, Math.min(1, ci.t / ci.dur));
+      if (ci.t >= ci.dur) {
+        const cb = ci.onDone;
+        state.cutIn = null;
+        document.getElementById('modal-cutin').classList.add('hidden');
+        if (cb) cb();
+      }
+    }
+
+    // 5. Render Crisp 2D Pixel Map!
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    let shX = 0, shY = 0;
+    if (cam.shake > 0) {
+      cam.shake = Math.max(0, cam.shake - dt);
+      shX = (Math.random() - 0.5) * 14 * cam.shake;
+      shY = (Math.random() - 0.5) * 14 * cam.shake;
+    }
+
+    const sz = Math.ceil(TILE * cam.zoom);
+
+    // Draw 24x18 Terrain Tiles
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const sx = Math.floor(x * TILE * cam.zoom - cam.x + shX);
+        const sy = Math.floor(y * TILE * cam.zoom - cam.y + shY);
+        if (sx + sz < 0 || sy + sz < 0 || sx > canvas.width || sy > canvas.height) continue;
+
+        const cell = state.grid[y][x];
+        const tileImg = getTerrainTile(cell.type, cell.variant, animFrame);
+        ctx.drawImage(tileImg, sx, sy, sz, sz);
+
+        // Fire Emblem Blue Movement Range Highlight!
+        const k = keyOf(x, y);
+        if (state.reachable.has(k)) {
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.42)';
+          ctx.fillRect(sx + 1, sy + 1, sz - 2, sz - 2);
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.85)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sx + 1.5, sy + 1.5, sz - 3, sz - 3);
+        }
+
+        // Telegraphed Red Danger Warning Tiles!
+        if (state.dangerTiles.has(k)) {
+          const pulse = 0.28 + 0.22 * Math.sin(now * 0.009);
+          ctx.fillStyle = `rgba(220, 38, 38, ${pulse})`;
+          ctx.fillRect(sx + 1, sy + 1, sz - 2, sz - 2);
+          ctx.strokeStyle = '#fca5a5';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx + 2, sy + 2, sz - 4, sz - 4);
+        }
+      }
+    }
+
+    // Subtle Sector Labels painted crisply on map
+    ctx.save();
+    ctx.font = `bold ${Math.round(11 * cam.zoom)}px monospace`;
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+    const sectors = [
+      ['🏚️ SEKTOR APARTEMEN', 1.2, 0.65],
+      ['🏫 SEKOLAH (JumpSTART)', 1.0, 10.65],
+      ['🛣️ JALAN LAYANG', 9.8, 0.65],
+      ['⛺ POS TRIAGE & RESUPPLY', 17.5, 0.65],
+      ['🚑 MEDEVAC RS', 20.5, 11.65]
+    ];
+    sectors.forEach(([txt, tx, ty]) => {
+      ctx.fillText(txt, tx * TILE * cam.zoom - cam.x + shX, ty * TILE * cam.zoom - cam.y + shY);
+    });
+    ctx.restore();
+
+    // Draw Fire Emblem Path Arrow
+    if (state.activePath.length > 1) drawPathArrow(state.activePath);
+
+    // Draw 16 Casualties (or Soft-Fog '?' Discovery Markers!)
+    state.victims.forEach(v => {
+      if (v.evacuated || v.carriedBy) return;
+      const sx = Math.floor(v.x * TILE * cam.zoom - cam.x + shX);
+      const sy = Math.floor(v.y * TILE * cam.zoom - cam.y + shY);
+      if (sx + sz < 0 || sy + sz < 0 || sx > canvas.width || sy > canvas.height) return;
+
+      if (!v.discovered) {
+        // Glowing Soft-Fog '?' Discovery Marker!
+        const pulse = 0.75 + 0.25 * Math.sin(now * 0.007 + v.x);
+        ctx.fillStyle = `rgba(30, 27, 75, ${0.85 * pulse})`;
+        ctx.fillRect(sx + sz * 0.18, sy + sz * 0.14, sz * 0.64, sz * 0.64);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx + sz * 0.18, sy + sz * 0.14, sz * 0.64, sz * 0.64);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = `bold ${Math.round(20 * cam.zoom)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('?', sx + sz * 0.5, sy + sz * 0.60);
+        ctx.textAlign = 'left';
+        return;
+      }
+
+      const spr = getVictimMapSprite(v, animFrame);
+      ctx.drawImage(spr, sx, sy, sz, sz);
+
+      // Tiny GBA Triage Tag / Survival Turns / Trapped Icon Badges!
+      if (v.assignedTag) {
+        const tagC = { green: '#22c55e', yellow: '#eab308', red: '#ef4444', black: '#374151' }[v.assignedTag];
+        ctx.fillStyle = tagC;
+        ctx.fillRect(sx + sz - 13, sy + 2, 11, 11);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+        ctx.strokeRect(sx + sz - 13, sy + 2, 11, 11);
+      }
+      if (v.trapped) {
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(sx + 2, sy + 2, 15, 11);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace';
+        ctx.fillText('SAR', sx + 3, sy + 10);
+      } else if (v.survivalTurns !== null && !v.died) {
+        ctx.fillStyle = v.stabilized ? '#15803d' : (v.survivalTurns <= 2 ? '#dc2626' : '#b45309');
+        ctx.fillRect(sx + 2, sy + 2, 16, 11);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace';
+        ctx.fillText(v.stabilized ? 'OK' : `${v.survivalTurns}T`, sx + 4, sy + 10);
+      }
+      if (v.isPediatric && !v.died) {
+        ctx.fillStyle = '#7c3aed';
+        ctx.fillRect(sx + 2, sy + sz - 11, 13, 9);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 8px monospace';
+        ctx.fillText('JS', sx + 4, sy + sz - 4);
+      }
+    });
+
+    // Draw 6 Playable SRPG Squad Units
+    state.units.forEach((u, i) => {
+      const sx = Math.floor(u.renderX * TILE * cam.zoom - cam.x + shX);
+      const sy = Math.floor(u.renderY * TILE * cam.zoom - cam.y + shY);
+      const spr = getUnitMapSprite(u.visual, animFrame + i, u.acted, !!u.carryingVictimId);
+      ctx.drawImage(spr, sx, sy, sz, sz);
+
+      // Selected unit glowing gold GBA tile bracket
+      if (u.id === state.selectedUnitId) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(sx + 2, sy + 2, sz - 4, sz - 4);
+      }
+      // Small hotkey pip
+      ctx.fillStyle = u.role === 'sar' ? '#ea580c' : '#1d4ed8';
+      ctx.fillRect(sx + 2, sy + sz - 12, 11, 10);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace';
+      ctx.fillText(String(i + 1), sx + 5, sy + sz - 4);
+    });
+
+    // Expanding Thermal Scan / SALT Megaphone Radar Ring!
+    if (state.radarPulse) {
+      const rp = state.radarPulse;
+      rp.r += dt * 9.5;
+      const cx = (rp.x + 0.5) * TILE * cam.zoom - cam.x + shX;
+      const cy = (rp.y + 0.5) * TILE * cam.zoom - cam.y + shY;
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = Math.max(0, 1 - rp.r / rp.maxR);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rp.r * TILE * cam.zoom, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (rp.r >= rp.maxR) state.radarPulse = null;
+    }
+
+    // Classic GBA Hover Tile White Corner Cursor!
+    if (state.hoverTile) {
+      const hx = Math.floor(state.hoverTile.x * TILE * cam.zoom - cam.x + shX);
+      const hy = Math.floor(state.hoverTile.y * TILE * cam.zoom - cam.y + shY);
+      const pad = 2 + Math.sin(now * 0.01) * 1.5;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      const len = 10 * cam.zoom;
+      // 4 crisp Fire Emblem corner brackets
+      ctx.beginPath();
+      ctx.moveTo(hx + pad, hy + pad + len); ctx.lineTo(hx + pad, hy + pad); ctx.lineTo(hx + pad + len, hy + pad);
+      ctx.moveTo(hx + sz - pad - len, hy + pad); ctx.lineTo(hx + sz - pad, hy + pad); ctx.lineTo(hx + sz - pad, hy + pad + len);
+      ctx.moveTo(hx + pad, hy + sz - pad - len); ctx.lineTo(hx + pad, hy + sz - pad); ctx.lineTo(hx + pad + len, hy + sz - pad);
+      ctx.moveTo(hx + sz - pad - len, hy + sz - pad); ctx.lineTo(hx + sz - pad, hy + sz - pad); ctx.lineTo(hx + sz - pad, hy + sz - pad - len);
+      ctx.stroke();
+    }
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

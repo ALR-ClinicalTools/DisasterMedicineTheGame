@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Disaster Medicine Game</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1830'/%3E%3Crect x='13' y='6' width='6' height='20' fill='%23ef4444'/%3E%3Crect x='6' y='13' width='20' height='6' fill='%23ef4444'/%3E%3C/svg%3E">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -69,6 +70,10 @@
       background: linear-gradient(90deg, #f59e0b, #ec4899);
       box-shadow: 0 0 12px rgba(236, 72, 153, 0.45);
     }
+    .badge-srpg {
+      background: linear-gradient(90deg, #eab308, #dc2626);
+      box-shadow: 0 0 12px rgba(234, 179, 8, 0.45);
+    }
     .card-featured {
       grid-column: 1 / -1;
       border-color: #38bdf8;
@@ -80,6 +85,12 @@
       border-color: #f59e0b;
       background: linear-gradient(135deg, #1f1b32 0%, #1e293b 100%);
       box-shadow: 0 12px 32px rgba(245, 158, 11, 0.16);
+    }
+    .card-srpg {
+      grid-column: 1 / -1;
+      border-color: #eab308;
+      background: linear-gradient(135deg, #1a243e 0%, #1f1a24 100%);
+      box-shadow: 0 14px 36px rgba(234, 179, 8, 0.20);
     }
     .warning {
       display: block;
@@ -102,8 +113,15 @@
   </header>
 
   <div class="container">
+    <a href="emt-triage-srpg-2d/index.html" class="card card-srpg">
+      <span class="badge badge-srpg">⚔️ NEW · 2D TACTICAL RPG (GBA–NDS FIRE EMBLEM STYLE)</span>
+      <h2>EMT Tactical RPG 2D — Chapter 1: Distrik Gempa (24×18 Map Besar)</h2>
+      <p>Turn-Based Tactical RPG murni 2D pixel-art klasik akhir GBA–NDS di peta distrik kota besar (24×18 tile: Apartemen Runtuh, Sektor Sekolah JumpSTART, Jalan Layang Terbakar, &amp; Pos Triage). Pimpin 6 unit (3 Nakes + 2 SAR + 1 Logistik), temukan 16 korban (Soft Fog ❓ + Thermal Scan), eksekusi Clinical Action Forecast + animasi Cut-In GBA 2D, Carry Tandu SAR, Trade &amp; Resupply kit terbatas, Warning Hazard Tiles, serta Rapor WHO EMT.</p>
+      <span class="warning">⚠️ Wajib dimainkan di desktop / laptop dengan mouse &amp; keyboard (WASD geser peta)</span>
+    </a>
+
     <a href="emt-triage-chibi-3d/index.html" class="card card-3d-wip">
-      <span class="badge badge-3d">🧊 NEW · CHIBI 3D TACTICAL RTS (SKENARIO 1)</span>
+      <span class="badge badge-3d">🧊 CHIBI 3D TACTICAL RTS (SKENARIO 1)</span>
       <h2>EMT Triage Chibi 3D — Skenario 1: Gedung Runtuh Gempa</h2>
       <p>Simulasi 3D Tactical Diorama Commander bernuansa semi-gelap dramatis dengan navigasi kamera <b>WASD + Q/E</b> &amp; kontrol RTS mouse (3 Nakes + 1 Tim SAR Basarnas [1–4]), 12 korban dalam 2 gelombang + Gempa Susulan &amp; Re-Triase deteriorasi, ekstraksi puing beton, SALT/START + JumpSTART (Anak), 8 intervensi LSI 3D real-time, monitor ECG/SpO2 auto-hide, rujukan 3 RS dengan surge bed, serta Rapor WHO EMT.</p>
       <span class="warning">⚠️ Wajib dimainkan di desktop / laptop dengan mouse &amp; keyboard (Kamera WASD + RTS Mouse)</span>
